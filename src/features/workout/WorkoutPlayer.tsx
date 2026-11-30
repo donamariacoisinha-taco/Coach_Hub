@@ -73,9 +73,27 @@ import { adjustRestSeconds, remainingRestSeconds, restEndAt } from "../../domain
 import { trainingLevel } from "../../domain/identity/identityStats";
 import { profileApi } from "../../lib/api/profileApi";
 import { readPlanSummary } from "../../domain/workout/planColumns";
+import { SeriesHistoryDialog } from './SeriesHistoryDialog';
 import { confirmedSetIndexes, saveChoiceWritesPlan, volumeKg } from "../../domain/workout/sessionRecord";
 
 type UserLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+
+// Reconfirm the visual preference after restoring the Classic player.
+// The old key is intentionally ignored; session and series storage are untouched.
+const WORKOUT_PLAYER_VARIANT_KEY = 'kyron:workout-player-variant:v2';
+
+function SeriesRepeatToggle({ enabled, onToggle }: { enabled: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" role="switch" aria-label="Repetir nas próximas séries" aria-checked={enabled}
+      onClick={onToggle}
+      className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-1.5 text-[11px] font-bold leading-none text-slate-700 transition-colors hover:border-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500">
+      <span className="min-w-0 text-left">Repetir <span className="mt-0.5 block text-[9px] font-medium text-slate-600">{enabled ? 'Ligado' : 'Desligado'}</span></span>
+      <span aria-hidden="true" className={`relative h-[17px] w-[29px] shrink-0 rounded-full p-[2px] motion-safe:transition-colors ${enabled ? 'bg-[#356AB3]' : 'bg-slate-500'}`}>
+        <span className={`block size-[13px] rounded-full bg-white shadow-sm motion-safe:transition-transform ${enabled ? 'translate-x-3' : 'translate-x-0'}`} />
+      </span>
+    </button>
+  );
+}
 
 // Sub-component for individual set cards to manage local input state
 // This prevents re-renders from clearing input focus or jumping values during typing
@@ -101,6 +119,7 @@ const SetCard = ({
   userLevel = 'BEGINNER',
   focusMode = false,
   isGuestWorkout = false,
+  onOpenHistory,
 }: any) => {
   const [localWeight, setLocalWeight] = useState(setData.weight.toString());
   const [localReps, setLocalReps] = useState(setData.reps.toString());
@@ -197,19 +216,27 @@ const SetCard = ({
         scale: { duration: 4, repeat: Infinity, ease: "easeInOut" },
         default: transitionConfig
       } : transitionConfig}
-      className={`flex flex-col items-stretch ${isAdvanced ? 'p-3' : 'p-4'} rounded-2xl transition-all duration-300 border-2 ${
+      className={`relative flex flex-col items-stretch ${isAdvanced ? 'px-2.5 py-3 sm:p-3' : 'px-2.5 py-4 sm:p-4'} rounded-2xl transition-all duration-300 border-2 ${
         isCompleted ? (focusMode ? "bg-slate-900 border-slate-900/60" : "bg-slate-50") : 
         isPending ? "bg-slate-50 border-dashed animate-pulse cursor-wait" :
         (focusMode ? "bg-slate-900 border-slate-900/60" : "bg-white")
       } ${isCurrent && intensity === 'HIGH' && !isPending ? (focusMode ? 'border-[#7BA7FF] ring-4 ring-[#7BA7FF]/25 shadow-[0_0_30px_rgba(123,167,255,0.2)]' : 'border-[#7BA7FF] ring-4 ring-[#7BA7FF]/10') : ''}`}
     >
-      <div className="flex items-center justify-between w-full">
-        <div className="flex items-center gap-4">
+      {onOpenHistory && (
+        <button type="button" aria-label={`Ver histórico da série ${idx + 1}`}
+          title="Últimos três treinos" onClick={onOpenHistory}
+          className={`absolute right-1 top-1 z-10 flex size-11 items-start justify-end rounded-lg bg-transparent p-2 text-slate-500 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 ${focusMode ? 'text-slate-400' : ''}`}>
+          <Info size={16} aria-hidden="true" />
+        </button>
+      )}
+      <div className={`grid w-full grid-cols-[minmax(0,1fr)_clamp(84px,30%,124px)] items-center gap-1.5 sm:gap-4 ${onOpenHistory || (isCompleted && !isCurrent) ? 'pr-10 sm:pr-9' : ''}`}>
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-5">
+          <div className="flex shrink-0 flex-col items-center">
           <motion.div 
             initial={isCompleted ? { scale: 0.8 } : { scale: 1 }}
             animate={isCompleted ? { scale: [0.8, 1.1, 1] } : { scale: 1 }}
             transition={isCompleted ? { type: "keyframes", ease: "easeOut", duration: 0.3 } : { type: "spring", stiffness: 450, damping: 15 }}
-            className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black transition-all ${
+            className={`size-[26px] rounded-full flex items-center justify-center text-xs font-black transition-all sm:size-8 ${
               isCompleted 
                 ? "bg-emerald-500 text-white shadow-[0_0_15px_rgba(16,185,129,0.35)]" 
                 : isCurrent 
@@ -219,9 +246,10 @@ const SetCard = ({
           >
             {isCompleted ? <Check size={16} strokeWidth={4} /> : idx + 1}
           </motion.div>
+          </div>
           
-          <div className="flex items-center gap-6 relative">
-             <div className="text-center group">
+          <div className="relative grid min-w-0 max-w-[24rem] flex-1 grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)] items-start gap-1 sm:grid-cols-2 sm:gap-5" data-series-metrics>
+             <div className="min-w-0 text-center group" data-series-metric="weight">
                 <motion.input 
                   ref={setInputRef}
                   type="text"
@@ -234,7 +262,8 @@ const SetCard = ({
                   onBlur={commitWeight}
                   onKeyDown={(e) => handleKeyDown(e, commitWeight)}
                   whileFocus={{ scale: 1.15, color: "#7BA7FF" }}
-                  className={`text-xl font-black w-20 bg-transparent border-none p-2 focus:ring-0 text-center transition-colors ${
+                  aria-label={`Carga da série ${idx + 1}, em kg`}
+                  className={`h-10 w-full min-w-0 bg-transparent border-none px-0.5 text-center text-lg font-black tabular-nums focus:ring-0 sm:text-xl transition-colors ${
                     isCurrent ? (focusMode ? "text-white" : "text-slate-900") : (focusMode ? "text-slate-500" : "text-slate-400")
                   }`}
                   onFocus={(e) => {
@@ -244,8 +273,8 @@ const SetCard = ({
                     setIsFooterVisible(true);
                   }}
                 />
-                <p className={`text-[12px] font-black tracking-wide mt-1 uppercase ${focusMode ? 'text-slate-500' : 'text-slate-300'}`}>
-                  {isBeginner ? 'Peso' : 'Kg'}
+                <p className={`mt-1 text-[10px] font-semibold leading-tight min-[380px]:text-[11px] ${focusMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                  Carga
                 </p>
                 {/* DELTA WEIGHT */}
                 {delta && !isBeginner && (
@@ -262,7 +291,7 @@ const SetCard = ({
                   </motion.p>
                 )}
              </div>
-             <div className="text-center">
+             <div className="min-w-0 text-center" data-series-metric="reps">
                 <motion.input 
                   type="text"
                   inputMode="numeric"
@@ -274,7 +303,8 @@ const SetCard = ({
                   onBlur={commitReps}
                   onKeyDown={(e) => handleKeyDown(e, commitReps)}
                   whileFocus={{ scale: 1.15, color: "#7BA7FF" }}
-                  className={`text-xl font-black w-14 bg-transparent border-none p-2 focus:ring-0 text-center transition-colors ${
+                  aria-label={`Repetições da série ${idx + 1}`}
+                  className={`h-10 w-full min-w-0 bg-transparent border-none px-0.5 text-center text-lg font-black tabular-nums focus:ring-0 sm:text-xl transition-colors ${
                     isCurrent ? (focusMode ? "text-white" : "text-slate-900") : (focusMode ? "text-slate-500" : "text-slate-400")
                   }`}
                   onFocus={(e) => {
@@ -284,8 +314,8 @@ const SetCard = ({
                     setIsFooterVisible(true);
                   }}
                 />
-                <p className={`text-[12px] font-black tracking-wide mt-1 uppercase ${focusMode ? 'text-slate-500' : 'text-slate-300'}`}>
-                  {isBeginner ? 'Repetições' : 'Reps'}
+                <p className={`mt-1 text-[10px] font-semibold leading-tight min-[380px]:text-[11px] ${focusMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                  Repetições
                 </p>
                 
                 {/* DELTA REPS */}
@@ -312,7 +342,7 @@ const SetCard = ({
                 e.stopPropagation();
                 rollbackToSet(idx);
               }}
-              className="absolute right-3 top-3 p-1.5 bg-white border border-slate-100 rounded-lg text-slate-300 hover:text-indigo-500 hover:border-indigo-200 transition-all active:scale-90 group"
+              className={`absolute right-3 p-1.5 bg-white border border-slate-100 rounded-lg text-slate-300 hover:text-indigo-500 hover:border-indigo-200 transition-all active:scale-90 group ${onOpenHistory ? 'top-12' : 'top-3'}`}
               title="Voltar para esta série"
             >
               <RefreshCw size={12} className="group-hover:rotate-[-45deg] transition-transform" />
@@ -320,13 +350,13 @@ const SetCard = ({
           )}
         </div>
 
-        <div className={`flex flex-col items-center p-1 px-1.5 transition-all duration-300 rounded-[14px] w-[95px] sm:w-[105px] select-none shrink-0 ${
+        <div data-series-effort className={`flex min-w-0 select-none flex-col items-center rounded-[14px] px-1 py-1.5 transition-colors sm:px-1.5 ${
           focusMode 
             ? "bg-slate-900/60 backdrop-blur-md border border-slate-800/80" 
             : "bg-white/65 backdrop-blur-md border border-slate-200/50 shadow-sm"
         }`}>
            <div className="relative w-full flex items-center justify-center">
-             <div className="flex gap-1 py-0.5 px-1 items-center justify-center">
+             <div className="grid w-full grid-cols-3 items-center gap-0.5 sm:gap-1">
                 {[8, 9, 10].map(v => {
                   const isSelected = setData.rpe === v;
                   let activeBg = 'bg-[#34D399]';
@@ -345,9 +375,9 @@ const SetCard = ({
                       }}
                       aria-label={`RPE ${v}${isSelected ? ' (selecionado)' : ''}`}
                       aria-pressed={isSelected}
-                      className={`w-6 h-6 rounded-lg text-[10px] font-black transition-all flex items-center justify-center shrink-0 ${
+                      className={`flex min-h-7 min-w-0 items-center justify-center rounded-lg text-xs font-bold transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 ${
                         isSelected 
-                          ? `${activeBg} text-white shadow-sm scale-110`
+                          ? `${activeBg} text-white shadow-sm`
                           : focusMode 
                             ? "text-slate-500 hover:bg-slate-800/40 hover:text-slate-300" 
                             : "text-slate-400 bg-slate-50/60 hover:bg-slate-100 hover:text-slate-600"
@@ -359,9 +389,9 @@ const SetCard = ({
                 })}
              </div>
            </div>
-           <p className={`text-[8.5px] font-black tracking-wide mt-1 uppercase leading-none ${
-             focusMode ? 'text-slate-500' : 'text-slate-400/80'
-           }`}>RPE • Esforço</p>
+           <p className={`mt-1.5 text-[9px] font-semibold leading-tight ${
+             focusMode ? 'text-slate-300' : 'text-slate-600'
+           }`}>RPE · Esforço</p>
         </div>
       </div>
 
@@ -531,12 +561,12 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   const workoutRootRef = useRef<HTMLDivElement>(null);
   // Visual preference only: never changes workout session data or progression.
   const [playerVariant, setPlayerVariant] = useState<'classic' | 'new'>(() => {
-    try { return localStorage.getItem('kyron:workout-player-variant') === 'new' ? 'new' : 'classic'; }
+    try { return localStorage.getItem(WORKOUT_PLAYER_VARIANT_KEY) === 'new' ? 'new' : 'classic'; }
     catch { return 'classic'; }
   });
   const changePlayerVariant = (variant: 'classic' | 'new') => {
     setPlayerVariant(variant);
-    try { localStorage.setItem('kyron:workout-player-variant', variant); } catch { /* storage unavailable */ }
+    try { localStorage.setItem(WORKOUT_PLAYER_VARIANT_KEY, variant); } catch { /* storage unavailable */ }
   };
 
 
@@ -690,6 +720,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   // Momentum & Compression
   const momentum = currentSet >= 3 || userLevel === 'ADVANCED';
   
+  const [repeatUpcomingSeries, setRepeatUpcomingSeries] = useState(true);
+  const toggleRepeatUpcomingSeries = () => setRepeatUpcomingSeries(enabled => !enabled);
+
   // Track all sets for the current exercise
   const [activeSetsData, setActiveSetsData] = useState<{id?: string, weight: number, reps: number, rpe: number}[]>([]);
   
@@ -1774,6 +1807,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         }
       }
 
+      setRepeatUpcomingSeries(localState?.repeatUpcomingSeries !== false);
+
       // 2. Try fetching Remote logs
       if (!isGuestWorkout) {
         try {
@@ -1905,6 +1940,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     if (!historyId || isHydrating || !isSessionReady) return;
     try {
       const stateToSave = {
+        repeatUpcomingSeries,
         removedExecution: removedExecution.current,
         removedExerciseIds: [...removedExerciseIdsRef.current],
         manuallyEditedFields: Object.fromEntries(Object.entries(manuallyEditedFields.current).map(([key, fields]) => [key, [...(fields as Set<string>)]])),
@@ -1927,7 +1963,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     } catch (e) {
       console.warn("Continuity save failed", e);
     }
-  }, [currentIndex, currentSet, activeSetsData, workoutPerformance, completedSetIndices, completedSetsByExercise, historyId, isHydrating, isSessionReady, isResting, timeLeft, pendingSetToComplete, workoutId, exercises]);
+  }, [repeatUpcomingSeries, currentIndex, currentSet, activeSetsData, workoutPerformance, completedSetIndices, completedSetsByExercise, historyId, isHydrating, isSessionReady, isResting, timeLeft, pendingSetToComplete, workoutId, exercises]);
 
   useEffect(() => {
     async function checkRecovery() {
@@ -2022,19 +2058,22 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     const storeExercises = useWorkoutStore.getState().exercises;
     const liveExercise = storeExercises[exerciseIndex] || currentEx;
 
-    if (delta !== 0 && liveExercise) {
+    if (repeatUpcomingSeries && delta !== 0 && liveExercise) {
       const firstUpcomingSetIndex = Math.max(0, currentSetRef.current);
       const upcomingSet = liveExercise.sets_json?.[firstUpcomingSetIndex] ?? liveExercise.sets_json?.[0];
       const currentBaseRest = Number(upcomingSet?.rest_time ?? liveExercise.rest_time ?? 60);
       const nextBaseRest = Math.max(10, Math.min(600, currentBaseRest + delta));
       const appliedDelta = nextBaseRest - currentBaseRest;
 
-      if (appliedDelta !== 0) {
+      const protectedSeries = new Set(completedSetIndices);
+      if (pendingSetToComplete !== null) protectedSeries.add(pendingSetToComplete);
+      const canRepeatRest = (idx: number) => idx >= firstUpcomingSetIndex && !protectedSeries.has(idx);
+      if (appliedDelta !== 0 && liveExercise.sets_json?.some((_, idx) => canRepeatRest(idx))) {
         // While resting after set N, currentSet is still N (1-based). Therefore
         // zero-based indexes >= currentSet are upcoming sets.
 
         setActiveSetsData(prev => prev.map((set, idx) =>
-          idx >= firstUpcomingSetIndex ? { ...set, rest_time: nextBaseRest } : set
+          canRepeatRest(idx) ? { ...set, rest_time: nextBaseRest } : set
         ));
 
         setWorkoutPerformance(prev => {
@@ -2043,7 +2082,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
           return {
             ...prev,
             [exerciseIndex]: existing.map((set: any, idx: number) =>
-              idx >= firstUpcomingSetIndex ? { ...set, rest_time: nextBaseRest } : set
+              canRepeatRest(idx) ? { ...set, rest_time: nextBaseRest } : set
             )
           };
         });
@@ -2052,9 +2091,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
           if (idx !== exerciseIndex) return exercise;
           return {
             ...exercise,
-            rest_time: nextBaseRest,
             sets_json: (exercise.sets_json || []).map((set: any, setIdx: number) =>
-              setIdx >= firstUpcomingSetIndex ? { ...set, rest_time: nextBaseRest } : set
+              canRepeatRest(setIdx) ? { ...set, rest_time: nextBaseRest } : set
             )
           };
         });
@@ -2862,6 +2900,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   // Update a single set's data
   const manuallyEditedFields = useRef<Record<string, Set<string>>>({});
   const updateSetData = (idx: number, field: 'weight' | 'reps' | 'rpe' | 'rest_time' | 'type', value: any) => {
+    if (completedSetIndices.has(idx) || pendingSetToComplete === idx || !activeSetsDataRef.current[idx]) return;
     let finalValue = value;
     if (field === 'weight') {
       let numericValue = typeof value === 'string' ? parseFloat(value.replace(',', '.')) : value;
@@ -2880,9 +2919,12 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       finalValue = isNaN(numericValue) ? 60 : numericValue;
     }
 
+    if (Object.is((activeSetsDataRef.current[idx] as Record<string, unknown>)[field], finalValue)) return;
+
     const key = currentEx?.id || currentEx?.exercise_id || String(currentIndex);
     const manual = manuallyEditedFields.current[key] ||= new Set<string>();
-    const updatedActiveSets = editAndReplicate(activeSetsData, idx, field, finalValue, manual, new Set([...completedSetIndices, ...(pendingSetToComplete !== null ? [pendingSetToComplete] : [])]));
+    const updatedActiveSets = editAndReplicate(activeSetsDataRef.current, idx, field, finalValue, manual, new Set([...completedSetIndices, ...(pendingSetToComplete !== null ? [pendingSetToComplete] : [])]), repeatUpcomingSeries);
+    activeSetsDataRef.current = updatedActiveSets;
     setActiveSetsData(updatedActiveSets);
     setWorkoutPerformance(prev => ({ ...prev, [currentIndex]: updatedActiveSets }));
 
@@ -2892,10 +2934,11 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       const target = updatedExercises[currentIndex];
       if (target) {
         const origSets = target.sets_json || [];
-        const updatedSetsJson = (updatedActiveSets.length > 0 ? updatedActiveSets : (activeSetsData.map((item, i) => i === idx ? { ...item, [field]: finalValue } : item))).map((s, sIdx) => ({
+        const updatedSetsJson = updatedActiveSets.map((s, sIdx) => ({
+          ...origSets[sIdx],
           reps: String(s.reps),
           weight: Number(s.weight),
-          rest_time: Number(s.rest_time || origSets[sIdx]?.rest_time || target.rest_time || 60),
+          rest_time: Number(s.rest_time ?? origSets[sIdx]?.rest_time ?? target.rest_time ?? 60),
           rpe: Number(s.rpe || origSets[sIdx]?.rpe || 8),
           type: s.type || origSets[sIdx]?.type || SetType.NORMAL
         }));
@@ -2994,8 +3037,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       return;
     }
 
-    // The completed series becomes the baseline for all still-pending series.
-    const replicatedSets = replicateCompletedSet(activeSetsData, setIdx, completedSetIndices);
+    // Only repeat an executed series into the pending ones when repetition is enabled.
+    const replicatedSets = replicateCompletedSet(activeSetsData, setIdx, completedSetIndices, repeatUpcomingSeries);
     setActiveSetsData(replicatedSets);
     setWorkoutPerformance(previous => ({ ...previous, [currentIndex]: replicatedSets }));
     const updatedExercises = exercises.map((exercise, index) => index === currentIndex ? {
@@ -3605,6 +3648,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   }, [currentIndex, currentSet]);
 
   const dockClearance = footerHeight + 48;
+  // A secondary metric belongs in the existing details, not between the controls.
+  const selectedHistorySet = historySetNumber === null ? undefined : activeSetsData[historySetNumber - 1];
+  const selectedSeriesVolume = selectedHistorySet ? volumeKg([selectedHistorySet]) : 0;
 
   return (
     <div
@@ -3614,110 +3660,104 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       className="h-[100dvh] min-h-0 bg-[#F7F8FA] text-slate-900 flex flex-col font-sans overflow-hidden"
     >
       {historySetNumber !== null && playerVariant === 'classic' && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/60 p-4" role="presentation" onClick={() => setHistorySetNumber(null)}>
-          <section role="dialog" aria-modal="true" aria-label={`Histórico da série ${historySetNumber}`} className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl" onClick={event => event.stopPropagation()}>
-            <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-black text-slate-900">Série {historySetNumber} · últimos treinos</h2><button type="button" aria-label="Fechar histórico" onClick={() => setHistorySetNumber(null)}><X size={20}/></button></div>
-            <p className="mt-1 text-xs text-slate-500">{currentEx?.exercise_name} · carga, repetições e esforço</p>
-            {historyLoading ? <p className="py-6 text-sm text-slate-500">Carregando histórico...</p> : historyError ? <p className="py-6 text-sm text-red-600">Não foi possível consultar o histórico.</p> : (
-              <div className="mt-4 space-y-2">
-                {threeSessionHistory.length === 0 && <p className="py-4 text-sm text-slate-500">Nenhuma sessão anterior encontrada para este exercício.</p>}
-                {threeSessionHistory.length > 0 && threeSessionHistory.length < 3 && <p className="text-xs text-slate-500">Encontramos {threeSessionHistory.length} {threeSessionHistory.length === 1 ? 'sessão anterior' : 'sessões anteriores'} para este exercício. O histórico exibe até três sessões quando disponíveis.</p>}
-                {threeSessionHistory.map((session, index) => {
-                  const recorded = session.sets.find(item => item.set_number === historySetNumber);
-                  return <div key={session.history_id} className="rounded-2xl border border-slate-100 bg-slate-50 p-3">
-                    <p className="text-xs font-bold text-slate-500">{index === 0 ? 'Último treino' : `${index + 1}º treino anterior`} · {session.date ? new Date(session.date).toLocaleDateString('pt-BR') : 'Data indisponível'}</p>
-                    <div className="mt-2 grid grid-cols-3 gap-2 text-center text-sm font-bold text-slate-900"><span>{recorded?.weight_achieved ?? '—'} kg</span><span>{recorded?.reps_achieved ?? '—'} reps</span><span>RPE {recorded?.rpe ?? '—'}</span></div>
-                  </div>;
-                })}
-                {threeSessionHistory.length >= 2 && (() => {
-                  const latest = threeSessionHistory[0].sets.find(item => item.set_number === historySetNumber);
-                  const oldest = [...threeSessionHistory].reverse().map(session => session.sets.find(item => item.set_number === historySetNumber)).find(Boolean);
-                  if (!latest || !oldest || latest === oldest) return null;
-                  const diff = Number(latest.weight_achieved) - Number(oldest.weight_achieved);
-                  return <p className="pt-2 text-xs font-semibold text-emerald-800">Evolução da carga: {diff > 0 ? '+' : ''}{diff.toLocaleString('pt-BR')} kg em relação ao registro mais antigo exibido.</p>;
-                })()}
+        <SeriesHistoryDialog setNumber={historySetNumber} exerciseName={currentEx?.exercise_name}
+          volume={selectedSeriesVolume} sessions={threeSessionHistory} loading={historyLoading}
+          error={historyError} onClose={() => setHistorySetNumber(null)} />
+      )}
+      {playerVariant === 'new' && currentEx && (() => {
+        const series = activeSetsData[currentSet - 1];
+        const currentWeight = Number(series?.weight || 0);
+        const currentReps = Number(series?.reps || 0);
+        const nextExercise = exercises[currentIndex + 1]?.exercise_name;
+        const progress = Math.min(Math.max(0, currentSet - 1), activeSetsData.length);
+        const stepperClass = 'grid min-h-11 w-11 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-800 transition-colors hover:bg-slate-200 active:bg-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
+        const secondaryClass = 'inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-slate-100 px-2.5 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-200 active:bg-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-40';
+        return (
+          <section aria-label="Resumo do exercício atual" className="flex min-h-0 flex-1 flex-col bg-[#F4F6F9] text-[#14253D]">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <div className="mx-auto max-w-xl space-y-3 px-3 py-3 sm:space-y-4 sm:px-5 sm:py-5">
+                <header className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <button type="button" onClick={() => changePlayerVariant('classic')} aria-label="Alternar para o player Clássico"
+                      className={secondaryClass}><ChevronLeft size={17} aria-hidden="true" />Clássico</button>
+                    <SeriesRepeatToggle enabled={repeatUpcomingSeries} onToggle={toggleRepeatUpcomingSeries} />
+                  </div>
+                  <div>
+                    <div className="flex items-baseline justify-between gap-2 text-sm text-slate-600">
+                      <p>Exercício {currentIndex + 1} de {exercises.length}</p>
+                      <p className="shrink-0 tabular-nums">Tempo {formatTime(workoutDuration)}</p>
+                    </div>
+                    <h2 className="mt-1 break-words text-[1.5rem] font-bold leading-tight tracking-tight sm:text-3xl">{currentEx.exercise_name}</h2>
+                  </div>
+                </header>
+                <section aria-label="Série atual" className="rounded-3xl border border-slate-200/90 bg-white px-3 py-3 shadow-sm sm:px-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-base font-bold">Série {currentSet} de {activeSetsData.length}</h3>
+                    <nav aria-label="Navegação das séries e exercícios" className="flex shrink-0 gap-1.5">
+                      <button type="button" aria-label="Série anterior" disabled={!canGoToPreviousSet()} onClick={goToPreviousSet} className={secondaryClass + ' w-11 px-0'}>
+                        <ChevronLeft size={20} aria-hidden="true" />
+                      </button>
+                      <button type="button" aria-label="Próxima série" disabled={!canGoToNextSet()} onClick={goToNextSet} className={secondaryClass + ' w-11 px-0'}>
+                        <ChevronRight size={20} aria-hidden="true" />
+                      </button>
+                    </nav>
+                  </div>
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar"
+                    aria-label="Progresso das séries do exercício" aria-valuemin={0} aria-valuemax={activeSetsData.length || 1} aria-valuenow={progress}>
+                    <div className="h-full rounded-full bg-[#2863A5] motion-safe:transition-all" style={{ width: `${activeSetsData.length ? (progress / activeSetsData.length) * 100 : 0}%` }} />
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 divide-x divide-slate-100" aria-label="Controles rápidos da série atual" data-series-metrics>
+                    <div className="min-w-0 text-center" data-series-metric="weight">
+                      <p className="min-h-7 break-words text-2xl font-bold leading-7 tabular-nums">{currentWeight}<span className="ml-1 text-xs font-medium text-slate-600">kg</span></p>
+                      <p className="mt-0.5 text-sm text-slate-600">Carga</p>
+                      <div className="mt-2 flex justify-center gap-1.5">
+                        <button type="button" aria-label="Reduzir carga em 2 kg" onClick={() => updateSetData(currentSet - 1, 'weight', Math.max(0, currentWeight - 2))} className={stepperClass}><Minus size={18} aria-hidden="true" /></button>
+                        <button type="button" aria-label="Aumentar carga em 2 kg" onClick={() => updateSetData(currentSet - 1, 'weight', currentWeight + 2)} className={stepperClass}><Plus size={18} aria-hidden="true" /></button>
+                      </div>
+                    </div>
+                    <div className="min-w-0 text-center" data-series-metric="reps">
+                      <p className="min-h-7 break-words text-2xl font-bold leading-7 tabular-nums">{series?.reps || 0}</p>
+                      <p className="mt-0.5 text-sm text-slate-600">Repetições</p>
+                      <div className="mt-2 flex justify-center gap-1.5">
+                        <button type="button" aria-label="Reduzir repetições" onClick={() => updateSetData(currentSet - 1, 'reps', Math.max(0, currentReps - 1))} className={stepperClass}><Minus size={18} aria-hidden="true" /></button>
+                        <button type="button" aria-label="Aumentar repetições" onClick={() => updateSetData(currentSet - 1, 'reps', currentReps + 1)} className={stepperClass}><Plus size={18} aria-hidden="true" /></button>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-3 border-t border-slate-100 pt-3" role="group" aria-label="Esforço da série atual">
+                    <p className="mb-2 text-sm font-semibold text-slate-700">Esforço percebido <span className="font-normal text-slate-600">· RPE</span></p>
+                    <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1">
+                      {[8, 9, 10].map(value => {
+                        const selected = Number(series?.rpe || 8) === value;
+                        return <button key={value} type="button" aria-label={`RPE ${value}`} aria-pressed={selected}
+                          onClick={() => updateSetData(currentSet - 1, 'rpe', value)}
+                          className={`min-h-11 rounded-xl text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${selected ? 'bg-white text-[#215A98] shadow-sm ring-1 ring-slate-200' : 'text-slate-700 hover:bg-slate-200 active:bg-slate-300'}`}>{value}</button>;
+                      })}
+                    </div>
+                  </div>
+                </section>
+                <div className="grid gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-sm sm:grid-cols-2 sm:px-5">
+                  {!isResting && <p className="flex items-baseline justify-between gap-2 text-slate-600">Descanso <strong className="text-slate-800">Pronto</strong></p>}
+                  <p className="break-words text-slate-600 sm:text-right">{nextExercise ? <>Próximo: <strong className="font-medium text-slate-800">{nextExercise}</strong></> : 'Último exercício'}</p>
+                </div>
               </div>
-            )}
+            </div>
+            <footer className="shrink-0 border-t border-slate-200 bg-white px-3 pt-2 pb-[max(.25rem,env(safe-area-inset-bottom))] sm:px-5">
+              <div className="mx-auto max-w-[34rem]">
+                {isResting && <p className="mb-1 flex justify-between px-1 text-sm text-slate-600">Descanso restante <strong className="tabular-nums text-[#215A98]">{formatTime(Math.max(0, timeLeft))}</strong></p>}
+                <button type="button" disabled={saving || isTransitioning}
+                  onClick={isResting ? () => { if (pendingSetToComplete !== null) advanceWorkout(pendingSetToComplete); } : handlePrimarySetAction}
+                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#245F9E] px-4 py-2.5 text-base font-bold text-white transition-colors hover:bg-[#1F5289] active:bg-[#174573] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50">
+                  {saving ? 'Salvando…' : isResting ? (timeLeft <= 0 ? 'Próxima série' : 'Pular descanso') : isWorkoutTerminal ? 'Finalizar treino' : 'Concluir série'}
+                  {!saving && <ArrowRight size={17} aria-hidden="true" />}
+                </button>
+                <button type="button" onClick={() => setShowExitModal(true)}
+                  className="mx-auto block min-h-11 rounded-lg px-3 text-sm font-semibold text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Sair ou encerrar treino</button>
+              </div>
+            </footer>
           </section>
-        </div>
-      )}
-      {/* New visual mode is scoped to the player root; both modes share the same workout state and saving logic. */}
-      {playerVariant === 'new' && (
-        <style>{`
-          [data-workout-player][data-player-variant="new"] { background: #f0f4f8; }
-          [data-workout-player][data-player-variant="new"] .bg-white { background-color: #ffffff; }
-          [data-workout-player][data-player-variant="new"] .rounded-2xl { border-radius: 1.25rem; }
-          [data-workout-player][data-player-variant="new"] .border-slate-100 { border-color: #dbe4ed; }
-          [data-workout-player][data-player-variant="new"] .text-slate-400 { color: #64748b; }
-          [data-workout-player][data-player-variant="new"] { background: linear-gradient(160deg, #e7edf5, #f8fafc); }
-          [data-workout-player][data-player-variant="new"] .sticky.top-0 { display: none; }
-          [data-workout-player][data-player-variant="new"] input { font-size: 1.2rem; font-weight: 800; }
-          [data-workout-player][data-player-variant="new"] button { min-height: 40px; }
-          [data-workout-player][data-player-variant="new"] .space-y-2 > * { border-radius: 1.5rem; }
-        `}</style>
-      )}
-      {playerVariant === 'new' && currentEx && (
-        <section aria-label="Resumo do exercício atual" className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-gradient-to-b from-[#F3F8FF] via-[#F7FAFF] to-white text-[#14253D] px-4 pt-20 pb-8">
-          <div className="mx-auto max-w-3xl">
-            <div className="mb-3 flex justify-end">
-              <button type="button" onClick={() => changePlayerVariant('classic')} aria-label="Alternar para o player Clássico" className="min-h-11 rounded-xl border border-[#DCE6F3] bg-white/75 px-4 text-xs font-semibold text-[#536A84] transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7BA7FF]">Clássico</button>
-            </div>
-            <p className="text-xs font-bold uppercase tracking-widest text-[#5D8FD6]">Em execução · Exercício {currentIndex + 1} de {exercises.length}</p>
-            <h2 className="mt-1 text-2xl font-black leading-tight">{currentEx.exercise_name}</h2>
-            <nav aria-label="Navegação das séries e exercícios" className="mt-3 flex items-center gap-2">
-              <button type="button" disabled={!canGoToPreviousSet()} onClick={goToPreviousSet} className="flex-1 rounded-xl border border-[#DCE6F3] bg-white px-3 py-3 text-sm font-extrabold text-[#14253D] disabled:opacity-30">← Anterior</button>
-              <button type="button" disabled={!canGoToNextSet()} onClick={goToNextSet} className="flex-1 rounded-xl bg-[#7BA7FF] px-3 py-3 text-sm font-extrabold text-white disabled:opacity-30">Próxima →</button>
-            </nav>
-            <div className="mt-3 flex items-center justify-between gap-4">
-              <span className="rounded-xl border border-[#DFE9F6] bg-white px-3 py-2 text-sm font-bold">Série {currentSet} de {activeSetsData.length}</span>
-              <span className="text-sm font-semibold text-[#687A91]">Tempo {formatTime(workoutDuration)}</span>
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-3" aria-label="Controles rápidos da série atual">
-              <div className="rounded-2xl border border-[#DCE6F3] bg-white p-3">
-                <p className="text-[11px] font-black uppercase tracking-widest text-[#687A91]">Carga · kg</p>
-                <div className="mt-2 flex items-center justify-between gap-1">
-                  <button type="button" aria-label="Reduzir carga em 2 kg" title="Diminuir carga em 2 kg" onClick={() => updateSetData(currentSet - 1, 'weight', Math.max(0, Number(activeSetsData[currentSet - 1]?.weight || 0) - 2))} className="h-11 w-11 rounded-xl bg-[#E9F1FC] text-xl font-black text-[#203753]">−</button>
-                  <span className="text-2xl font-black tabular-nums">{activeSetsData[currentSet - 1]?.weight || 0}</span>
-                  <button type="button" aria-label="Aumentar carga em 2 kg" title="Aumentar carga em 2 kg" onClick={() => updateSetData(currentSet - 1, 'weight', Number(activeSetsData[currentSet - 1]?.weight || 0) + 2)} className="h-11 w-11 rounded-xl bg-[#7BA7FF] text-xl font-black text-white">+</button>
-                </div>
-              </div>
-              <div className="rounded-2xl border border-[#DCE6F3] bg-white p-3">
-                <p className="text-[11px] font-black uppercase tracking-widest text-[#687A91]">Repetições</p>
-                <div className="mt-2 flex items-center justify-between gap-1">
-                  <button type="button" aria-label="Reduzir repetições" onClick={() => updateSetData(currentSet - 1, 'reps', Math.max(0, Number(activeSetsData[currentSet - 1]?.reps || 0) - 1))} className="h-11 w-11 rounded-xl bg-[#E9F1FC] text-xl font-black text-[#203753]">−</button>
-                  <span className="text-2xl font-black tabular-nums">{activeSetsData[currentSet - 1]?.reps || 0}</span>
-                  <button type="button" aria-label="Aumentar repetições" onClick={() => updateSetData(currentSet - 1, 'reps', Number(activeSetsData[currentSet - 1]?.reps || 0) + 1)} className="h-11 w-11 rounded-xl bg-[#7BA7FF] text-xl font-black text-white">+</button>
-                </div>
-              </div>
-            </div>
-            <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#DFE9F6] bg-white px-3 py-2 text-sm">
-              <span className="font-semibold text-[#53677F]">Descanso: <strong className="text-[#14253D]">{isResting ? formatTime(Math.max(0, timeLeft)) : 'Pronto'}</strong></span>
-              <span className="max-w-[52%] truncate text-right text-[#687A91]">{exercises[currentIndex + 1]?.exercise_name ? `Próximo: ${exercises[currentIndex + 1].exercise_name}` : 'Último exercício'}</span>
-            </div>
-            <div className="mt-5 h-2 overflow-hidden rounded-full bg-[#DCE6F3]" role="progressbar" aria-label="Progresso das séries do exercício" aria-valuemin={0} aria-valuemax={activeSetsData.length || 1} aria-valuenow={Math.min(currentSet - 1, activeSetsData.length)}>
-              <div className="h-full rounded-full bg-[#7BA7FF] transition-all" style={{ width: `${activeSetsData.length ? Math.max(0, (currentSet - 1) / activeSetsData.length) * 100 : 0}%` }} />
-            </div>
-            <div className="mt-5 rounded-2xl border border-[#DCE6F3] bg-white p-4" aria-label="Esforço da série atual">
-              <p className="text-[11px] font-black uppercase tracking-widest text-[#687A91]">Esforço percebido · RPE</p>
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {[8, 9, 10].map(value => (
-                  <button key={value} type="button" aria-pressed={Number(activeSetsData[currentSet - 1]?.rpe || 8) === value}
-                    onClick={() => updateSetData(currentSet - 1, 'rpe', value)}
-                    className={`h-12 rounded-xl text-lg font-black transition-colors ${Number(activeSetsData[currentSet - 1]?.rpe || 8) === value ? 'bg-[#7BA7FF] text-white' : 'bg-[#E9F1FC] text-[#53677F]'}`}>
-                    {value}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <button type="button" disabled={saving || isTransitioning}
-              onClick={isResting ? () => { if (pendingSetToComplete !== null) advanceWorkout(pendingSetToComplete); } : handlePrimarySetAction}
-              className="mt-5 w-full min-h-16 rounded-2xl bg-[#7BA7FF] px-4 py-4 text-base font-black text-white disabled:opacity-50">
-              {saving ? 'SALVANDO...' : isResting ? (timeLeft <= 0 ? 'PRÓXIMA SÉRIE' : 'PULAR DESCANSO') : isWorkoutTerminal ? 'FINALIZAR TREINO' : 'CONCLUIR SÉRIE →'}
-            </button>
-            <button type="button" onClick={() => setShowExitModal(true)} className="mt-3 w-full rounded-xl border border-[#DCE6F3] px-4 py-3 text-sm font-semibold text-[#687A91]">Sair ou encerrar treino</button>
-          </div>
-        </section>
-      )}
+        );
+      })()}
       {showRecoveryPrompt && recoverySession && (
         <div className="fixed inset-0 z-[2000] flex items-center justify-center p-6">
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" />
@@ -4000,7 +4040,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
               </AnimatePresence>
 
               {/* AÇÕES QUICK */}
-              <div className={`flex gap-2 px-4 transition-all duration-500 ${momentum ? "mb-2 mt-2" : "mb-4"}`}>
+              <div className={`grid grid-cols-3 gap-1.5 px-4 transition-all duration-500 ${momentum ? "mb-2 mt-2" : "mb-4"}`}>
                 <button 
                   onClick={() => {
                     if (!canReplaceBeforeFirstSet(currentIndex, currentIndex, completedSetsByExercise, completedSetIndices, pendingSetToComplete)) {
@@ -4015,11 +4055,12 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                     focusMode ? 'bg-slate-900 text-slate-300 border border-slate-800' : 'bg-white border border-slate-100 text-slate-500 hover:bg-slate-50'
                   }`}
                 >
-                  <RefreshCw size={12} /> Substituir
+                  <RefreshCw size={12} className="hidden shrink-0 sm:block" aria-hidden="true" /> Substituir
                 </button>
                 <button type="button" onClick={() => changePlayerVariant('new')} aria-label="Alternar para o player Moderno" className="flex-1 rounded-xl border border-slate-200 bg-slate-50 py-2.5 text-[10px] font-black uppercase tracking-widest text-slate-600 transition-colors hover:bg-slate-100 h-[44px]">
                   Moderno
                 </button>
+                <SeriesRepeatToggle enabled={repeatUpcomingSeries} onToggle={toggleRepeatUpcomingSeries} />
               </div>
 
               {/* RETORNAR AO ANTERIOR JÁ EXECUTADO */}
@@ -4048,11 +4089,6 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                   
                   return (
                     <div key={setData.id || `${currentIndex}_${idx}`} className="relative">
-                      {playerVariant === 'classic' && !isGuestWorkout && (
-                        <button type="button" aria-label={`Ver histórico da série ${idx + 1}`} title="Últimos três treinos" onClick={() => openSeriesHistory(idx + 1)} className="absolute left-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm hover:text-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600">
-                          <Info size={15} aria-hidden="true" />
-                        </button>
-                      )}
                     <SwipeableSetCard
                       key={setData.id || `${currentIndex}_${idx}`}
                       idx={idx}
@@ -4062,6 +4098,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                     >
                       <SetCard 
                         isGuestWorkout={isGuestWorkout}
+                        onOpenHistory={!isGuestWorkout ? () => openSeriesHistory(idx + 1) : undefined}
                         idx={idx}
                         setData={setData}
                         isCurrent={isCurrent}
