@@ -33,6 +33,7 @@ import {
   GripVertical,
   LayoutList,
   Info,
+  StickyNote,
   TrendingUp
 } from "lucide-react";
 import { exerciseApi } from "../../lib/api/exerciseApi";
@@ -66,6 +67,7 @@ import { buildExerciseFilterGroups } from "../../lib/exercises/exerciseFilters";
 
 
 import { editAndReplicate, replicateCompletedSet } from "../../lib/exercisePrescriptions";
+import { REPEAT_UPCOMING_SERIES_KEY, hasSetNote, normalizeSetNote, rememberedRepeatUpcoming, repeatUpcomingForSession, resolveSetNote, writeStoredSetNote } from "../../domain/workout/setNote";
 import { canWritePartialSession, createSetIdentityStore } from "../../domain/workout/setPersistence";
 import { applyPreventiveReduction, ownPrescriptionSets, prefillExercise, previewExerciseLine, type ExercisePerformanceLog, type PrefillSet } from "../../domain/workout/exercisePrefill";
 import { planSetCount } from "../../domain/workout/planColumns";
@@ -118,6 +120,8 @@ const SetCard = ({
   focusMode = false,
   isGuestWorkout = false,
   onOpenHistory,
+  onOpenNote,
+  hasNote = false,
 }: any) => {
   const [localWeight, setLocalWeight] = useState(setData.weight.toString());
   const [localReps, setLocalReps] = useState(setData.reps.toString());
@@ -220,14 +224,26 @@ const SetCard = ({
         (focusMode ? "bg-slate-900 border-slate-900/60" : "bg-white")
       } ${isCurrent && intensity === 'HIGH' && !isPending ? (focusMode ? 'border-[#7BA7FF] ring-4 ring-[#7BA7FF]/25 shadow-[0_0_30px_rgba(123,167,255,0.2)]' : 'border-[#7BA7FF] ring-4 ring-[#7BA7FF]/10') : ''}`}
     >
-      {onOpenHistory && (
-        <button type="button" aria-label={`Ver histórico da série ${idx + 1}`}
-          title="Últimos três treinos" onClick={onOpenHistory}
-          className={`absolute right-1 top-1 z-10 flex size-11 items-start justify-end rounded-lg bg-transparent p-2 text-slate-500 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 ${focusMode ? 'text-slate-400' : ''}`}>
-          <Info size={16} aria-hidden="true" />
-        </button>
+      {(onOpenHistory || onOpenNote) && (
+        <div className="absolute right-1 top-1 z-10 flex items-start">
+          {onOpenNote && (
+            <button type="button" aria-label={hasNote ? `Editar nota da série ${idx + 1}` : `Adicionar nota da série ${idx + 1}`}
+              title={hasNote ? 'Editar nota' : 'Adicionar nota'} onClick={onOpenNote}
+              className={`relative flex size-11 items-start justify-center rounded-lg bg-transparent p-2 text-slate-500 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 ${focusMode ? 'text-slate-400' : ''}`}>
+              <StickyNote size={16} aria-hidden="true" />
+              {hasNote && <span className="absolute right-2 top-1.5 size-2 rounded-full bg-[#245F9E]" aria-hidden="true" />}
+            </button>
+          )}
+          {onOpenHistory && (
+            <button type="button" aria-label={`Ver histórico da série ${idx + 1}`}
+              title="Últimos três treinos" onClick={onOpenHistory}
+              className={`flex size-11 items-start justify-end rounded-lg bg-transparent p-2 text-slate-500 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 ${focusMode ? 'text-slate-400' : ''}`}>
+              <Info size={16} aria-hidden="true" />
+            </button>
+          )}
+        </div>
       )}
-      <div className={`grid w-full grid-cols-[minmax(0,1fr)_clamp(84px,30%,124px)] items-center gap-1.5 sm:gap-4 ${onOpenHistory || (isCompleted && !isCurrent) ? 'pr-10 sm:pr-9' : ''}`}>
+      <div className={`grid w-full grid-cols-[minmax(0,1fr)_clamp(84px,30%,124px)] items-center gap-1.5 sm:gap-4 ${onOpenHistory || onOpenNote || (isCompleted && !isCurrent) ? 'pr-20 sm:pr-16' : ''}`}>
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-5">
           <div className="flex shrink-0 flex-col items-center">
           <motion.div 
@@ -718,8 +734,47 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   // Momentum & Compression
   const momentum = currentSet >= 3 || userLevel === 'ADVANCED';
   
-  const [repeatUpcomingSeries, setRepeatUpcomingSeries] = useState(true);
-  const toggleRepeatUpcomingSeries = () => setRepeatUpcomingSeries(enabled => !enabled);
+  const [repeatUpcomingSeries, setRepeatUpcomingSeries] = useState(() => {
+    try { return rememberedRepeatUpcoming(localStorage.getItem(REPEAT_UPCOMING_SERIES_KEY)); }
+    catch { return false; }
+  });
+  const [noteEditor, setNoteEditor] = useState<{ index: number; text: string } | null>(null);
+  const toggleRepeatUpcomingSeries = () => setRepeatUpcomingSeries(enabled => {
+    const next = !enabled;
+    try { localStorage.setItem(REPEAT_UPCOMING_SERIES_KEY, next ? '1' : '0'); } catch { /* preferência local */ }
+    return next;
+  });
+  const openSetNote = (index: number) => {
+    setNoteEditor({ index, text: String(activeSetsData[index]?.note || '') });
+  };
+  const saveSetNote = async () => {
+    if (!noteEditor || !currentEx) return;
+    const text = normalizeSetNote(noteEditor.text);
+    const index = noteEditor.index;
+    const nextSets = activeSetsData.map((set, setIndex) => setIndex === index ? { ...set, note: text } : set);
+    setActiveSetsData(nextSets);
+    setWorkoutPerformance(previous => ({ ...previous, [currentIndex]: nextSets }));
+    if (historyId) {
+      try { writeStoredSetNote(localStorage, historyId, currentEx.exercise_id, index + 1, text); } catch { /* aparelho cheio */ }
+    }
+    const completed = completedSetIndices.has(index) || (completedSetsByExercise[currentIndex] || new Set()).has(index);
+    if (!isGuestWorkout && completed && historyId) {
+      const set = nextSets[index];
+      await saveSet({
+        history_id: historyId,
+        user_id: user?.id,
+        exercise_id: currentEx.exercise_id,
+        set_number: index + 1,
+        weight_achieved: Number(set?.weight) || 0,
+        reps_achieved: Number(set?.reps) || 0,
+        rpe: Number(set?.rpe) || 8,
+        set_type: (set as any)?.type || SetType.NORMAL,
+        client_id: setIdsRef.current.clientId(historyId, currentEx.exercise_id, index + 1),
+        notes: text || null,
+      });
+    }
+    setNoteEditor(null);
+  };
 
   // Track all sets for the current exercise
   const [activeSetsData, setActiveSetsData] = useState<{id?: string, weight: number, reps: number, rpe: number}[]>([]);
@@ -1805,7 +1860,10 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         }
       }
 
-      setRepeatUpcomingSeries(localState?.repeatUpcomingSeries !== false);
+      setRepeatUpcomingSeries(repeatUpcomingForSession(
+        localState?.repeatUpcomingSeries,
+        rememberedRepeatUpcoming((() => { try { return localStorage.getItem(REPEAT_UPCOMING_SERIES_KEY); } catch { return null; } })()),
+      ));
 
       // 2. Try fetching Remote logs
       if (!isGuestWorkout) {
@@ -1855,13 +1913,15 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
           const sIdx = l.set_number - 1;
           const hasLocalSet = reconciledPerf[exIdx][sIdx] !== undefined;
 
+          const storedNote = historyId ? (() => { try { return localStorage.getItem(`kyron_set_note:${historyId}:${l.exercise_id}:${l.set_number}`); } catch { return ''; } })() : '';
+          const previousNote = (reconciledPerf[exIdx][sIdx] as { note?: string } | undefined)?.note;
           if (!hasLocalSet) {
             reconciledPerf[exIdx][sIdx] = {
               weight: l.weight_achieved,
               reps: l.reps_achieved,
               rpe: l.rpe || 8,
               type: l.set_type || SetType.NORMAL,
-              rest_time_actual: l.rest_time_actual ?? undefined
+              rest_time_actual: l.rest_time_actual ?? undefined,
             };
           } else {
             reconciledPerf[exIdx][sIdx] = {
@@ -1870,9 +1930,10 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
               reps: l.reps_achieved,
               rpe: l.rpe || 8,
               type: l.set_type || reconciledPerf[exIdx][sIdx].type || SetType.NORMAL,
-              rest_time_actual: l.rest_time_actual ?? reconciledPerf[exIdx][sIdx].rest_time_actual
+              rest_time_actual: l.rest_time_actual ?? reconciledPerf[exIdx][sIdx].rest_time_actual,
             };
           }
+          (reconciledPerf[exIdx][sIdx] as { note?: string }).note = resolveSetNote(previousNote, l.notes, storedNote);
 
           if (!reconciledCompletedByEx[exIdx]) {
             reconciledCompletedByEx[exIdx] = new Set();
@@ -3139,6 +3200,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
           set_type: SetType.NORMAL,
           client_id: setIdsRef.current.clientId(historyId, currentEx.exercise_id, currentSet),
           rest_time: Number(currentSetData?.rest_time ?? currentEx.rest_time ?? 60),
+          notes: normalizeSetNote((currentSetData as any)?.note) || null,
         });
         if (!saved.success) throw new Error('Não foi possível guardar esta série.');
       }
@@ -3193,6 +3255,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
             rest_time: Number((set as any).rest_time ?? ex.rest_time ?? 60),
             rest_time_actual: Number((set as any).rest_time_actual ?? restActualBySetRef.current[`${exIdx}:${setIdx}`] ?? 0) || null,
             set_type: (set as any).type || SetType.NORMAL,
+            notes: normalizeSetNote((set as any).note) || null,
           });
           completedPerformance.push({ set, setIdx });
         }
@@ -3659,6 +3722,28 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       data-player-variant={playerVariant}
       className="h-[100dvh] min-h-0 bg-[#F7F8FA] text-slate-900 flex flex-col font-sans overflow-hidden"
     >
+      {noteEditor && (
+        <div className="fixed inset-0 z-[2100] flex items-end justify-center sm:items-center">
+          <button type="button" aria-label="Fechar nota" className="absolute inset-0 bg-slate-900/50" onClick={() => setNoteEditor(null)} />
+          <form className="relative z-10 w-full max-w-md rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl" onSubmit={(event) => { event.preventDefault(); void saveSetNote(); }}>
+            <h3 className="text-lg font-black text-slate-900">Nota da série {noteEditor.index + 1}</h3>
+            <p className="mt-1 text-sm text-slate-500">Vale só para esta série deste treino.</p>
+            <textarea
+              autoFocus
+              value={noteEditor.text}
+              onChange={(event) => setNoteEditor({ ...noteEditor, text: event.target.value })}
+              rows={4}
+              maxLength={500}
+              className="mt-4 w-full rounded-2xl border border-slate-200 px-4 py-3 text-base text-slate-900"
+              aria-label="Texto da nota"
+            />
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={() => setNoteEditor(null)} className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-bold text-slate-600">Cancelar</button>
+              <button type="submit" className="flex-1 rounded-xl bg-[#245F9E] py-3 text-sm font-black text-white">Salvar nota</button>
+            </div>
+          </form>
+        </div>
+      )}
       {historySetNumber !== null && playerVariant === 'classic' && (
         <SeriesHistoryDialog setNumber={historySetNumber} exerciseName={currentEx?.exercise_name}
           volume={selectedSeriesVolume} sessions={threeSessionHistory} loading={historyLoading}
@@ -3692,7 +3777,16 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                 </header>
                 <section aria-label="Série atual" className="rounded-3xl border border-slate-200/90 bg-white px-3 py-3 shadow-sm sm:px-5">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-base font-bold">Série {currentSet} de {activeSetsData.length}</h3>
+                    <div className="flex min-w-0 items-center gap-1">
+                      <h3 className="text-base font-bold">Série {currentSet} de {activeSetsData.length}</h3>
+                      <button type="button" onClick={() => openSetNote(currentSet - 1)}
+                        aria-label={hasSetNote(series?.note) ? `Editar nota da série ${currentSet}` : `Adicionar nota da série ${currentSet}`}
+                        title={hasSetNote(series?.note) ? 'Editar nota' : 'Adicionar nota'}
+                        className="relative grid size-11 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700">
+                        <StickyNote size={18} aria-hidden="true" />
+                        {hasSetNote(series?.note) && <span className="absolute right-2 top-2 size-2 rounded-full bg-[#245F9E]" aria-hidden="true" />}
+                      </button>
+                    </div>
                     <nav aria-label="Navegação das séries e exercícios" className="flex shrink-0 gap-1.5">
                       <button type="button" aria-label="Série anterior" disabled={!canGoToPreviousSet()} onClick={goToPreviousSet} className={secondaryClass + ' w-11 px-0'}>
                         <ChevronLeft size={20} aria-hidden="true" />
@@ -4099,6 +4193,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                       <SetCard 
                         isGuestWorkout={isGuestWorkout}
                         onOpenHistory={!isGuestWorkout ? () => openSeriesHistory(idx + 1) : undefined}
+                        onOpenNote={() => openSetNote(idx)}
+                        hasNote={hasSetNote(setData?.note)}
                         idx={idx}
                         setData={setData}
                         isCurrent={isCurrent}
