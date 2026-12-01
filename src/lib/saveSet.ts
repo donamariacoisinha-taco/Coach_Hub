@@ -15,6 +15,7 @@ interface SaveSetData {
   client_id?: string;
   rest_time?: number | null;
   rest_time_actual?: number | null;
+  notes?: string | null;
 }
 
 const isDev = typeof import.meta !== 'undefined' ? import.meta.env.DEV : process.env.NODE_ENV === 'development';
