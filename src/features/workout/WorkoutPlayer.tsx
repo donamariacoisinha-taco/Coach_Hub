@@ -224,26 +224,22 @@ const SetCard = ({
         (focusMode ? "bg-slate-900 border-slate-900/60" : "bg-white")
       } ${isCurrent && intensity === 'HIGH' && !isPending ? (focusMode ? 'border-[#7BA7FF] ring-4 ring-[#7BA7FF]/25 shadow-[0_0_30px_rgba(123,167,255,0.2)]' : 'border-[#7BA7FF] ring-4 ring-[#7BA7FF]/10') : ''}`}
     >
-      {(onOpenHistory || onOpenNote) && (
-        <div className="absolute right-1 top-1 z-10 flex items-start">
-          {onOpenNote && (
-            <button type="button" aria-label={hasNote ? `Editar nota da série ${idx + 1}` : `Adicionar nota da série ${idx + 1}`}
-              title={hasNote ? 'Editar nota' : 'Adicionar nota'} onClick={onOpenNote}
-              className={`relative flex size-11 items-start justify-center rounded-lg bg-transparent p-2 text-slate-500 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 ${focusMode ? 'text-slate-400' : ''}`}>
-              <StickyNote size={16} aria-hidden="true" />
-              {hasNote && <span className="absolute right-2 top-1.5 size-2 rounded-full bg-[#245F9E]" aria-hidden="true" />}
-            </button>
-          )}
-          {onOpenHistory && (
-            <button type="button" aria-label={`Ver histórico da série ${idx + 1}`}
-              title="Últimos três treinos" onClick={onOpenHistory}
-              className={`flex size-11 items-start justify-end rounded-lg bg-transparent p-2 text-slate-500 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 ${focusMode ? 'text-slate-400' : ''}`}>
-              <Info size={16} aria-hidden="true" />
-            </button>
-          )}
-        </div>
+      {onOpenHistory && (
+        <button type="button" aria-label={`Ver histórico da série ${idx + 1}`}
+          title="Últimos três treinos" onClick={onOpenHistory}
+          className={`absolute right-1 top-1 z-10 flex size-11 items-start justify-end rounded-lg bg-transparent p-2 text-slate-500 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 ${focusMode ? 'text-slate-400' : ''}`}>
+          <Info size={16} aria-hidden="true" />
+        </button>
       )}
-      <div className={`grid w-full grid-cols-[minmax(0,1fr)_clamp(84px,30%,124px)] items-center gap-1.5 sm:gap-4 ${onOpenHistory || onOpenNote || (isCompleted && !isCurrent) ? 'pr-20 sm:pr-16' : ''}`}>
+      {onOpenNote && (
+        <button type="button" aria-label={hasNote ? `Editar nota da série ${idx + 1}` : `Adicionar nota da série ${idx + 1}`}
+          title={hasNote ? 'Editar nota' : 'Adicionar nota'} onClick={onOpenNote}
+          className={`absolute right-1 ${onOpenHistory ? 'top-12' : 'top-1'} z-10 flex size-11 items-start justify-end rounded-lg bg-transparent p-2 text-slate-500 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 ${focusMode ? 'text-slate-400' : ''}`}>
+          <StickyNote size={16} aria-hidden="true" />
+          {hasNote && <span className="absolute right-2 top-1.5 size-2 rounded-full bg-[#245F9E]" aria-hidden="true" />}
+        </button>
+      )}
+      <div className={`grid w-full grid-cols-[minmax(0,1fr)_clamp(84px,30%,124px)] items-center gap-1.5 sm:gap-4 ${onOpenHistory || onOpenNote || (isCompleted && !isCurrent) ? 'pr-10 sm:pr-9' : ''}`}>
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-5">
           <div className="flex shrink-0 flex-col items-center">
           <motion.div 
@@ -356,7 +352,7 @@ const SetCard = ({
                 e.stopPropagation();
                 rollbackToSet(idx);
               }}
-              className={`absolute right-3 p-1.5 bg-white border border-slate-100 rounded-lg text-slate-300 hover:text-indigo-500 hover:border-indigo-200 transition-all active:scale-90 group ${onOpenHistory ? 'top-12' : 'top-3'}`}
+              className={`absolute right-3 p-1.5 bg-white border border-slate-100 rounded-lg text-slate-300 hover:text-indigo-500 hover:border-indigo-200 transition-all active:scale-90 group ${onOpenNote && onOpenHistory ? 'top-[5.75rem]' : (onOpenNote || onOpenHistory) ? 'top-12' : 'top-3'}`}
               title="Voltar para esta série"
             >
               <RefreshCw size={12} className="group-hover:rotate-[-45deg] transition-transform" />
@@ -3776,17 +3772,15 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                   </div>
                 </header>
                 <section aria-label="Série atual" className="rounded-3xl border border-slate-200/90 bg-white px-3 py-3 shadow-sm sm:px-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-1">
-                      <h3 className="text-base font-bold">Série {currentSet} de {activeSetsData.length}</h3>
-                      <button type="button" onClick={() => openSetNote(currentSet - 1)}
-                        aria-label={hasSetNote(series?.note) ? `Editar nota da série ${currentSet}` : `Adicionar nota da série ${currentSet}`}
-                        title={hasSetNote(series?.note) ? 'Editar nota' : 'Adicionar nota'}
-                        className="relative grid size-11 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700">
-                        <StickyNote size={18} aria-hidden="true" />
-                        {hasSetNote(series?.note) && <span className="absolute right-2 top-2 size-2 rounded-full bg-[#245F9E]" aria-hidden="true" />}
-                      </button>
-                    </div>
+                  <div className="relative flex items-center justify-between gap-2">
+                    <h3 className="text-base font-bold">Série {currentSet} de {activeSetsData.length}</h3>
+                    <button type="button" onClick={() => openSetNote(currentSet - 1)}
+                      aria-label={hasSetNote(series?.note) ? `Editar nota da série ${currentSet}` : `Adicionar nota da série ${currentSet}`}
+                      title={hasSetNote(series?.note) ? 'Editar nota' : 'Adicionar nota'}
+                      className="absolute right-[6.75rem] top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700">
+                      <StickyNote size={18} aria-hidden="true" />
+                      {hasSetNote(series?.note) && <span className="absolute right-2 top-2 size-2 rounded-full bg-[#245F9E]" aria-hidden="true" />}
+                    </button>
                     <nav aria-label="Navegação das séries e exercícios" className="flex shrink-0 gap-1.5">
                       <button type="button" aria-label="Série anterior" disabled={!canGoToPreviousSet()} onClick={goToPreviousSet} className={secondaryClass + ' w-11 px-0'}>
                         <ChevronLeft size={20} aria-hidden="true" />
