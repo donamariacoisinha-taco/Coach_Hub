@@ -19,7 +19,7 @@ import {
   WifiOff,
   Zap,
 } from 'lucide-react';
-const kyronLogo = '/icons/kyron-brand-wordmark.svg';
+const kyronLogo = '/icons/kyron-symbol.svg';
 
 interface LandingPageProps {
   onStart: () => void;
@@ -260,7 +260,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStart, onLogin }) =>
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <button type="button" onClick={onStart} className="flex items-center gap-3 text-left" aria-label="KYRON OS">
             <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white shadow-sm">
-              <img src={kyronLogo} alt="KYRON OS" className="h-11 w-11 scale-150 object-contain" />
+              <img src={kyronLogo} alt="" className="h-8 w-8 object-contain" />
             </span>
             <span>
               <span className="block font-mono text-sm font-black tracking-[-0.03em] text-slate-950">
@@ -736,7 +736,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStart, onLogin }) =>
         <footer className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-10 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400 sm:flex-row sm:items-center sm:justify-between lg:px-8">
           <div className="flex items-center gap-3">
             <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white shadow-sm">
-              <img src={kyronLogo} alt="KYRON OS" className="h-9 w-9 scale-150 object-contain" />
+              <img src={kyronLogo} alt="" className="h-7 w-7 object-contain" />
             </span>
             <span>KYRON OS · Human Performance System</span>
           </div>

@@ -591,7 +591,10 @@ const Dashboard: React.FC<{ initialFolderId?: string | null }> = ({ initialFolde
       <div className="max-w-md mx-auto px-6 pt-12 relative z-10">
         
         <div className="mb-5 flex items-center justify-between border-b border-blue-100/40 pb-4" aria-label="Identidade KYRON OS">
-          <img src="/icons/kyron-brand-wordmark.svg" alt="Kyron OS" className="h-10 w-auto max-w-[215px] object-contain" />
+          <span className="flex items-center gap-2">
+            <img src="/icons/kyron-symbol.svg" alt="" className="h-10 w-10 object-contain" />
+            <span className="text-sm font-black tracking-tight text-slate-900">KYRON OS</span>
+          </span>
           <span className="rounded-full bg-blue-50/80 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[#14558D]">Sua evolução</span>
         </div>
 
