@@ -6,11 +6,7 @@ import { GUEST_USER_ID } from './authApi';
 import { createGuestFolder, createGuestWorkout } from '../guest/guestPersistence';
 
 import chestPressAnatomical from '../../assets/images/chest_press_anatomical_v01_1779099846928.png';
-import kyronAppIcon from '../../assets/images/kyron_app_icon_1781260685156.jpg';
-import kyronCoreLogo from '../../assets/images/kyron_core_logo_1781042739395.png';
-import kyronCoreV2 from '../../assets/images/kyron_core_v2_1781043247216.png';
-import kyronOfficialLogo from '../../assets/images/kyron_official_logo_1781087891387.png';
-import kyronOsLogo from '../../assets/images/kyron_os_logo_1782226707061.jpg';
+import kyronSymbol from '../../assets/images/kyron-symbol.png';
 
 export interface PremiumTemplateExercise {
   exercise_id: string; // fallback
@@ -1928,31 +1924,31 @@ export const PROTOCOL_PRESET_IMAGES: ProtocolPresetImage[] = [
   },
   {
     id: 'kyron_app_icon',
-    url: kyronAppIcon,
+    url: kyronSymbol,
     focus: 'general',
     title: 'KYRON - Ícone do App (Local)'
   },
   {
     id: 'kyron_core_logo',
-    url: kyronCoreLogo,
+    url: kyronSymbol,
     focus: 'general',
     title: 'KYRON - Logo Core (Local)'
   },
   {
     id: 'kyron_core_v2',
-    url: kyronCoreV2,
+    url: kyronSymbol,
     focus: 'general',
     title: 'KYRON - Logo Core V2 (Local)'
   },
   {
     id: 'kyron_official_logo',
-    url: kyronOfficialLogo,
+    url: kyronSymbol,
     focus: 'general',
     title: 'KYRON - Logo Oficial (Local)'
   },
   {
     id: 'kyron_os_logo',
-    url: kyronOsLogo,
+    url: kyronSymbol,
     focus: 'general',
     title: 'KYRON OS - Logo do Sistema (Local)'
   },
