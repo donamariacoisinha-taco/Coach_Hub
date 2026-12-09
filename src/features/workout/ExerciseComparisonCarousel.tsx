@@ -22,7 +22,7 @@ function Trend({points}:{points:DatedSet[]}) {
   const top=Math.max(...points.map(p=>p.weight)), bottom=Math.min(...points.map(p=>p.weight));
   const scale=Math.max(top-bottom,1);
   const pos=points.map((p,i)=>({x:44+i*192/(points.length-1),y:67-(p.weight-bottom)*43/scale}));
-  return <svg className="mt-1 h-auto w-full" viewBox="0 0 280 94" role="img"
+  return <svg className="h-16 w-full" viewBox="0 0 280 94" role="img"
       aria-label={points.map(p=>`${p.label}: ${number.format(p.weight)} kg`).join('; ')}>
     <path d="M8 23H272M8 68H272" stroke="#e2e8f0" strokeWidth="1" strokeDasharray="3 3" />
     <polyline points={pos.map(p=>`${p.x},${p.y}`).join(' ')} fill="none" stroke="#6488b9" strokeWidth="2"/>
@@ -38,17 +38,6 @@ export function ExerciseComparisonCarousel({name,exerciseId,historyId,userId,gue
   const id=useId();
   const deck=useRef<HTMLDivElement>(null);
   const [page,setPage]=useState(0);
-  const [height,setHeight]=useState<number>();
-  useEffect(()=>{
-    const visible=deck.current?.children.item(page);
-    if(!visible)return;
-    const measure=()=>{const h=visible.getBoundingClientRect().height;if(h>0)setHeight(Math.ceil(h));};
-    measure();
-    if(typeof ResizeObserver==='undefined')return;
-    const observer=new ResizeObserver(measure);
-    observer.observe(visible);
-    return ()=>observer.disconnect();
-  },[page]);
   const owner=guest?'guest':userId;
   const key=JSON.stringify([owner,historyId,exerciseId]);
   const [read,setRead]=useState<ReadState>({key:'',status:'loading',sessions:[]});
@@ -113,7 +102,7 @@ export function ExerciseComparisonCarousel({name,exerciseId,historyId,userId,gue
     el.scrollTo({left:dest*el.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   };
   const keyNav=(event:KeyboardEvent<HTMLDivElement>)=>{
-    if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+    if(event.target!==event.currentTarget||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
     event.preventDefault();
     navigate(event.key==='Home'?0:event.key==='End'?views.length-1:page+(event.key==='ArrowLeft'?-1:1));
   };
@@ -122,7 +111,7 @@ export function ExerciseComparisonCarousel({name,exerciseId,historyId,userId,gue
       : !ready ? 'Carregando o último treino…'
         : !last ? 'Ainda não há outro treino registrado deste exercício.' : null;
   const wrap=(label:string,order:number,content:ReactNode)=><div aria-label={label} role="group" aria-roledescription="página"
-        aria-hidden={page!==order} inert={page!==order} className="w-full min-w-0 shrink-0 snap-start snap-always p-3">
+        aria-hidden={page!==order} inert={page!==order} className={`h-full w-full min-w-0 shrink-0 snap-start snap-always p-3 ${order===1?'overflow-hidden':'overflow-y-auto'}`}>
     {content}
   </div>;
   const muted='text-xs leading-relaxed text-slate-600';
@@ -130,28 +119,30 @@ export function ExerciseComparisonCarousel({name,exerciseId,historyId,userId,gue
   return <section aria-label="Comparação do exercício" className="min-w-0 space-y-2">
     <h3 className="break-words text-lg font-bold leading-tight tracking-tight text-slate-900">{name || 'Exercício'}</h3>
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/60">
-      <div id={id} ref={deck} tabIndex={0} style={{height}} role="region" aria-label="Deslize ou use as setas para ver as três comparações"
+      <div id={id} ref={deck} tabIndex={0} role="region" aria-label="Deslize ou use as setas para ver as três comparações"
         onPointerDownCapture={event=>event.stopPropagation()}
         onKeyDown={keyNav} onScroll={event=>{
           const el=event.currentTarget;
           if(el.clientWidth) setPage(Math.min(2,Math.max(0,Math.round(el.scrollLeft/el.clientWidth))));
         }}
-        className="flex items-start snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain scrollbar-none focus-visible:outline-2 focus-visible:outline-blue-700">
-        {wrap('1 de 3: Comparação rápida',0,<div className="space-y-2">
+        className="flex h-36 items-start snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain scrollbar-none focus-visible:outline-2 focus-visible:outline-blue-700">
+        {wrap('1 de 3: Comparação rápida',0,<div className="space-y-1.5">
           <div className="flex items-start justify-between gap-2">
             <div><h4 className="text-sm font-bold">Hoje × último treino</h4><p className={muted}>Volume · carga × repetições</p></div>
             {stats.percent!==null&&<span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-xs font-bold tabular-nums text-blue-800">{stats.percent>0?'+':''}{stats.percent}%</span>}
           </div>
           {stats.comparableCount>0?<><Bar label="Hoje" value={stats.todayVolume} max={Math.max(stats.todayVolume,stats.lastVolume)}/>
             <Bar label="Último treino" value={stats.lastVolume} max={Math.max(stats.todayVolume,stats.lastVolume)} past/>
-            <p className={muted}>Só séries concluídas nos dois treinos ({stats.comparableCount}).</p></>:
+            <p className="text-[11px] leading-snug text-slate-600">Só séries concluídas nos dois treinos ({stats.comparableCount}).</p></>:
             <p className={muted}>{notice??(!today.length?'Registre uma série para comparar.':'Sem séries com carga comparável nos dois treinos.')}</p>}
           {failed&&<button type="button" className="min-h-11 rounded-md text-xs font-semibold text-blue-800 underline" onClick={()=>{setRead({key,status:'loading',sessions:[]});setRetry(r=>r+1);}}>Tentar carregar de novo</button>}
         </div>)}
-        {wrap('2 de 3: Comparação por série',1,<div className="space-y-2">
-          <div><h4 className="text-sm font-bold">Série por série</h4><p className={muted}>Volume em kg · carga × repetições</p></div>
-          {notice&&<p className={muted}>{notice}</p>}
-          <div className="space-y-2">{stats.rows.map(row=>{
+        {wrap('2 de 3: Comparação por série',1,<div className="flex h-full min-h-0 flex-col gap-1">
+          <div className="shrink-0"><h4 className="text-sm font-bold">Série por série</h4><p className={muted}>Volume em kg · carga × repetições</p></div>
+          <div role="region" aria-label="Detalhes das séries" tabIndex={0}
+            className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-blue-700">
+            {notice&&<p className={muted}>{notice}</p>}
+            {stats.rows.map(row=>{
             const a=row.today&&row.today.weight>0?setVolume(row.today):null;
             const b=row.last&&row.last.weight>0?setVolume(row.last):null;
             return <div key={row.number} className="space-y-1 border-t border-slate-200 pt-1.5">
@@ -161,8 +152,8 @@ export function ExerciseComparisonCarousel({name,exerciseId,historyId,userId,gue
             </div>;
           })}</div>
         </div>)}
-        {wrap('3 de 3: Evolução da carga',2,<div className="space-y-2">
-          <div><h4 className="text-sm font-bold">Evolução</h4><p className={muted}>Carga da 1ª série concluída</p></div>
+        {wrap('3 de 3: Evolução da carga',2,<div className="space-y-1">
+          <div className="flex flex-wrap items-baseline gap-x-2"><h4 className="text-sm font-bold">Evolução</h4><p className={muted}>Carga da 1ª série concluída</p></div>
           <p className="text-xs font-semibold tabular-nums">Hoje: {first?`${number.format(first.weight)} kg`:'—'} <span className="text-slate-600">· Último: {priorFirst?`${number.format(priorFirst.weight)} kg`:'—'}</span></p>
           {points.length>1?<Trend points={points}/>:<p className={muted}>{notice??'O gráfico precisa de duas séries registradas em treinos distintos.'}</p>}
         </div>)}
