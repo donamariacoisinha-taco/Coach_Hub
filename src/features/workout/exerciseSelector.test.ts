@@ -71,3 +71,13 @@ describe('remapIndexedExerciseState', () => {
       .toEqual({ 0: 'progresso-b', 1: 'progresso-a' });
   });
 });
+
+describe('sortExerciseSelectorCandidates', () => {
+  it('coloca favoritos primeiro e ordena cada grupo por nome em português sem mexer na entrada', async () => {
+    const { sortExerciseSelectorCandidates } = await import('./exerciseSelector');
+    const list=[{id:'z',name:'Zercher'},{id:'a',name:'Árvore'},{id:'b',name:'Búlgaro'},{id:'c',name:'Abdominal'}];
+    expect(sortExerciseSelectorCandidates(list,new Set(['z','b'])).map(x=>x.id)).toEqual(['b','z','c','a']);
+    expect(sortExerciseSelectorCandidates(list,new Set(['z','a','b'])).map(x=>x.id)).toEqual(['a','b','z','c']);
+    expect(list.map(x=>x.id)).toEqual(['z','a','b','c']);
+  });
+});

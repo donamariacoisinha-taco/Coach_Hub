@@ -84,3 +84,8 @@ export const replaceOrSwapExercise = <T extends ExerciseCandidate>(
     swappedWithIndex: null,
   };
 };
+
+const selectorAlphabet = new Intl.Collator('pt-BR', {sensitivity:'base',numeric:true});
+export const sortExerciseSelectorCandidates = <T extends ExerciseCandidate>(items:readonly T[], favorites:ReadonlySet<string>):T[] =>
+  [...items].sort((a,b)=>Number(favorites.has(b.id))-Number(favorites.has(a.id))
+    || selectorAlphabet.compare(a.name??'',b.name??''));
