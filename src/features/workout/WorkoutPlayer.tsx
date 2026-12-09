@@ -74,6 +74,8 @@ import { planSetCount } from "../../domain/workout/planColumns";
 import { adjustRestSeconds, remainingRestSeconds, restEndAt } from "../../domain/workout/restClock";
 import { readPlanSummary } from "../../domain/workout/planColumns";
 import { SeriesHistoryDialog } from './SeriesHistoryDialog';
+import { ExerciseComparisonCarousel } from './ExerciseComparisonCarousel';
+import { completedExerciseSets } from '../../domain/workout/exerciseComparison';
 import { confirmedSetIndexes, saveChoiceWritesPlan, volumeKg } from "../../domain/workout/sessionRecord";
 
 type UserLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
@@ -4711,50 +4713,19 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
               {activeDockMode === 'expanded' && (
                 <div className="flex flex-col gap-4 overflow-y-auto max-h-[calc(72vh-50px)] pb-12 pr-1 pt-1 scrollbar-none">
                   
-                  {/* 1. Active Exercise Header with slide-fade transition */}
-                  <AnimatePresence mode="wait">
-                    <motion.div 
-                      key={currentIndex}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: 10 }}
-                      transition={{ type: "spring", stiffness: 350, damping: 25 }}
-                      className="flex items-center gap-4 bg-slate-50/50 p-3 rounded-2xl border border-slate-100"
-                    >
-                      <div 
-                        onClick={() => {
-                          if (currentEx?.exercise_image || currentEx?.image_url) {
-                            openExercisePreview(
-                              currentEx.exercise_name || "",
-                              currentEx.exercise_image || currentEx.image_url || "",
-                              currentEx.muscle_group || ""
-                            );
-                          }
-                        }}
-                        className="w-[100px] h-[66px] bg-slate-100 rounded-xl overflow-hidden border border-slate-100 shadow-sm shrink-0 cursor-pointer hover:scale-[1.03] transition-all active:scale-95"
-                      >
-                        {(currentEx?.exercise_image || currentEx?.image_url) ? (
-                          <img 
-                            src={currentEx.exercise_image || currentEx.image_url} 
-                            alt="" 
-                            className="w-full h-full object-cover" 
-                            referrerPolicy="no-referrer"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-slate-50">
-                            <Dumbbell size={20} className="text-slate-300" />
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <span className="text-[8px] font-black text-[#7BA7FF] uppercase tracking-[0.25em]">EXERCÍCIO ATUAL</span>
-                        <h3 className="text-base font-[1000] text-slate-800 tracking-tight truncate uppercase -mt-0.5">{currentEx?.exercise_name}</h3>
-                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-0.5">
-                          {currentEx?.muscle_group} • {currentEx?.equipment || 'Sem equipamento'}
-                        </p>
-                      </div>
-                    </motion.div>
-                  </AnimatePresence>
+                  <div key={JSON.stringify([user?.id, historyId, currentEx?.exercise_id, currentIndex])}>
+                    <ExerciseComparisonCarousel
+                      name={currentEx?.exercise_name || ''}
+                      exerciseId={currentEx?.exercise_id}
+                      historyId={historyId}
+                      userId={user?.id}
+                      guest={isGuestWorkout}
+                      today={isSessionReady && !isHydrating && lastInitializedIdx.current === currentIndex
+                        ? completedExerciseSets(activeSetsData, completedSetIndices)
+                        : []}
+                      planned={activeSetsData.length}
+                    />
+                  </div>
 
                   {/* 2. Current Set Controls */}
                   <div className="bg-slate-50 border border-slate-100 rounded-2xl p-3">
