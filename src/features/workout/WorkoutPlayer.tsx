@@ -24,7 +24,6 @@ import {
   Sparkles,
   Dumbbell,
   Search,
-  Heart,
   History,
   Filter,
   Trash2,
@@ -40,7 +39,7 @@ import { exerciseApi } from "../../lib/api/exerciseApi";
 import { motion, AnimatePresence, useDragControls } from "motion/react";
 import { useExercisePreview } from "../../context/ExercisePreviewContext";
 import { supabase } from "../../lib/api/supabase";
-import { authApi } from "../../lib/api/authApi";
+import { authApi, GUEST_USER_ID } from "../../lib/api/authApi";
 import { workoutApi } from "../../lib/api/workoutApi";
 import { useNavigation } from "../../navigation/navigation";
 import { useErrorHandler } from "../../hooks/useErrorHandler";
@@ -61,7 +60,7 @@ import { calculateStreak } from "../../domain/streak/streakEngine";
 import { fetchWithRetry } from "../../lib/utils";
 import { athleteMemoryEngine, playSensoryTone, playHapticFeedback } from "../../services/athleteMemoryEngine";
 import { createGuestWorkout, claimGuestStorageMigrationNoticeDisplay, consumeGuestStorageMigrationNotice, finishGuestWorkout, getGuestWorkout, getOrCreateGuestWorkoutSession, migrateGuestStorage, readGuestWorkoutTemp, saveGuestWorkoutTemp, updateGuestWorkoutExercises, validateGuestWorkoutSession } from "../../lib/guest/guestPersistence";
-import { filterExerciseSelectorCandidates, remapIndexedExerciseState, replaceOrSwapExercise } from "./exerciseSelector";
+import { filterExerciseSelectorCandidates, sortExerciseSelectorCandidates, remapIndexedExerciseState, replaceOrSwapExercise } from "./exerciseSelector";
 import { shouldCloseSheetFromDrag } from "../../lib/ui/sheetGestures";
 import { buildExerciseFilterGroups } from "../../lib/exercises/exerciseFilters";
 
@@ -76,6 +75,7 @@ import { readPlanSummary } from "../../domain/workout/planColumns";
 import { SeriesHistoryDialog } from './SeriesHistoryDialog';
 import { ExerciseComparisonCarousel, useExerciseComparisonHistory } from './ExerciseComparisonCarousel';
 import { completedExerciseSets, cumulativeSetLoad } from '../../domain/workout/exerciseComparison';
+import { ExerciseSelectorRow } from './ExerciseSelectorRow';
 import { SeriesActions, SeriesLoadComparison } from './SeriesLoadComparison';
 import { confirmedSetIndexes, saveChoiceWritesPlan, volumeKg } from "../../domain/workout/sessionRecord";
 
@@ -478,30 +478,7 @@ const PlayerSkeleton = () => (
   </div>
 );
 
-// Keep catalogue rows independent of the player's timer ticks.
-const ExerciseSelectorRow = React.memo(function ExerciseSelectorRow({ exercise, favorite, busy, onSelect, onPreview }: {
-  exercise: any; favorite: boolean; busy: boolean;
-  onSelect: (exercise: any) => void;
-  onPreview: (exercise: any) => void;
-}) {
-  return (
-    <div className="bg-slate-50 border border-slate-100 rounded-2xl p-3 flex items-center gap-3"
-      style={{ contentVisibility: 'auto', containIntrinsicSize: '66px' }}>
-      <button type="button" disabled={!exercise.image_url || busy} aria-label={`Ver imagem de ${exercise.name}`}
-        onClick={() => onPreview(exercise)} className="w-[60px] h-10 rounded-xl bg-slate-100 overflow-hidden shrink-0 disabled:opacity-40">
-        {exercise.image_url ? <img src={exercise.image_url} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" referrerPolicy="no-referrer" /> : <Dumbbell size={16} className="mx-auto text-slate-400" />}
-      </button>
-      <button type="button" disabled={busy} onClick={() => onSelect(exercise)}
-        className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left disabled:opacity-50" aria-label={`Selecionar ${exercise.name}`}>
-        <span className="min-w-0">
-          <span className="font-bold text-xs text-slate-800 block leading-snug">{exercise.name}</span>
-          <span className="text-[9px] font-bold text-slate-400 block uppercase tracking-wide mt-0.5">{exercise.muscle_group} • {exercise.equipment || 'Livre'}</span>
-        </span>
-        <span className="flex items-center gap-1.5 shrink-0">{favorite && <Heart size={12} className="text-rose-500 fill-rose-500" />}<Plus size={16} className="text-[#7BA7FF]" /></span>
-      </button>
-    </div>
-  );
-});
+
 
 export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   const isGuestWorkout = workoutId.startsWith('guest-workout-');
@@ -868,7 +845,39 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMuscleGroup, setSelectedMuscleGroup] = useState<string>('Tudo');
   const [selectedEquipment, setSelectedEquipment] = useState<string>('Todos');
-  const [favoritesList, setFavoritesList] = useState<string[]>([]);
+  const favoriteOwner = isGuestWorkout ? GUEST_USER_ID : (user?.id as string | undefined);
+  const [favoriteState, setFavoriteState] = useState<{owner:string; ids:string[]} | null>(null);
+  const canEditFavorites = !!favoriteOwner && favoriteState?.owner===favoriteOwner;
+  const favoritesList = useMemo(() => new Set(canEditFavorites ? favoriteState?.ids : []), [canEditFavorites,favoriteState]);
+  const favoriteWrites = useRef(new Set<string>());
+  const [savingFavorites, setSavingFavorites] = useState<Set<string>>(new Set());
+  useEffect(()=>{
+    if (!favoriteOwner) return;
+    let current = true;
+    exerciseApi.getFavorites(favoriteOwner).then(ids=>{
+      if (current) setFavoriteState({owner:favoriteOwner,ids});
+    }).catch(error=>{if (current) showError(error);});
+    return ()=>{current=false;};
+  },[favoriteOwner,showError]);
+  const toggleSelectorFavorite = useCallback(async (id:string) => {
+    if (!favoriteOwner || !canEditFavorites) return;
+    const key = JSON.stringify([favoriteOwner,id]);
+    if (favoriteWrites.current.has(key)) return;
+    favoriteWrites.current.add(key);
+    setSavingFavorites(previous=>new Set(previous).add(key));
+    const wasFavorite = favoritesList.has(id);
+    try {
+      await exerciseApi.toggleFavorite(favoriteOwner,id,wasFavorite);
+      setFavoriteState(previous=>previous?.owner===favoriteOwner ? {
+        owner:favoriteOwner,ids:wasFavorite ? previous.ids.filter(favorite=>favorite!==id) : [...new Set([...previous.ids,id])],
+      } : previous);
+    } catch (error) {
+      showError(error);
+    } finally {
+      favoriteWrites.current.delete(key);
+      setSavingFavorites(previous=>{const next=new Set(previous);next.delete(key);return next;});
+    }
+  },[favoriteOwner,canEditFavorites,favoritesList,showError]);
   const [contextMenuIndex, setContextMenuIndex] = useState<number | null>(null);
   const [editingSeriesLoad, setEditingSeriesLoad] = useState<number>(0);
   const [editingSeriesCount, setEditingSeriesCount] = useState<number>(3);
@@ -878,7 +887,6 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     async function loadAllExercisesData() {
       if (isGuestWorkout) {
         setLoadingExercisesDetail(true);
-        setFavoritesList([]);
         try {
           const publicExercises = await exerciseApi.getPublicExercises();
           setAllAvailableExercises(publicExercises || []);
@@ -894,12 +902,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       try {
         const list = await exerciseApi.getExercises();
         setAllAvailableExercises(list || []);
-        
-        const u = await authApi.getUser();
-        if (u) {
-          const favs = await exerciseApi.getFavorites(u.id);
-          setFavoritesList(favs || []);
-        }
+
       } catch (err) {
         console.error("Failed to load exercises for adaptive planner in player", err);
       } finally {
@@ -1552,8 +1555,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
   const filteredSelectorExercises = useMemo(() => {
     if (!allAvailableExercises) return [];
-    return filterExerciseSelectorCandidates(allAvailableExercises, searchQuery, selectedMuscleGroup);
-  }, [allAvailableExercises, searchQuery, selectedMuscleGroup]);
+    const items=filterExerciseSelectorCandidates(allAvailableExercises, searchQuery, selectedMuscleGroup);
+    return exerciseSelectorMode==='replace' ? sortExerciseSelectorCandidates(items,favoritesList) : items;
+  }, [allAvailableExercises, searchQuery, selectedMuscleGroup, exerciseSelectorMode, favoritesList]);
 
   const selectorFilterGroups = useMemo(
     () => buildExerciseFilterGroups(allAvailableExercises),
@@ -5151,7 +5155,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                   </div>
 
                   {/* KYRON SMART BIOLOGICAL CONTEXT ADVICES */}
-                  <div className="space-y-2 mb-4 shrink-0">
+                  {exerciseSelectorMode!=='replace' && <div className="space-y-2 mb-4 shrink-0">
                     {getSmartSelectorContext().map((adv, idx) => (
                       <motion.div 
                         key={idx}
@@ -5175,7 +5179,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                         </div>
                       </motion.div>
                     ))}
-                  </div>
+                  </div>}
 
                   {/* Exercises Selector Results View */}
                   <div data-workout-scrollable="true" style={{ touchAction: "pan-y" }} className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2 select-none no-scrollbar overscroll-contain">
@@ -5190,8 +5194,10 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                       </div>
                     ) : (
                       filteredSelectorExercises.map((ex) => (
-                        <ExerciseSelectorRow key={ex.id} exercise={ex} favorite={favoritesList.includes(ex.id)}
-                          busy={selectorBusy} onSelect={selectCatalogueExercise} onPreview={previewCatalogueExercise} />
+                        <ExerciseSelectorRow key={ex.id} exercise={ex} favorite={favoritesList.has(ex.id)}
+                          busy={selectorBusy} onSelect={selectCatalogueExercise} onPreview={previewCatalogueExercise}
+                          onFavorite={exerciseSelectorMode==='replace'?toggleSelectorFavorite:undefined}
+                          favoriteBusy={!canEditFavorites||savingFavorites.has(JSON.stringify([favoriteOwner,ex.id]))} />
                       ))
                     )}
                   </div>
