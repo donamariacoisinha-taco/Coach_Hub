@@ -34,9 +34,17 @@ describe('ExerciseComparisonCarousel',()=>{
   viewport.scrollLeft=320;fireEvent.scroll(viewport);
   expect(screen.getByRole('button',{name:'Séries'}).getAttribute('aria-current')).toBe('true');
   const series=screen.getByRole('group',{name:/Comparação por série/});
-  expect(within(series).getByText('Ainda não feita hoje.')).toBeTruthy();
+  const scrollingSeries=within(series).getByRole('region',{name:'Detalhes das séries'});
+  expect(viewport.classList.contains('h-36')).toBe(true);
+  expect(viewport.style.height).toBe('');
+  expect(scrollingSeries.classList.contains('overflow-y-auto')).toBe(true);
+  expect(within(scrollingSeries).getByText('Ainda não feita hoje.')).toBeTruthy();
+  fireEvent.keyDown(scrollingSeries,{key:'End'});
+  expect(screen.getByRole('button',{name:'Séries'}).getAttribute('aria-current')).toBe('true');
   fireEvent.click(screen.getByRole('button',{name:'Evolução'}));
   expect(screen.getByRole('img',{name:/Último: 27,5 kg; Hoje: 30 kg/})).toBeTruthy();
+  expect(viewport.classList.contains('h-36')).toBe(true);
+  expect(viewport.style.height).toBe('');
   fireEvent.keyDown(viewport,{key:'Home'});
   expect(screen.getByRole('button',{name:'Resumo'}).getAttribute('aria-current')).toBe('true');
  });
