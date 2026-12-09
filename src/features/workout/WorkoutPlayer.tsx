@@ -74,8 +74,9 @@ import { planSetCount } from "../../domain/workout/planColumns";
 import { adjustRestSeconds, remainingRestSeconds, restEndAt } from "../../domain/workout/restClock";
 import { readPlanSummary } from "../../domain/workout/planColumns";
 import { SeriesHistoryDialog } from './SeriesHistoryDialog';
-import { ExerciseComparisonCarousel } from './ExerciseComparisonCarousel';
-import { completedExerciseSets } from '../../domain/workout/exerciseComparison';
+import { ExerciseComparisonCarousel, useExerciseComparisonHistory } from './ExerciseComparisonCarousel';
+import { completedExerciseSets, cumulativeSetLoad } from '../../domain/workout/exerciseComparison';
+import { SeriesActions, SeriesLoadComparison } from './SeriesLoadComparison';
 import { confirmedSetIndexes, saveChoiceWritesPlan, volumeKg } from "../../domain/workout/sessionRecord";
 
 type UserLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
@@ -108,8 +109,9 @@ const SetCard = ({
   isPast, 
   intensity, 
   showPR, 
-  lastSet, 
-  delta, 
+  loadComparison,
+  comparisonPending,
+  comparisonFailed,
   updateSetData, 
   rollbackToSet, 
   setFocusedIdx, 
@@ -226,20 +228,12 @@ const SetCard = ({
         (focusMode ? "bg-slate-900 border-slate-900/60" : "bg-white")
       } ${isCurrent && intensity === 'HIGH' && !isPending ? (focusMode ? 'border-[#7BA7FF] ring-4 ring-[#7BA7FF]/25 shadow-[0_0_30px_rgba(123,167,255,0.2)]' : 'border-[#7BA7FF] ring-4 ring-[#7BA7FF]/10') : ''}`}
     >
-      {onOpenHistory && (
-        <button type="button" aria-label={`Ver histórico da série ${idx + 1}`}
-          title="Últimos três treinos" onClick={onOpenHistory}
-          className={`absolute right-1 top-1 z-10 flex size-11 items-start justify-end rounded-lg bg-transparent p-2 text-slate-500 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 ${focusMode ? 'text-slate-400' : ''}`}>
-          <Info size={16} aria-hidden="true" />
-        </button>
-      )}
-      {onOpenNote && (
-        <button type="button" aria-label={hasNote ? `Editar nota da série ${idx + 1}` : `Adicionar nota da série ${idx + 1}`}
-          title={hasNote ? 'Editar nota' : 'Adicionar nota'} onClick={onOpenNote}
-          className={`absolute right-1 ${onOpenHistory ? 'top-12' : 'top-1'} z-10 flex size-11 items-start justify-end rounded-lg bg-transparent p-2 text-slate-500 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 ${focusMode ? 'text-slate-400' : ''}`}>
-          <StickyNote size={16} aria-hidden="true" />
-          {hasNote && <span className="absolute right-2 top-1.5 size-2 rounded-full bg-[#245F9E]" aria-hidden="true" />}
-        </button>
+      {(onOpenHistory || onOpenNote || (isCompleted && !isCurrent)) && (
+        <SeriesActions number={idx+1} dark={focusMode} hasNote={hasNote} actions={[
+          ...(onOpenHistory ? [{label:'Ver histórico',run:onOpenHistory}] : []),
+          ...(onOpenNote ? [{label:hasNote?'Editar nota':'Adicionar nota',run:onOpenNote}] : []),
+          ...(isCompleted && !isCurrent ? [{label:'Voltar para esta série',run:()=>rollbackToSet(idx)}] : []),
+        ]}/>
       )}
       <div className={`grid w-full grid-cols-[minmax(0,1fr)_clamp(84px,30%,124px)] items-center gap-1.5 sm:gap-4 ${onOpenHistory || onOpenNote || (isCompleted && !isCurrent) ? 'pr-10 sm:pr-9' : ''}`}>
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-5">
@@ -288,20 +282,6 @@ const SetCard = ({
                 <p className={`mt-1 text-[10px] font-semibold leading-tight min-[380px]:text-[11px] ${focusMode ? 'text-slate-400' : 'text-slate-600'}`}>
                   Carga
                 </p>
-                {/* DELTA WEIGHT */}
-                {delta && !isBeginner && (
-                  <motion.p 
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 0.8 }}
-                    className={`text-[9px] font-black mt-1 ${
-                      delta.dWeight > 0 
-                        ? (showPR ? 'text-emerald-400' : 'text-emerald-500') 
-                        : delta.dWeight < 0 ? 'text-rose-500' : 'text-slate-400'
-                    }`}
-                  >
-                    {delta.dWeight > 0 ? `↑ +${delta.dWeight}` : delta.dWeight < 0 ? `↓ ${delta.dWeight}` : '= igual'}
-                  </motion.p>
-                )}
              </div>
              <div className="min-w-0 text-center" data-series-metric="reps">
                 <motion.input 
@@ -330,36 +310,9 @@ const SetCard = ({
                   Repetições
                 </p>
                 
-                {/* DELTA REPS */}
-                {delta && !isBeginner && (
-                  <motion.p 
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 0.8 }}
-                    className={`text-[9px] font-black mt-1 ${
-                      delta.dReps > 0 
-                        ? (showPR ? 'text-emerald-400' : 'text-emerald-500') 
-                        : delta.dReps < 0 ? 'text-rose-500' : 'text-slate-400'
-                    }`}
-                  >
-                    {delta.dReps > 0 ? `+${delta.dReps}` : delta.dReps < 0 ? `${delta.dReps}` : '='}
-                  </motion.p>
-                )}
              </div>
           </div>
 
-          {/* EXPLICIT ROLLBACK BUTTON */}
-          {isCompleted && !isCurrent && (
-            <button 
-              onClick={(e) => {
-                e.stopPropagation();
-                rollbackToSet(idx);
-              }}
-              className={`absolute right-3 p-1.5 bg-white border border-slate-100 rounded-lg text-slate-300 hover:text-indigo-500 hover:border-indigo-200 transition-all active:scale-90 group ${onOpenNote && onOpenHistory ? 'top-[5.75rem]' : (onOpenNote || onOpenHistory) ? 'top-12' : 'top-3'}`}
-              title="Voltar para esta série"
-            >
-              <RefreshCw size={12} className="group-hover:rotate-[-45deg] transition-transform" />
-            </button>
-          )}
         </div>
 
         <div data-series-effort className={`flex min-w-0 select-none flex-col items-center rounded-[14px] px-1 py-1.5 transition-colors sm:px-1.5 ${
@@ -418,19 +371,7 @@ const SetCard = ({
         </motion.p>
       )}
 
-      {/* MINI PROGRESS BAR COMPARISON */}
-      {delta && !isBeginner && (
-        <div className="w-full mt-4 h-1 bg-slate-100 rounded-full overflow-hidden">
-           <motion.div 
-             initial={{ width: 0 }}
-             animate={{ 
-               width: delta.dWeight > 0 || (delta.dWeight === 0 && delta.dReps >= 0) ? '100%' : '50%',
-               backgroundColor: delta.dWeight > 0 || (delta.dWeight === 0 && delta.dReps > 0) ? '#10b981' : (delta.dWeight === 0 && delta.dReps === 0 ? '#94a3b8' : '#ef4444')
-             }}
-             className="h-full"
-           />
-        </div>
-      )}
+      <SeriesLoadComparison data={loadComparison} dark={focusMode} pending={comparisonPending} failed={comparisonFailed}/>
     </motion.div>
   );
 };
@@ -2239,28 +2180,6 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   };
   const intensity = getIntensity();
   
-  const getSetDelta = (idx: number, currentWeight: number, currentReps: number) => {
-    if (!historicalSets || historicalSets.length === 0) return null;
-    
-    let historicalSet = historicalSets.find(s => s.set_number === idx + 1);
-    
-    // Fallback: closest match (last set of previous session)
-    if (!historicalSet) {
-       historicalSet = historicalSets[historicalSets.length - 1];
-    }
-    
-    if (!historicalSet) return null;
-
-    const dWeight = currentWeight - historicalSet.weight_achieved;
-    const dReps = currentReps - historicalSet.reps_achieved;
-    
-    return {
-      dWeight,
-      dReps,
-      historicalSet
-    };
-  };
-
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const currentScrollY = e.currentTarget.scrollTop;
     const maxScroll = e.currentTarget.scrollHeight - e.currentTarget.clientHeight;
@@ -2866,6 +2785,12 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
   // 2. Initialize Sets Data Effect - Only run on major context changes (exercise, index, hydration)
   const lastInitializedIdx = useRef<number | null>(null);
+  const comparisonHistory = useExerciseComparisonHistory({
+    exerciseId:currentEx?.exercise_id, historyId, userId:user?.id, guest:isGuestWorkout,
+  }, playerVariant==='classic');
+  const todayComparisonSets = isSessionReady && !isHydrating && lastInitializedIdx.current===currentIndex
+    ? completedExerciseSets(activeSetsData, completedSetIndices) : [];
+
 
   useEffect(() => {
     if (!currentEx || isHydrating || !isSessionReady) return;
@@ -4175,7 +4100,10 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                   const isCompleted = completedSetIndices.has(idx);
                   const isPending = pendingSetToComplete === idx;
                   const isPast = idx < currentSet - 1; // Used for animation
-                  const delta = getSetDelta(idx, setData.weight, setData.reps);
+                  const through = idx + 1;
+                  const loadComparison = isCompleted || isCurrent
+                    ? cumulativeSetLoad(todayComparisonSets, comparisonHistory.sessions[0]?.sets??[], through)
+                    : null;
                   
                   return (
                     <div key={setData.id || `${currentIndex}_${idx}`} className="relative">
@@ -4199,8 +4127,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                         isPast={isPast}
                         intensity={intensity}
                         showPR={showPR}
-                        lastSet={currentLastSet}
-                        delta={delta}
+                        loadComparison={loadComparison}
+                        comparisonPending={comparisonHistory.available && !comparisonHistory.ready}
+                        comparisonFailed={comparisonHistory.failed}
                         updateSetData={updateSetData}
                         rollbackToSet={rollbackToSet}
                         setFocusedIdx={setFocusedIdx}
@@ -4720,9 +4649,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                       historyId={historyId}
                       userId={user?.id}
                       guest={isGuestWorkout}
-                      today={isSessionReady && !isHydrating && lastInitializedIdx.current === currentIndex
-                        ? completedExerciseSets(activeSetsData, completedSetIndices)
-                        : []}
+                      today={todayComparisonSets}
+                      history={comparisonHistory}
                       planned={activeSetsData.length}
                     />
                   </div>

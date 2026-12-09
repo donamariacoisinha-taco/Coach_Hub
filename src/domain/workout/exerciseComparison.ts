@@ -51,3 +51,16 @@ export function exerciseComparison(today: readonly ComparedSet[], last: readonly
   return {rows, todayVolume, lastVolume, comparableCount,
     percent: lastVolume>0 ? Math.round((todayVolume-lastVolume)/lastVolume*100) : null};
 }
+
+// This measures external load per completed set, not repetitions × load.
+// Compare the same set numbers from the last completed session only.
+export function cumulativeSetLoad(today: readonly ComparedSet[], last: readonly ComparedSet[], through: number) {
+  const completed = today.filter(set=>set.number<=through);
+  if (!completed.length) return null;
+  const total = completed.reduce((sum,set)=>sum+set.weight,0);
+  const previous = new Map(last.map(set=>[set.number,set.weight]));
+  const match = completed.every(set=>previous.has(set.number));
+  const lastTotal = match ? completed.reduce((sum,set)=>sum+previous.get(set.number)!,0) : null;
+  if (!Number.isFinite(total) || (lastTotal!==null && !Number.isFinite(lastTotal))) return null;
+  return {total,lastTotal,count:completed.length};
+}
