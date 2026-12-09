@@ -6,7 +6,7 @@ import { exerciseComparison, exerciseComparisonHistory, setVolume, type Compared
 const views = ['Resumo', 'Séries', 'Evolução'] as const;
 const number = new Intl.NumberFormat('pt-BR', {maximumFractionDigits: 2});
 const shortDate = new Intl.DateTimeFormat('pt-BR', {day:'2-digit',month:'short'});
-type Props = { name: string; exerciseId: string | undefined; historyId: string | null; userId?: string; guest: boolean; today: ComparedSet[]; planned: number };
+type Props = { name: string; exerciseId: string | undefined; historyId: string | null; userId?: string; guest: boolean; today: ComparedSet[]; planned: number; history?: ComparisonHistory };
 type ReadState = {key:string;status:'loading'|'ready'|'error';sessions:ComparisonSession[]};
 
 function Bar({label,value,max,past=false}:{label:string;value:number;max:number;past?:boolean}) {
@@ -34,16 +34,19 @@ function Trend({points}:{points:DatedSet[]}) {
   </svg>;
 }
 
-export function ExerciseComparisonCarousel({name,exerciseId,historyId,userId,guest,today,planned}:Props) {
-  const id=useId();
-  const deck=useRef<HTMLDivElement>(null);
-  const [page,setPage]=useState(0);
+type ComparisonHistory = { available: boolean; ready: boolean; failed: boolean; sessions: ComparisonSession[]; retry: () => void };
+
+export function useExerciseComparisonHistory(
+  {exerciseId,historyId,userId,guest}: Pick<Props,'exerciseId'|'historyId'|'userId'|'guest'>,
+  enabled=true,
+): ComparisonHistory {
   const owner=guest?'guest':userId;
   const key=JSON.stringify([owner,historyId,exerciseId]);
   const [read,setRead]=useState<ReadState>({key:'',status:'loading',sessions:[]});
   const [retry,setRetry]=useState(0);
+  const available=Boolean(enabled&&exerciseId&&owner&&(guest||historyId));
   useEffect(()=>{
-    if (!exerciseId || !owner || !guest && !historyId) return;
+    if (!available) return;
     let cancelled=false;
     const controller=new AbortController();
     const load=async()=>{
@@ -76,13 +79,21 @@ export function ExerciseComparisonCarousel({name,exerciseId,historyId,userId,gue
     };
     void load();
     return ()=>{cancelled=true;controller.abort();};
-  },[exerciseId,historyId,guest,key,owner,retry]);
+  },[exerciseId,historyId,guest,key,owner,retry,available]);
 
-  const available=Boolean(exerciseId&&owner&&(guest||historyId));
   const loaded=available&&read.key===key;
   const ready=loaded&&read.status==='ready';
   const failed=loaded&&read.status==='error';
   const sessions=ready?read.sessions:[];
+  return {available, ready, failed, sessions, retry:()=>{setRead({key,status:'loading',sessions:[]});setRetry(n=>n+1);}};
+}
+
+export function ExerciseComparisonCarousel({name,exerciseId,historyId,userId,guest,today,planned,history}:Props) {
+  const id=useId();
+  const deck=useRef<HTMLDivElement>(null);
+  const [page,setPage]=useState(0);
+  const localHistory=useExerciseComparisonHistory({exerciseId,historyId,userId,guest}, !history);
+  const {available,ready,failed,sessions,retry:retryHistory}=history??localHistory;
   const last=sessions[0];
   const stats=useMemo(()=>exerciseComparison(today,last?.sets??[],planned),[today,last,planned]);
   const seriesMax=Math.max(1,...stats.rows.flatMap(row=>[row.today?setVolume(row.today):0,row.last?setVolume(row.last):0]));
@@ -135,7 +146,7 @@ export function ExerciseComparisonCarousel({name,exerciseId,historyId,userId,gue
             <Bar label="Último treino" value={stats.lastVolume} max={Math.max(stats.todayVolume,stats.lastVolume)} past/>
             <p className="text-[11px] leading-snug text-slate-600">Só séries concluídas nos dois treinos ({stats.comparableCount}).</p></>:
             <p className={muted}>{notice??(!today.length?'Registre uma série para comparar.':'Sem séries com carga comparável nos dois treinos.')}</p>}
-          {failed&&<button type="button" className="min-h-11 rounded-md text-xs font-semibold text-blue-800 underline" onClick={()=>{setRead({key,status:'loading',sessions:[]});setRetry(r=>r+1);}}>Tentar carregar de novo</button>}
+          {failed&&<button type="button" className="min-h-11 rounded-md text-xs font-semibold text-blue-800 underline" onClick={retryHistory}>Tentar carregar de novo</button>}
         </div>)}
         {wrap('2 de 3: Comparação por série',1,<div className="flex h-full min-h-0 flex-col gap-1">
           <div className="shrink-0"><h4 className="text-sm font-bold">Série por série</h4><p className={muted}>Volume em kg · carga × repetições</p></div>
