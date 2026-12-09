@@ -1,25 +1,35 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { completedExerciseSets, cumulativeSetLoad } from '../../domain/workout/exerciseComparison';
+import { completedExerciseSets, cumulativeSetVolume } from '../../domain/workout/exerciseComparison';
 import { SeriesActions, SeriesLoadComparison } from './SeriesLoadComparison';
 afterEach(cleanup);
 
-describe('Soma de cargas no cartão clássico',()=>{
+describe('Volume acumulado no cartão clássico',()=>{
   const today=completedExerciseSets([{weight:30,reps:12},{weight:32.5,reps:10},{weight:50,reps:8}],new Set([0,1]));
   const last=[{number:1,weight:27.5,reps:10},{number:2,weight:30,reps:12},{number:3,weight:50,reps:12}];
-  it('soma pesos feitos sem multiplicar por repetições ou incluir séries planejadas',()=>{
-    expect(cumulativeSetLoad(today,last,1)).toEqual({total:30,lastTotal:27.5,count:1});
-    expect(cumulativeSetLoad(today,last,3)).toEqual({total:62.5,lastTotal:57.5,count:2});
-    render(<SeriesLoadComparison data={cumulativeSetLoad(today,last,2)}/>);
-    expect(screen.getByText('Atual 62,5 kg')).toBeTruthy();
-    expect(screen.getByText('Último treino 57,5 kg')).toBeTruthy();
-    expect(screen.getByText('+5 kg')).toBeTruthy();
+  it('soma peso vezes repetições das séries feitas e exclui séries ainda não contabilizadas',()=>{
+    expect(cumulativeSetVolume(today,last,1)).toEqual({total:360,lastTotal:275,count:1,preview:false});
+    expect(cumulativeSetVolume(today,last,3)).toEqual({total:685,lastTotal:635,count:2,preview:false});
+    render(<SeriesLoadComparison data={cumulativeSetVolume(today,last,2)}/>);
+    expect(screen.getByText('Atual 685 kg')).toBeTruthy();
+    expect(screen.getByText('Último treino 635 kg')).toBeTruthy();
+    expect(screen.getByText('+50 kg')).toBeTruthy();
+  });
+  it('compara a prévia em edição sem somá-la duas vezes nem mexer no último treino',()=>{
+    const logged=today.slice(0,1);
+    const updated=cumulativeSetVolume(logged,last,2,{weight:'31,5',reps:'12'});
+    expect(updated).toEqual({total:738,lastTotal:635,count:2,preview:true});
+    expect(cumulativeSetVolume(today,last,2,{weight:'31,5',reps:'12'})).toEqual({total:685,lastTotal:635,count:2,preview:false});
+    expect(cumulativeSetVolume([],last,1,{weight:'',reps:'12'})).toBeNull();
+    expect(cumulativeSetVolume([],last,1,{weight:'30',reps:'2,5'})).toBeNull();
+    render(<SeriesLoadComparison data={updated}/>);
+    expect(screen.getByText('Atual (prévia) 738 kg')).toBeTruthy();
   });
   it('não inventa zero nem compara totais com números diferentes de séries',()=>{
-    expect(cumulativeSetLoad([],last,1)).toBeNull();
-    render(<SeriesLoadComparison data={cumulativeSetLoad(today,[last[0]],2)}/>);
-    expect(screen.getByText('Atual 62,5 kg')).toBeTruthy();
+    expect(cumulativeSetVolume([],last,1)).toBeNull();
+    render(<SeriesLoadComparison data={cumulativeSetVolume(today,[last[0]],2)}/>);
+    expect(screen.getByText('Atual 685 kg')).toBeTruthy();
     expect(screen.getByText('Sem série equivalente no último treino')).toBeTruthy();
     expect(screen.queryByText(/Último treino \d/)).toBeNull();
   });

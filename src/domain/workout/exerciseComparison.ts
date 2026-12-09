@@ -52,15 +52,25 @@ export function exerciseComparison(today: readonly ComparedSet[], last: readonly
     percent: lastVolume>0 ? Math.round((todayVolume-lastVolume)/lastVolume*100) : null};
 }
 
-// This measures external load per completed set, not repetitions × load.
-// Compare the same set numbers from the last completed session only.
-export function cumulativeSetLoad(today: readonly ComparedSet[], last: readonly ComparedSet[], through: number) {
-  const completed = today.filter(set=>set.number<=through);
-  if (!completed.length) return null;
-  const total = completed.reduce((sum,set)=>sum+set.weight,0);
-  const previous = new Map(last.map(set=>[set.number,set.weight]));
-  const match = completed.every(set=>previous.has(set.number));
-  const lastTotal = match ? completed.reduce((sum,set)=>sum+previous.get(set.number)!,0) : null;
+// Accumulate completed sets through this card. Only this card's unconfirmed entry
+// may be added to the preview; future or skipped slots are never silently counted.
+export function cumulativeSetVolume(
+  today: readonly ComparedSet[],
+  last: readonly ComparedSet[],
+  through: number,
+  draft?: {weight:string; reps:string},
+) {
+  const rows = today.filter(set=>set.number<=through);
+  const decimal = (value:string) => /^\d+(?:[.,]\d*)?$/.test(value.trim()) ? Number(value.trim().replace(',','.')) : NaN;
+  const planned = draft && !rows.some(set=>set.number===through)
+    ? readSet(through, Math.min(1000,decimal(draft.weight)), Math.min(500,decimal(draft.reps)))
+    : null;
+  if (planned) rows.push(planned);
+  if (!rows.length) return null;
+  const total = rows.reduce((sum,set)=>sum+setVolume(set),0);
+  const previous = new Map(last.map(set=>[set.number,set]));
+  const match = rows.every(set=>previous.has(set.number));
+  const lastTotal = match ? rows.reduce((sum,set)=>sum+setVolume(previous.get(set.number)!),0) : null;
   if (!Number.isFinite(total) || (lastTotal!==null && !Number.isFinite(lastTotal))) return null;
-  return {total,lastTotal,count:completed.length};
+  return {total,lastTotal,count:rows.length,preview:!!planned};
 }

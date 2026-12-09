@@ -75,7 +75,7 @@ import { adjustRestSeconds, remainingRestSeconds, restEndAt } from "../../domain
 import { readPlanSummary } from "../../domain/workout/planColumns";
 import { SeriesHistoryDialog } from './SeriesHistoryDialog';
 import { ExerciseComparisonCarousel, useExerciseComparisonHistory } from './ExerciseComparisonCarousel';
-import { completedExerciseSets, cumulativeSetLoad } from '../../domain/workout/exerciseComparison';
+import { completedExerciseSets, cumulativeSetVolume, type ComparedSet } from '../../domain/workout/exerciseComparison';
 import { SeriesActions, SeriesLoadComparison } from './SeriesLoadComparison';
 import { confirmedSetIndexes, saveChoiceWritesPlan, volumeKg } from "../../domain/workout/sessionRecord";
 
@@ -100,7 +100,7 @@ function SeriesRepeatToggle({ enabled, onToggle }: { enabled: boolean; onToggle:
 
 // Sub-component for individual set cards to manage local input state
 // This prevents re-renders from clearing input focus or jumping values during typing
-const SetCard = ({ 
+export const SetCard = ({ 
   idx, 
   setData, 
   isCurrent, 
@@ -109,7 +109,7 @@ const SetCard = ({
   isPast, 
   intensity, 
   showPR, 
-  loadComparison,
+  volumeComparison,
   comparisonPending,
   comparisonFailed,
   updateSetData, 
@@ -129,7 +129,17 @@ const SetCard = ({
 }: any) => {
   const [localWeight, setLocalWeight] = useState(setData.weight.toString());
   const [localReps, setLocalReps] = useState(setData.reps.toString());
+  const loadComparison = volumeComparison ? cumulativeSetVolume(
+    volumeComparison.today as readonly ComparedSet[], volumeComparison.last as readonly ComparedSet[], idx+1,
+    isCompleted || isPending ? undefined : {weight:localWeight, reps:localReps},
+  ) : null;
  
+  const plannedSetVolume = !isCompleted && !isPending && volumeComparison
+    ? cumulativeSetVolume(volumeComparison.today, volumeComparison.last, idx+1, {
+      weight:String(setData.weight), reps:String(setData.reps),
+    })?.total
+    : loadComparison?.total;
+
   // Level attributes
   const isBeginner = userLevel === 'BEGINNER';
   const isAdvanced = userLevel === 'ADVANCED';
@@ -371,7 +381,7 @@ const SetCard = ({
         </motion.p>
       )}
 
-      <SeriesLoadComparison data={loadComparison} dark={focusMode} pending={comparisonPending} failed={comparisonFailed}/>
+      <SeriesLoadComparison data={loadComparison} baseline={plannedSetVolume} dark={focusMode} pending={comparisonPending} failed={comparisonFailed}/>
     </motion.div>
   );
 };
@@ -2788,8 +2798,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   const comparisonHistory = useExerciseComparisonHistory({
     exerciseId:currentEx?.exercise_id, historyId, userId:user?.id, guest:isGuestWorkout,
   }, playerVariant==='classic');
-  const todayComparisonSets = isSessionReady && !isHydrating && lastInitializedIdx.current===currentIndex
-    ? completedExerciseSets(activeSetsData, completedSetIndices) : [];
+  const comparisonReady = isSessionReady && !isHydrating && lastInitializedIdx.current===currentIndex;
+  const todayComparisonSets = comparisonReady ? completedExerciseSets(activeSetsData, completedSetIndices) : [];
+  const volumeComparison = comparisonReady ? {today:todayComparisonSets,last:comparisonHistory.sessions[0]?.sets??[]} : null;
 
 
   useEffect(() => {
@@ -4100,10 +4111,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                   const isCompleted = completedSetIndices.has(idx);
                   const isPending = pendingSetToComplete === idx;
                   const isPast = idx < currentSet - 1; // Used for animation
-                  const through = idx + 1;
-                  const loadComparison = isCompleted || isCurrent
-                    ? cumulativeSetLoad(todayComparisonSets, comparisonHistory.sessions[0]?.sets??[], through)
-                    : null;
+
                   
                   return (
                     <div key={setData.id || `${currentIndex}_${idx}`} className="relative">
@@ -4127,7 +4135,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                         isPast={isPast}
                         intensity={intensity}
                         showPR={showPR}
-                        loadComparison={loadComparison}
+                        volumeComparison={volumeComparison}
                         comparisonPending={comparisonHistory.available && !comparisonHistory.ready}
                         comparisonFailed={comparisonHistory.failed}
                         updateSetData={updateSetData}
