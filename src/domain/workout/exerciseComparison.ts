@@ -74,3 +74,9 @@ export function cumulativeSetVolume(
   if (!Number.isFinite(total) || (lastTotal!==null && !Number.isFinite(lastTotal))) return null;
   return {total,lastTotal,count:rows.length,preview:!!planned};
 }
+
+// Rest controls prepare the next series of this exercise, not the recorded one.
+export function quickAdjustSetIndex(current: number, resting: boolean, count: number, completed: ReadonlySet<number>, pending: number | null) {
+  const target = resting ? (pending ?? current) + 1 : current;
+  return target >= 0 && target < count && target !== pending && !completed.has(target) ? target : null;
+}

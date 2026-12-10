@@ -75,7 +75,7 @@ import { adjustRestSeconds, remainingRestSeconds, restEndAt } from "../../domain
 import { readPlanSummary } from "../../domain/workout/planColumns";
 import { SeriesHistoryDialog } from './SeriesHistoryDialog';
 import { ExerciseComparisonCarousel, useExerciseComparisonHistory } from './ExerciseComparisonCarousel';
-import { completedExerciseSets, cumulativeSetVolume, type ComparedSet } from '../../domain/workout/exerciseComparison';
+import { completedExerciseSets, cumulativeSetVolume, quickAdjustSetIndex, type ComparedSet } from '../../domain/workout/exerciseComparison';
 import { SeriesActions, SeriesLoadComparison } from './SeriesLoadComparison';
 import { confirmedSetIndexes, saveChoiceWritesPlan, volumeKg } from "../../domain/workout/sessionRecord";
 
@@ -3608,6 +3608,12 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   };
 
   const isFinalSetOfExercise = currentEx && currentSet >= (activeSetsData.length || currentEx.sets_json?.length || 0);
+  const quickAdjustIndex = quickAdjustSetIndex(currentSet - 1, isResting, activeSetsData.length, completedSetIndices, pendingSetToComplete);
+  const quickAdjustData = quickAdjustIndex === null ? null : activeSetsData[quickAdjustIndex];
+  const changeQuickSet = (field: 'weight' | 'reps' | 'rpe', value: number) => {
+    if (quickAdjustIndex !== null) updateSetData(quickAdjustIndex, field, value);
+  };
+
   const isFinalExercise = exercises && currentIndex >= exercises.length - 1;
   const isWorkoutTerminal = isFinalSetOfExercise && isFinalExercise;
   const handlePrimarySetAction = () => {
@@ -4514,6 +4520,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                   </div>
 
                   {/* 2. PESO | REPS | RPE quick adjusting rows */}
+                  {quickAdjustData && <>
+                  {isResting && quickAdjustIndex !== null && <p className="text-center text-xs font-semibold text-slate-600">Ajustar próxima série · {quickAdjustIndex + 1}</p>}
                   <div className="grid grid-cols-3 gap-2 items-center text-center">
                     {/* PESO */}
                     <div className="flex flex-col items-center">
@@ -4521,8 +4529,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                       <div className="flex items-center gap-1 bg-slate-50/80 py-0.5 px-1 rounded-xl border border-slate-100">
                         <button 
                           onClick={() => {
-                            const currentVal = activeSetsData[currentSet - 1]?.weight || 0;
-                            updateSetData(currentSet - 1, 'weight', Math.max(0, currentVal - 2));
+                            const currentVal = quickAdjustData?.weight || 0;
+                            changeQuickSet('weight', Math.max(0, currentVal - 2));
                           }}
                           aria-label="Diminuir peso em 2 kg"
                           className="w-8 h-8 rounded-lg bg-white border border-slate-100 shadow-sm font-black text-slate-600 flex items-center justify-center hover:bg-slate-50 active:scale-90 active:bg-slate-100 transition-all"
@@ -4530,12 +4538,12 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                           -
                         </button>
                         <span className="w-10 text-xs font-black text-slate-700 tracking-tight font-mono text-center">
-                          {activeSetsData[currentSet - 1]?.weight || 0}k
+                          {quickAdjustData?.weight || 0}k
                         </span>
                         <button 
                           onClick={() => {
-                            const currentVal = activeSetsData[currentSet - 1]?.weight || 0;
-                            updateSetData(currentSet - 1, 'weight', currentVal + 2);
+                            const currentVal = quickAdjustData?.weight || 0;
+                            changeQuickSet('weight', currentVal + 2);
                           }}
                           aria-label="Aumentar peso em 2 kg"
                           className="w-8 h-8 rounded-lg bg-white border border-slate-100 shadow-sm font-black text-slate-600 flex items-center justify-center hover:bg-slate-50 active:scale-90 active:bg-slate-100 transition-all"
@@ -4551,8 +4559,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                       <div className="flex items-center gap-1 bg-slate-50/80 py-0.5 px-1 rounded-xl border border-slate-100">
                         <button 
                           onClick={() => {
-                            const currentVal = activeSetsData[currentSet - 1]?.reps || 10;
-                            updateSetData(currentSet - 1, 'reps', Math.max(1, currentVal - 1));
+                            const currentVal = quickAdjustData?.reps || 10;
+                            changeQuickSet('reps', Math.max(1, currentVal - 1));
                           }}
                           aria-label="Diminuir uma repetição"
                           className="w-8 h-8 rounded-lg bg-white border border-slate-100 shadow-sm font-black text-slate-600 flex items-center justify-center hover:bg-slate-50 active:scale-90 active:bg-slate-100 transition-all"
@@ -4560,12 +4568,12 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                           -
                         </button>
                         <span className="w-8 text-xs font-black text-slate-700 tracking-tight font-mono text-center">
-                          {activeSetsData[currentSet - 1]?.reps || 10}
+                          {quickAdjustData?.reps || 10}
                         </span>
                         <button 
                           onClick={() => {
-                            const currentVal = activeSetsData[currentSet - 1]?.reps || 10;
-                            updateSetData(currentSet - 1, 'reps', currentVal + 1);
+                            const currentVal = quickAdjustData?.reps || 10;
+                            changeQuickSet('reps', currentVal + 1);
                           }}
                           aria-label="Aumentar uma repetição"
                           className="w-8 h-8 rounded-lg bg-white border border-slate-100 shadow-sm font-black text-slate-600 flex items-center justify-center hover:bg-slate-50 active:scale-90 active:bg-slate-100 transition-all"
@@ -4580,12 +4588,12 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                       <span className="text-[9px] font-black uppercase tracking-[0.1em] text-slate-400 mb-0.5">Esforço RPE</span>
                       <div className="flex gap-0.5 bg-slate-50 p-0.5 rounded-xl border border-slate-100">
                         {[8, 9, 10].map(rpeVal => {
-                          const active = (activeSetsData[currentSet - 1]?.rpe || 8) === rpeVal;
+                          const active = (quickAdjustData?.rpe || 8) === rpeVal;
                           return (
                             <button
                               key={rpeVal}
                               onClick={() => {
-                                updateSetData(currentSet - 1, 'rpe', rpeVal);
+                                changeQuickSet('rpe', rpeVal);
                                 playSensoryTone?.('click');
                                 playHapticFeedback?.('light');
                               }}
@@ -4604,6 +4612,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                       </div>
                     </div>
                   </div>
+                  </>}
 
                   {/* 3. Navigation & Complete button row */}
                   <div className="flex items-center gap-2 w-full">
@@ -4664,10 +4673,11 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                   </div>
 
                   {/* 2. Current Set Controls */}
+                  {quickAdjustData && (
                   <div className="bg-slate-50 border border-slate-100 rounded-2xl p-3">
                     <div className="flex justify-between items-center mb-2.5">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">AJUSTE RÁPIDO DA SÉRIE ATUAL</span>
-                      <span className="text-[10px] font-bold text-slate-500 font-mono">Série {currentSet}/{activeSetsData.length}</span>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{isResting ? "AJUSTE DA PRÓXIMA SÉRIE" : "AJUSTE DA SÉRIE ATUAL"}</span>
+                      <span className="text-[10px] font-bold text-slate-500 font-mono">Série {(quickAdjustIndex ?? 0) + 1}/{activeSetsData.length}</span>
                     </div>
                     <div className="grid grid-cols-3 gap-2 text-center">
                       {/* PESO */}
@@ -4676,20 +4686,20 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                         <div className="flex items-center gap-1 bg-white py-0.5 px-1 rounded-xl border border-slate-100 shadow-sm">
                           <button 
                             onClick={() => {
-                              const currentVal = activeSetsData[currentSet - 1]?.weight || 0;
-                              updateSetData(currentSet - 1, 'weight', Math.max(0, currentVal - 2));
+                              const currentVal = quickAdjustData?.weight || 0;
+                              changeQuickSet('weight', Math.max(0, currentVal - 2));
                             }}
                             className="w-7 h-7 rounded-lg bg-slate-50 border border-slate-100 font-bold text-slate-500 flex items-center justify-center hover:bg-slate-100"
                           >
                             -
                           </button>
                           <span className="w-12 text-xs font-black text-slate-700 tracking-tight font-mono text-center">
-                            {activeSetsData[currentSet - 1]?.weight || 0}kg
+                            {quickAdjustData?.weight || 0}kg
                           </span>
                           <button 
                             onClick={() => {
-                              const currentVal = activeSetsData[currentSet - 1]?.weight || 0;
-                              updateSetData(currentSet - 1, 'weight', currentVal + 2);
+                              const currentVal = quickAdjustData?.weight || 0;
+                              changeQuickSet('weight', currentVal + 2);
                             }}
                             className="w-7 h-7 rounded-lg bg-slate-50 border border-slate-100 font-bold text-slate-500 flex items-center justify-center hover:bg-slate-100"
                           >
@@ -4704,20 +4714,20 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                         <div className="flex items-center gap-1 bg-white py-0.5 px-1 rounded-xl border border-slate-100 shadow-sm">
                           <button 
                             onClick={() => {
-                              const currentVal = activeSetsData[currentSet - 1]?.reps || 10;
-                              updateSetData(currentSet - 1, 'reps', Math.max(1, currentVal - 1));
+                              const currentVal = quickAdjustData?.reps || 10;
+                              changeQuickSet('reps', Math.max(1, currentVal - 1));
                             }}
                             className="w-7 h-7 rounded-lg bg-slate-50 border border-slate-100 font-bold text-slate-400 flex items-center justify-center hover:bg-slate-100"
                           >
                             -
                           </button>
                           <span className="w-8 text-xs font-black text-slate-700 tracking-tight font-mono text-center">
-                            {activeSetsData[currentSet - 1]?.reps || 10}
+                            {quickAdjustData?.reps || 10}
                           </span>
                           <button 
                             onClick={() => {
-                              const currentVal = activeSetsData[currentSet - 1]?.reps || 10;
-                              updateSetData(currentSet - 1, 'reps', currentVal + 1);
+                              const currentVal = quickAdjustData?.reps || 10;
+                              changeQuickSet('reps', currentVal + 1);
                             }}
                             className="w-7 h-7 rounded-lg bg-slate-50 border border-slate-100 font-bold text-slate-400 flex items-center justify-center hover:bg-slate-100"
                           >
@@ -4731,12 +4741,12 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                         <span className="text-[8px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1">Esforço RPE</span>
                         <div className="flex gap-0.5 bg-white p-0.5 rounded-xl border border-slate-100 shadow-sm">
                           {[8, 9, 10].map(rpeVal => {
-                            const active = (activeSetsData[currentSet - 1]?.rpe || 8) === rpeVal;
+                            const active = (quickAdjustData?.rpe || 8) === rpeVal;
                             return (
                               <button
                                 key={rpeVal}
                                 onClick={() => {
-                                  updateSetData(currentSet - 1, 'rpe', rpeVal);
+                                  changeQuickSet('rpe', rpeVal);
                                   playSensoryTone?.('click');
                                   playHapticFeedback?.('light');
                                 }}
@@ -4754,6 +4764,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                       </div>
                     </div>
                   </div>
+                  )}
 
                   {/* 3. Rest Timer panel */}
                   <div className="flex items-center justify-between bg-white border border-slate-100 rounded-2xl p-2 shadow-sm">
