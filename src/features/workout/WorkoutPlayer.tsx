@@ -74,7 +74,9 @@ import { planSetCount } from "../../domain/workout/planColumns";
 import { adjustRestSeconds, remainingRestSeconds, restEndAt } from "../../domain/workout/restClock";
 import { readPlanSummary } from "../../domain/workout/planColumns";
 import { SeriesHistoryDialog } from './SeriesHistoryDialog';
-import { ExerciseComparisonCarousel, useExerciseComparisonHistory } from './ExerciseComparisonCarousel';
+import { useExerciseComparisonHistory } from './ExerciseComparisonCarousel';
+import { SessionProgressCarousel } from './SessionProgressCarousel';
+import { sessionProgress } from '../../domain/workout/sessionProgress';
 import { completedExerciseSets, cumulativeSetVolume, quickAdjustSetIndex, type ComparedSet } from '../../domain/workout/exerciseComparison';
 import { SeriesActions, SeriesLoadComparison } from './SeriesLoadComparison';
 import { confirmedSetIndexes, saveChoiceWritesPlan, volumeKg } from "../../domain/workout/sessionRecord";
@@ -4659,16 +4661,12 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
               {activeDockMode === 'expanded' && (
                 <div className="flex flex-col gap-4 overflow-y-auto max-h-[calc(72vh-50px)] pb-12 pr-1 pt-1 scrollbar-none">
                   
-                  <div key={JSON.stringify([user?.id, historyId, currentEx?.exercise_id, currentIndex])}>
-                    <ExerciseComparisonCarousel
-                      name={currentEx?.exercise_name || ''}
-                      exerciseId={currentEx?.exercise_id}
-                      historyId={historyId}
-                      userId={user?.id}
-                      guest={isGuestWorkout}
-                      today={todayComparisonSets}
-                      history={comparisonHistory}
-                      planned={activeSetsData.length}
+                  <div key={JSON.stringify([user?.id, workoutId, historyId])}>
+                    <SessionProgressCarousel
+                      progress={isSessionReady && !isHydrating ? sessionProgress({
+                        exercises, savedSets: workoutPerformance, savedCompleted: completedSetsByExercise,
+                        active: comparisonReady ? {index: currentIndex, sets: activeSetsData, completed: completedSetIndices} : undefined,
+                      }) : null}
                     />
                   </div>
 
