@@ -24,7 +24,6 @@ import {
   Sparkles,
   Dumbbell,
   Search,
-  Heart,
   History,
   Filter,
   Trash2,
@@ -40,7 +39,7 @@ import { exerciseApi } from "../../lib/api/exerciseApi";
 import { motion, AnimatePresence, useDragControls } from "motion/react";
 import { useExercisePreview } from "../../context/ExercisePreviewContext";
 import { supabase } from "../../lib/api/supabase";
-import { authApi } from "../../lib/api/authApi";
+import { authApi, GUEST_USER_ID } from "../../lib/api/authApi";
 import { workoutApi } from "../../lib/api/workoutApi";
 import { useNavigation } from "../../navigation/navigation";
 import { useErrorHandler } from "../../hooks/useErrorHandler";
@@ -61,7 +60,8 @@ import { calculateStreak } from "../../domain/streak/streakEngine";
 import { fetchWithRetry } from "../../lib/utils";
 import { athleteMemoryEngine, playSensoryTone, playHapticFeedback } from "../../services/athleteMemoryEngine";
 import { createGuestWorkout, claimGuestStorageMigrationNoticeDisplay, consumeGuestStorageMigrationNotice, finishGuestWorkout, getGuestWorkout, getOrCreateGuestWorkoutSession, migrateGuestStorage, readGuestWorkoutTemp, saveGuestWorkoutTemp, updateGuestWorkoutExercises, validateGuestWorkoutSession } from "../../lib/guest/guestPersistence";
-import { filterExerciseSelectorCandidates, remapIndexedExerciseState, replaceOrSwapExercise } from "./exerciseSelector";
+import { ExerciseSelectorRow } from "./ExerciseSelectorRow";
+import { sortReplacementCandidates, filterExerciseSelectorCandidates, remapIndexedExerciseState, replaceOrSwapExercise } from "./exerciseSelector";
 import { shouldCloseSheetFromDrag } from "../../lib/ui/sheetGestures";
 import { buildExerciseFilterGroups } from "../../lib/exercises/exerciseFilters";
 
@@ -490,31 +490,6 @@ const PlayerSkeleton = () => (
   </div>
 );
 
-// Keep catalogue rows independent of the player's timer ticks.
-const ExerciseSelectorRow = React.memo(function ExerciseSelectorRow({ exercise, favorite, busy, onSelect, onPreview }: {
-  exercise: any; favorite: boolean; busy: boolean;
-  onSelect: (exercise: any) => void;
-  onPreview: (exercise: any) => void;
-}) {
-  return (
-    <div className="bg-slate-50 border border-slate-100 rounded-2xl p-3 flex items-center gap-3"
-      style={{ contentVisibility: 'auto', containIntrinsicSize: '66px' }}>
-      <button type="button" disabled={!exercise.image_url || busy} aria-label={`Ver imagem de ${exercise.name}`}
-        onClick={() => onPreview(exercise)} className="w-[60px] h-10 rounded-xl bg-slate-100 overflow-hidden shrink-0 disabled:opacity-40">
-        {exercise.image_url ? <img src={exercise.image_url} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" referrerPolicy="no-referrer" /> : <Dumbbell size={16} className="mx-auto text-slate-400" />}
-      </button>
-      <button type="button" disabled={busy} onClick={() => onSelect(exercise)}
-        className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left disabled:opacity-50" aria-label={`Selecionar ${exercise.name}`}>
-        <span className="min-w-0">
-          <span className="font-bold text-xs text-slate-800 block leading-snug">{exercise.name}</span>
-          <span className="text-[9px] font-bold text-slate-400 block uppercase tracking-wide mt-0.5">{exercise.muscle_group} • {exercise.equipment || 'Livre'}</span>
-        </span>
-        <span className="flex items-center gap-1.5 shrink-0">{favorite && <Heart size={12} className="text-rose-500 fill-rose-500" />}<Plus size={16} className="text-[#7BA7FF]" /></span>
-      </button>
-    </div>
-  );
-});
-
 export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   const isGuestWorkout = workoutId.startsWith('guest-workout-');
   const sessionClosedRef = useRef(false);
@@ -881,6 +856,25 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   const [selectedMuscleGroup, setSelectedMuscleGroup] = useState<string>('Tudo');
   const [selectedEquipment, setSelectedEquipment] = useState<string>('Todos');
   const [favoritesList, setFavoritesList] = useState<string[]>([]);
+  const [favoriteOwnerId, setFavoriteOwnerId] = useState<string | null>(null);
+  const favoritePendingRef = useRef(new Set<string>());
+  const [favoritePending, setFavoritePending] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleCatalogueFavorite = useCallback(async (exerciseId: string, favorite: boolean) => {
+    if (!favoriteOwnerId || favoritePendingRef.current.has(exerciseId)) return;
+    favoritePendingRef.current.add(exerciseId);
+    setFavoritePending(new Set(favoritePendingRef.current));
+    try {
+      await exerciseApi.toggleFavorite(favoriteOwnerId, exerciseId, favorite);
+      setFavoritesList(previous => favorite
+        ? previous.filter(id => id !== exerciseId)
+        : previous.includes(exerciseId) ? previous : [...previous, exerciseId]);
+    } catch (error) {
+      showError(error);
+    } finally {
+      favoritePendingRef.current.delete(exerciseId);
+      setFavoritePending(new Set(favoritePendingRef.current));
+    }
+  }, [favoriteOwnerId, showError]);
   const [contextMenuIndex, setContextMenuIndex] = useState<number | null>(null);
   const [editingSeriesLoad, setEditingSeriesLoad] = useState<number>(0);
   const [editingSeriesCount, setEditingSeriesCount] = useState<number>(3);
@@ -890,8 +884,10 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     async function loadAllExercisesData() {
       if (isGuestWorkout) {
         setLoadingExercisesDetail(true);
-        setFavoritesList([]);
+        setFavoriteOwnerId(null);
         try {
+          setFavoritesList(await exerciseApi.getFavorites(GUEST_USER_ID));
+          setFavoriteOwnerId(GUEST_USER_ID);
           const publicExercises = await exerciseApi.getPublicExercises();
           setAllAvailableExercises(publicExercises || []);
         } catch (err) {
@@ -911,6 +907,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         if (u) {
           const favs = await exerciseApi.getFavorites(u.id);
           setFavoritesList(favs || []);
+          setFavoriteOwnerId(u.id);
         }
       } catch (err) {
         console.error("Failed to load exercises for adaptive planner in player", err);
@@ -1564,8 +1561,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
   const filteredSelectorExercises = useMemo(() => {
     if (!allAvailableExercises) return [];
-    return filterExerciseSelectorCandidates(allAvailableExercises, searchQuery, selectedMuscleGroup);
-  }, [allAvailableExercises, searchQuery, selectedMuscleGroup]);
+    const results = filterExerciseSelectorCandidates(allAvailableExercises, searchQuery, selectedMuscleGroup);
+    return exerciseSelectorMode === 'replace' ? sortReplacementCandidates(results, favoritesList) : results;
+  }, [allAvailableExercises, searchQuery, selectedMuscleGroup, exerciseSelectorMode, favoritesList]);
 
   const selectorFilterGroups = useMemo(
     () => buildExerciseFilterGroups(allAvailableExercises),
@@ -5167,8 +5165,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                     )}
                   </div>
 
-                  {/* KYRON SMART BIOLOGICAL CONTEXT ADVICES */}
-                  <div className="space-y-2 mb-4 shrink-0">
+                  {/* Keep suggestions in the add flow, not in the replacement sheet. */}
+                  {exerciseSelectorMode === 'add' && <div className="space-y-2 mb-4 shrink-0">
                     {getSmartSelectorContext().map((adv, idx) => (
                       <motion.div 
                         key={idx}
@@ -5192,7 +5190,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                         </div>
                       </motion.div>
                     ))}
-                  </div>
+                  </div>}
 
                   {/* Exercises Selector Results View */}
                   <div data-workout-scrollable="true" style={{ touchAction: "pan-y" }} className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2 select-none no-scrollbar overscroll-contain">
@@ -5208,7 +5206,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                     ) : (
                       filteredSelectorExercises.map((ex) => (
                         <ExerciseSelectorRow key={ex.id} exercise={ex} favorite={favoritesList.includes(ex.id)}
-                          busy={selectorBusy} onSelect={selectCatalogueExercise} onPreview={previewCatalogueExercise} />
+                          busy={selectorBusy} onSelect={selectCatalogueExercise} onPreview={previewCatalogueExercise}
+                          favoriteBusy={!favoriteOwnerId || favoritePending.has(ex.id)}
+                          onToggleFavorite={exerciseSelectorMode === 'replace' ? toggleCatalogueFavorite : undefined} />
                       ))
                     )}
                   </div>
