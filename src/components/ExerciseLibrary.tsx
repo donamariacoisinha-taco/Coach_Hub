@@ -13,7 +13,10 @@ import { ScreenState } from './ui/ScreenState';
 import { ExerciseSkeleton } from './ui/Skeleton';
 import { useSmartQuery } from '../hooks/useSmartQuery';
 import { usePrefetch } from '../hooks/usePrefetch';
-import { Search, MoreVertical, Info, History, TrendingUp, X, ChevronRight, Heart, Settings, Sparkles, Dumbbell, Shield, Star, BarChart3 } from 'lucide-react';
+import { Search, MoreVertical, Info, History, TrendingUp, X, ChevronRight, Settings, Sparkles, Dumbbell, Shield, Star, BarChart3 } from 'lucide-react';
+import { FavoriteExerciseButton } from './FavoriteExerciseButton';
+import { useFavoriteExercises } from '../hooks/useFavoriteExercises';
+import { sortExercisesByFavoriteThenName } from '../lib/exercises/favoriteExerciseOrder';
 import { motion, AnimatePresence } from 'motion/react';
 import { ekeService } from '../domain/eke/ekeService';
 import { EKEExplanation } from './eke/EKEExplanation';
@@ -30,7 +33,7 @@ const ExerciseLibrary: React.FC = () => {
   const { navigate } = useNavigation();
   const { openExercisePreview } = useExercisePreview();
   const prefetch = usePrefetch();
-  const [favoriteExerciseIds, setFavoriteExerciseIds] = useState<Set<string>>(new Set());
+  const { favoriteIds: favoriteExerciseIds, toggleFavorite, canToggle } = useFavoriteExercises();
   const [isAdmin, setIsAdmin] = useState(false);
   
   const [searchQuery, setSearchQuery] = useState('');
@@ -46,17 +49,15 @@ const ExerciseLibrary: React.FC = () => {
     const user = await authApi.getUser();
     if (!user) throw new Error("Usuário não autenticado");
 
-    const [exercises, muscleGroups, favorites, isAdminUser] = await Promise.all([
+    const [exercises, muscleGroups, isAdminUser] = await Promise.all([
       exerciseApi.getExercises(),
       exerciseApi.getMuscleGroups(),
-      exerciseApi.getFavorites(user.id),
       exerciseApi.isAdmin(user.id)
     ]);
 
     return {
       exercises,
       muscleGroups,
-      favorites: new Set(favorites),
       isAdmin: isAdminUser
     };
   }, {
@@ -70,27 +71,8 @@ const ExerciseLibrary: React.FC = () => {
   const hasActiveFilter = searchQuery.trim().length > 0 || selectedMuscle !== 'Todos' || selectedSide !== 'all';
 
   useEffect(() => {
-    if (data) {
-      setFavoriteExerciseIds(data.favorites);
-      setIsAdmin(data.isAdmin);
-    }
+    if (data) setIsAdmin(data.isAdmin);
   }, [data]);
-
-  const toggleFavorite = async (e: React.MouseEvent, exerciseId: string) => {
-    e.stopPropagation();
-    const user = await authApi.getUser();
-    if (!user) return;
-    const isFav = favoriteExerciseIds.has(exerciseId);
-    try {
-      await exerciseApi.toggleFavorite(user.id, exerciseId, isFav);
-      if (isFav) {
-        setFavoriteExerciseIds(prev => { const next = new Set(prev); next.delete(exerciseId); return next; });
-      } else {
-        setFavoriteExerciseIds(prev => new Set(prev).add(exerciseId));
-      }
-      if ('vibrate' in navigator) navigator.vibrate(5);
-    } catch (err) { console.error(err); }
-  };
 
   const fetchAiTip = async (exName: string) => {
     setLoadingAi(true);
@@ -119,7 +101,7 @@ const ExerciseLibrary: React.FC = () => {
   };
 
   const filteredExercises = useMemo(() => {
-    return exercises.filter(ex => {
+    const matched = exercises.filter(ex => {
       const matchesSearch = buildExerciseSearchText(ex)
         .includes(normalizeExerciseFilterText(searchQuery));
 
@@ -136,12 +118,8 @@ const ExerciseLibrary: React.FC = () => {
       }
 
       return matchesSearch && matchesSide && isParentMatch && matchesStatus;
-    }).sort((a, b) => {
-      const aFav = favoriteExerciseIds.has(a.id);
-      const bFav = favoriteExerciseIds.has(b.id);
-      if (aFav === bFav) return 0;
-      return aFav ? -1 : 1;
     });
+    return sortExercisesByFavoriteThenName(matched, favoriteExerciseIds);
   }, [exercises, searchQuery, selectedMuscle, selectedSide, favoriteExerciseIds, isAdmin, adminActiveFilter]);
 
   const parentMuscleGroups = useMemo(() => {
@@ -287,12 +265,13 @@ const ExerciseLibrary: React.FC = () => {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 grow-0 shrink-0">
-                    <button 
-                      onClick={(e) => toggleFavorite(e, ex.id)} 
-                      className={`w-10 h-10 rounded-2xl bg-slate-50 border border-slate-100 hover:bg-slate-100 flex items-center justify-center transition-all active:scale-90 ${favoriteExerciseIds.has(ex.id) ? 'text-amber-500 bg-amber-50/30' : 'text-slate-300'}`}
-                    >
-                      <Heart size={14} fill={favoriteExerciseIds.has(ex.id) ? "currentColor" : "none"} />
-                    </button>
+                    <FavoriteExerciseButton
+                      exerciseId={ex.id}
+                      exerciseName={ex.name}
+                      isFavorite={favoriteExerciseIds.has(ex.id)}
+                      disabled={!canToggle}
+                      onToggle={toggleFavorite}
+                    />
                     <ChevronRight size={14} className="text-slate-300 mr-0.5" />
                   </div>
                 </div>

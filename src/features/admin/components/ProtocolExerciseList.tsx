@@ -10,6 +10,9 @@ import {
   exerciseMatchesMuscleFilter,
   normalizeExerciseFilterText,
 } from '../../../lib/exercises/exerciseFilters';
+import { sortExercisesByFavoriteThenName } from '../../../lib/exercises/favoriteExerciseOrder';
+import { useFavoriteExercises } from '../../../hooks/useFavoriteExercises';
+import { FavoriteExerciseButton } from '../../../components/FavoriteExerciseButton';
 
 interface ProtocolExerciseListProps {
   exercises: PremiumProtocolExercise[];
@@ -54,6 +57,7 @@ export const ProtocolExerciseList: React.FC<ProtocolExerciseListProps> = ({
   onMoveExerciseToDay,
   onUpdateDayField
 }) => {
+  const { favoriteIds, toggleFavorite, canToggle } = useFavoriteExercises();
   const [searchQuery, setSearchQuery] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
   const [activeTag, setActiveTag] = useState('Todos');
@@ -150,17 +154,12 @@ export const ProtocolExerciseList: React.FC<ProtocolExerciseListProps> = ({
       result = result.filter((ex) => buildExerciseSearchText(ex).includes(q));
     }
 
-    // Membership is already determined by the canonical primary category.
-    // Keep the visible result stable and predictable within that category.
-    if (activeTag !== 'Todos' && activeTag !== 'Recentes') {
-      result = [...result].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-    } else {
-      result = [...result].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-    }
+    // Favoritos primeiro; dentro de cada grupo, ordem alfabética pt-BR.
+    const ordered = sortExercisesByFavoriteThenName(result, favoriteIds);
 
     // Limit output to prevent UI lag while maintaining immediate responsiveness
-    return result.slice(0, 40);
-  }, [searchQuery, exerciseLibrary, activeTag, recentIds]);
+    return ordered.slice(0, 40);
+  }, [searchQuery, exerciseLibrary, activeTag, recentIds, favoriteIds]);
 
   // Reset highlighted index when filtered library changes
   React.useEffect(() => {
@@ -567,6 +566,14 @@ export const ProtocolExerciseList: React.FC<ProtocolExerciseListProps> = ({
                             </span>
                           </div>
                         </div>
+
+                        <FavoriteExerciseButton
+                          exerciseId={ex.id}
+                          exerciseName={ex.name}
+                          isFavorite={favoriteIds.has(ex.id)}
+                          disabled={!canToggle}
+                          onToggle={toggleFavorite}
+                        />
 
                         {/* Quick Add Button */}
                         <button

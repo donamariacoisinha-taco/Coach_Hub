@@ -23,6 +23,9 @@ import {
   buildExerciseSearchText,
   normalizeExerciseFilterText,
 } from '../../../lib/exercises/exerciseFilters';
+import { sortExercisesByFavoriteThenName } from '../../../lib/exercises/favoriteExerciseOrder';
+import { useFavoriteExercises } from '../../../hooks/useFavoriteExercises';
+import { FavoriteExerciseButton } from '../../../components/FavoriteExerciseButton';
 
 const CommandPalette: React.FC = () => {
   const { 
@@ -38,6 +41,7 @@ const CommandPalette: React.FC = () => {
   const [protocols, setProtocols] = useState<PremiumProtocol[]>([]);
   const [profiles, setProfiles] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const { favoriteIds, toggleFavorite, canToggle } = useFavoriteExercises();
   
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -120,8 +124,9 @@ const CommandPalette: React.FC = () => {
     normalizeExerciseFilterText(c.label).includes(q)
   );
 
-  const filteredExercises = q === '' ? [] : exercises.filter(ex => 
-    buildExerciseSearchText(ex).includes(q)
+  const filteredExercises = q === '' ? [] : sortExercisesByFavoriteThenName(
+    exercises.filter(ex => buildExerciseSearchText(ex).includes(q)),
+    favoriteIds,
   ).slice(0, 5);
 
   const filteredProtocols = q === '' ? [] : protocols.filter(pr => 
@@ -245,22 +250,34 @@ const CommandPalette: React.FC = () => {
                      <p className="px-3 text-[9px] font-extrabold uppercase tracking-[0.2em] text-cyan-600">Exercícios Encontrados</p>
                      <div className="space-y-1">
                        {filteredExercises.map(ex => (
-                         <button
+                         <div
                            key={ex.id}
-                           onClick={() => handleExerciseClick(ex)}
-                           className="w-full flex items-center justify-between px-4 py-3 rounded-2xl hover:bg-cyan-50/50 group transition-all text-left border-none cursor-pointer bg-transparent"
+                           className="w-full flex items-center gap-2 px-4 py-2 rounded-2xl hover:bg-cyan-50/50 group transition-all"
                          >
-                            <div className="flex items-center gap-3">
-                               <div className="p-1.5 rounded-xl bg-cyan-50 text-cyan-600 shadow-sm font-black text-[9px]">
-                                 EX
+                            <button
+                              type="button"
+                              onClick={() => handleExerciseClick(ex)}
+                              className="min-w-0 flex-1 flex items-center justify-between gap-3 border-none bg-transparent cursor-pointer text-left p-0"
+                            >
+                               <div className="flex items-center gap-3 min-w-0">
+                                 <div className="p-1.5 rounded-xl bg-cyan-50 text-cyan-600 shadow-sm font-black text-[9px]">
+                                   EX
+                                 </div>
+                                 <div className="min-w-0">
+                                   <p className="text-xs font-extrabold text-slate-800">{ex.name}</p>
+                                   <p className="text-[10px] text-slate-400 mt-0.5 font-semibold uppercase tracking-wider">{ex.muscle_group}</p>
+                                 </div>
                                </div>
-                               <div>
-                                 <p className="text-xs font-extrabold text-slate-800">{ex.name}</p>
-                                 <p className="text-[10px] text-slate-400 mt-0.5 font-semibold uppercase tracking-wider">{ex.muscle_group}</p>
-                               </div>
-                            </div>
-                            <span className="text-[9px] font-black uppercase tracking-widest text-[#7BA7FF] bg-white border border-slate-150 px-2 py-0.5 rounded-md group-hover:bg-[#7BA7FF] group-hover:text-white transition-all">Editar Mídia ⚡</span>
-                         </button>
+                               <span className="text-[9px] font-black uppercase tracking-widest text-[#7BA7FF] bg-white border border-slate-150 px-2 py-0.5 rounded-md group-hover:bg-[#7BA7FF] group-hover:text-white transition-all shrink-0">Editar Mídia ⚡</span>
+                            </button>
+                            <FavoriteExerciseButton
+                              exerciseId={ex.id}
+                              exerciseName={ex.name}
+                              isFavorite={favoriteIds.has(ex.id)}
+                              disabled={!canToggle}
+                              onToggle={toggleFavorite}
+                            />
+                         </div>
                        ))}
                      </div>
                    </div>

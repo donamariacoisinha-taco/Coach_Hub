@@ -5,6 +5,7 @@ import { authApi, GUEST_USER_ID } from '../lib/api/authApi';
 import { workoutApi } from '../lib/api/workoutApi';
 import { createGuestWorkout, updateGuestWorkoutMeta, updateGuestWorkoutExercises } from '../lib/guest/guestPersistence';
 import { useNavigation } from '../navigation/navigation';
+import { sortExercisesByFavoriteThenName } from '../lib/exercises/favoriteExerciseOrder';
 import { ExerciseReplaceScreen } from './ExerciseReplaceScreen';
 import { useErrorHandler } from '../hooks/useErrorHandler';
 import { ScreenState } from './ui/ScreenState';
@@ -392,19 +393,17 @@ const WorkoutEditor: React.FC<WorkoutEditorProps> = ({ workoutId, initialFolderI
     const activeAvailable = availableExercises.filter(ex => ex.is_active !== false);
 
     if (exercises.length === 0) {
-      return [...activeAvailable]
-        .sort((a, b) => favoriteIds.has(b.id) ? -1 : 1)
-        .slice(0, 5);
+      return sortExercisesByFavoriteThenName(activeAvailable, favoriteIds).slice(0, 5);
     }
     
     const lastEx = exercises[exercises.length - 1];
     const lastMuscle = lastEx.muscle_group;
     
     // Sugerir exercícios do mesmo grupo muscular que ainda não estão no treino, priorizando favoritos
-    return activeAvailable
-      .filter(ex => ex.muscle_group === lastMuscle && !exercises.some(ee => ee.exercise_id === ex.id))
-      .sort((a, b) => favoriteIds.has(b.id) ? -1 : 1)
-      .slice(0, 4);
+    return sortExercisesByFavoriteThenName(
+      activeAvailable.filter(ex => ex.muscle_group === lastMuscle && !exercises.some(ee => ee.exercise_id === ex.id)),
+      favoriteIds,
+    ).slice(0, 4);
   }, [exercises, availableExercises, favoriteIds]);
 
   const handleMagicBuild = async () => {

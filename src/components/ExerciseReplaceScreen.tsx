@@ -4,9 +4,11 @@ import { motion, AnimatePresence, useDragControls } from 'motion/react';
 import { X, Search, Sparkles, Check } from 'lucide-react';
 import { Exercise } from '../types';
 import { useExerciseFilters } from '../hooks/useExerciseFilters';
+import { useFavoriteExercises } from '../hooks/useFavoriteExercises';
 import { FilterChips } from './FilterChips';
 import { SubFilterChips } from './SubFilterChips';
 import { ExerciseListItem } from './ExerciseListItem';
+import { FavoriteExerciseButton } from './FavoriteExerciseButton';
 import { useExercisePreview } from '../context/ExercisePreviewContext';
 import { shouldCloseSheetFromDrag } from '../lib/ui/sheetGestures';
 
@@ -29,6 +31,8 @@ export const ExerciseReplaceScreen: React.FC<ExerciseReplaceScreenProps> = ({
   currentExercise,
   favoriteIds = new Set<string>()
 }) => {
+  const liveFavorites = useFavoriteExercises();
+  const activeFavoriteIds = liveFavorites.ready ? liveFavorites.favoriteIds : favoriteIds;
   const { openExercisePreview } = useExercisePreview();
   const sheetDragControls = useDragControls();
   const {
@@ -42,7 +46,7 @@ export const ExerciseReplaceScreen: React.FC<ExerciseReplaceScreenProps> = ({
     suggestions,
     availableMuscles,
     availableCuts
-  } = useExerciseFilters(availableExercises, currentExercise, favoriteIds);
+  } = useExerciseFilters(availableExercises, currentExercise, activeFavoriteIds);
 
   const [selectedItems, setSelectedItems] = React.useState<Exercise[]>([]);
 
@@ -172,10 +176,11 @@ export const ExerciseReplaceScreen: React.FC<ExerciseReplaceScreenProps> = ({
                     {suggestions.map((ex) => {
                       const isSelected = selectedItems.some(item => item.id === ex.id);
                       return (
+                        <div key={ex.id} className="relative shrink-0 w-44">
                         <button 
-                          key={ex.id}
+                          type="button"
                           onClick={() => handleItemClick(ex)}
-                          className={`shrink-0 w-44 rounded-3xl p-5 text-left space-y-4 active:scale-95 transition-all border-2 shadow-sm relative ${
+                          className={`w-full rounded-3xl p-5 text-left space-y-4 active:scale-95 transition-all border-2 shadow-sm relative ${
                             isSelected 
                               ? 'border-[#7BA7FF]/65 bg-[#F4F8FF]' 
                               : 'bg-slate-50 border-transparent hover:border-blue-100'
@@ -205,6 +210,17 @@ export const ExerciseReplaceScreen: React.FC<ExerciseReplaceScreenProps> = ({
                             </div>
                           )}
                         </button>
+                        <div className="absolute bottom-3 right-3 z-10">
+                          <FavoriteExerciseButton
+                            exerciseId={ex.id}
+                            exerciseName={ex.name || 'exercício'}
+                            isFavorite={activeFavoriteIds.has(ex.id)}
+                            disabled={!liveFavorites.canToggle}
+                            onToggle={liveFavorites.toggleFavorite}
+                            className="bg-white"
+                          />
+                        </div>
+                        </div>
                       );
                     })}
                   </div>
@@ -222,9 +238,11 @@ export const ExerciseReplaceScreen: React.FC<ExerciseReplaceScreenProps> = ({
                         exercise={ex} 
                         onSelect={handleItemClick} 
                         isReplacing={replacingIndex !== null}
-                        isFavorite={favoriteIds.has(ex.id)}
+                        isFavorite={activeFavoriteIds.has(ex.id)}
                         isSelected={isSelected}
                         showCheckbox={replacingIndex === null}
+                        favoriteDisabled={!liveFavorites.canToggle}
+                        onToggleFavorite={liveFavorites.toggleFavorite}
                       />
                     );
                   })

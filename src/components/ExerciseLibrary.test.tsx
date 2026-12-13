@@ -76,11 +76,11 @@ describe('Biblioteca de Exercícios: imagem ausente e busca sem resultado', () =
   });
 
   it('mostra o exercício favoritado no topo da lista', async () => {
-    (exerciseApi.getFavorites as any).mockResolvedValueOnce(['ex-favoritado']);
+    (exerciseApi.getFavorites as any).mockResolvedValueOnce(['ex-sem-foto']);
     renderLibrary();
-    await screen.findByText('Agachamento livre');
+    await screen.findByRole('button', { name: 'Remover Terra romeno dos favoritos' });
 
     const nomes = screen.getAllByRole('heading', { level: 4 }).map((el) => el.textContent);
-    expect(nomes[0]).toBe('Agachamento livre');
+    expect(nomes[0]).toBe('Terra romeno');
   });
 });

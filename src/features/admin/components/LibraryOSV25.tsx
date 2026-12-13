@@ -2,6 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { Plus, Search } from 'lucide-react';
 import { useAdminStore } from '../../../store/adminStore';
 import { buildExerciseSearchText, normalizeExerciseFilterText, exerciseMatchesMuscleFilter, buildExerciseFilterGroups } from '../../../lib/exercises/exerciseFilters';
+import { compareExercisesByFavoriteThenName } from '../../../lib/exercises/favoriteExerciseOrder';
+import { useFavoriteExercises } from '../../../hooks/useFavoriteExercises';
+import { FavoriteExerciseButton } from '../../../components/FavoriteExerciseButton';
 
 import { downloadLibraryCsv } from '../utils/libraryCsv';
 import { getLibraryReviewIssues, archiveLibrarySelection } from '../utils/libraryQuality';
@@ -10,6 +13,7 @@ const control = 'min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-
 const equipmentNames: Record<string, string> = { free_weight: 'Peso livre', machine: 'Máquina', bodyweight: 'Peso corporal', cable: 'Cabo / polia', band: 'Elástico', other: 'Outro' };
 export default function LibraryOSV25() {
   const { exercises, loading, error, fetchData, openEditor, updateExerciseStatus } = useAdminStore();
+  const { favoriteIds, toggleFavorite, canToggle } = useFavoriteExercises();
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState('');
   const [equipment, setEquipment] = useState('');
@@ -30,7 +34,7 @@ export default function LibraryOSV25() {
     (!muscle || exerciseMatchesMuscleFilter(ex, muscle)) &&
     (!equipment || ex.type === equipment) &&
     (!status || (status === 'published' ? !!ex.is_active : status === 'hidden' ? !ex.is_active : status === 'review' ? !!issues.get(ex.id)?.length : status === 'instructions' ? !ex.instructions?.trim() : status === 'duplicates' ? issues.get(ex.id)?.includes('Nome repetido — conferir') : !ex.image_url?.trim() && !ex.static_frame_url?.trim()))
-  ).sort((a,b) => a.name.localeCompare(b.name, 'pt-BR')), [exercises, query, muscle, equipment, status, issues]);
+  ).sort((a, b) => compareExercisesByFavoriteThenName(a, b, (id) => favoriteIds.has(id))), [exercises, query, muscle, equipment, status, issues, favoriteIds]);
   const pages = Math.max(1, Math.ceil(results.length / 25));
   const currentPage = Math.min(page, pages);
   const change = (setter: (value: string) => void, value: string) => { setter(value); setPage(1); setSelected([]); setReviewing(false); };
@@ -85,7 +89,7 @@ export default function LibraryOSV25() {
         {ex.image_url || ex.static_frame_url ? <img src={ex.image_url || ex.static_frame_url} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-xl object-cover"/> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-xs text-slate-500">Sem imagem</span>}
         <span><span className="block text-base font-semibold">{ex.name}</span><span className="block text-sm text-slate-600">{ex.muscle_group || 'Músculo não informado'} · {ex.equipment || equipmentNames[ex.type || ''] || 'Equipamento não informado'}</span><span className={`mt-1 inline-block text-sm ${ex.is_active ? 'text-emerald-700' : 'text-slate-600'}`}>{ex.is_active ? 'Publicado' : 'Oculto / rascunho'}</span><span className="mt-1 block text-sm text-amber-800">{issues.get(ex.id)?.join(' · ')}</span></span>
       </button>
-      <div className="flex items-center gap-2"><button className={control} disabled={!!busy} onClick={() => openEditor(ex)}>Editar</button>{ex.is_active && <button disabled={!!busy} className={`${control} disabled:opacity-50`} onClick={() => void archive(ex.id,ex.name)}>{busy === ex.id ? 'Arquivando…' : 'Arquivar'}</button>}</div>
+      <div className="flex items-center gap-2"><FavoriteExerciseButton exerciseId={ex.id} exerciseName={ex.name} isFavorite={favoriteIds.has(ex.id)} disabled={!canToggle || !!busy} onToggle={toggleFavorite} /><button className={control} disabled={!!busy} onClick={() => openEditor(ex)}>Editar</button>{ex.is_active && <button disabled={!!busy} className={`${control} disabled:opacity-50`} onClick={() => void archive(ex.id,ex.name)}>{busy === ex.id ? 'Arquivando…' : 'Arquivar'}</button>}</div>
       <details className="w-full rounded-xl border border-slate-200 p-3"><summary className="cursor-pointer text-sm font-medium">Ver instruções</summary><div className="mt-3 space-y-2"><p className="whitespace-pre-line text-slate-700">{ex.instructions?.trim() || 'Este exercício ainda não possui instruções de execução.'}</p>{ex.description && <p className="whitespace-pre-line text-sm text-slate-600">{ex.description}</p>}</div></details>
     </li>)}</ul>}
     {results.length > 25 && <nav aria-label="Páginas da biblioteca" className="flex flex-wrap items-center justify-center gap-4"><button className={control} disabled={!!busy || currentPage === 1} onClick={() => setPage(currentPage-1)}>Anterior</button><span>Página {currentPage} de {pages}</span><button className={control} disabled={!!busy || currentPage === pages} onClick={() => setPage(currentPage+1)}>Próxima</button></nav>}

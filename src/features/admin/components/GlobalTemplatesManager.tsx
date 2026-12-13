@@ -29,6 +29,9 @@ import {
 import { systemTemplatesApi, SystemTemplate, SystemTemplateWorkout, SystemTemplateExercise } from '../../../lib/api/systemTemplatesApi';
 import { exerciseApi } from '../../../lib/api/exerciseApi';
 import { Exercise } from '../../../types';
+import { sortExercisesByFavoriteThenName } from '../../../lib/exercises/favoriteExerciseOrder';
+import { useFavoriteExercises } from '../../../hooks/useFavoriteExercises';
+import { FavoriteExerciseButton } from '../../../components/FavoriteExerciseButton';
 
 export const GlobalTemplatesManager: React.FC = () => {
   const [templates, setTemplates] = useState<SystemTemplate[]>([]);
@@ -45,6 +48,7 @@ export const GlobalTemplatesManager: React.FC = () => {
   const [addingToWorkoutId, setAddingToWorkoutId] = useState<string | null>(null);
   const [exerciseSearchQuery, setExerciseSearchQuery] = useState<string>('');
   const [searchFocused, setSearchFocused] = useState<boolean>(false);
+  const { favoriteIds, toggleFavorite, canToggle } = useFavoriteExercises();
 
   useEffect(() => {
     loadData();
@@ -315,10 +319,10 @@ export const GlobalTemplatesManager: React.FC = () => {
   };
 
   // Filter exercises array for adding to workout dialog
-  const filteredSearchExercises = exercises.filter(ex => 
+  const filteredSearchExercises = sortExercisesByFavoriteThenName<Exercise>(exercises.filter((ex) => (
     ex.name.toLowerCase().includes(exerciseSearchQuery.toLowerCase()) ||
-    ex.muscle_group.toLowerCase().includes(exerciseSearchQuery.toLowerCase())
-  );
+    (ex.muscle_group || '').toLowerCase().includes(exerciseSearchQuery.toLowerCase())
+  )), favoriteIds);
 
   return (
     <div className="font-sans text-slate-800 space-y-8 max-w-5xl mx-auto pb-24">
@@ -755,9 +759,18 @@ export const GlobalTemplatesManager: React.FC = () => {
                                         <p className="text-[8.5px] font-bold text-slate-400 uppercase tracking-widest mt-1">{ex.muscle_group}</p>
                                       </div>
                                     </div>
-                                    <button className="text-[9px] font-black text-blue-600 bg-blue-50 border border-blue-100 px-2.5 py-1.5 rounded-lg active:scale-95 group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-600 transition uppercase tracking-wider">
-                                      Incluir
-                                    </button>
+                                    <div className="flex items-center gap-2 shrink-0">
+                                      <FavoriteExerciseButton
+                                        exerciseId={ex.id}
+                                        exerciseName={ex.name}
+                                        isFavorite={favoriteIds.has(ex.id)}
+                                        disabled={!canToggle}
+                                        onToggle={toggleFavorite}
+                                      />
+                                      <button type="button" onClick={(event) => { event.stopPropagation(); handleAddExerciseToWorkout(workout.id, ex); }} className="text-[9px] font-black text-blue-600 bg-blue-50 border border-blue-100 px-2.5 py-1.5 rounded-lg active:scale-95 group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-600 transition uppercase tracking-wider">
+                                        Incluir
+                                      </button>
+                                    </div>
                                   </div>
                                 ))
                               )}

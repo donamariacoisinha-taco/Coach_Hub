@@ -3,7 +3,9 @@ import React from 'react';
 import { Exercise } from '../types';
 import { motion } from 'motion/react';
 import { useExercisePreview } from '../context/ExercisePreviewContext';
-import { Replace, Info, Heart, Check } from 'lucide-react';
+import { Replace, Info, Check } from 'lucide-react';
+import { FavoriteExerciseButton } from './FavoriteExerciseButton';
+import { FavoriteToggleEvent } from '../hooks/useFavoriteExercises';
 
 interface ExerciseListItemProps {
   exercise: Exercise;
@@ -12,6 +14,8 @@ interface ExerciseListItemProps {
   isFavorite?: boolean;
   isSelected?: boolean;
   showCheckbox?: boolean;
+  onToggleFavorite: (event: FavoriteToggleEvent, exerciseId: string) => void;
+  favoriteDisabled?: boolean;
 }
 
 export const ExerciseListItem: React.FC<ExerciseListItemProps> = ({ 
@@ -20,7 +24,9 @@ export const ExerciseListItem: React.FC<ExerciseListItemProps> = ({
   isReplacing, 
   isFavorite,
   isSelected = false,
-  showCheckbox = false
+  showCheckbox = false,
+  onToggleFavorite,
+  favoriteDisabled = false,
 }) => {
   const { openExercisePreview } = useExercisePreview();
 
@@ -51,11 +57,6 @@ export const ExerciseListItem: React.FC<ExerciseListItemProps> = ({
           className="w-full h-full object-contain mix-blend-multiply" 
           referrerPolicy="no-referrer"
         />
-        {isFavorite && (
-          <div className="absolute top-1 right-1 text-amber-500">
-            <Heart size={10} fill="currentColor" />
-          </div>
-        )}
       </div>
       
       <div className="flex-1 min-w-0">
@@ -76,6 +77,14 @@ export const ExerciseListItem: React.FC<ExerciseListItemProps> = ({
           )}
         </div>
       </div>
+
+      <FavoriteExerciseButton
+        exerciseId={exercise.id}
+        exerciseName={exercise.name || 'exercício'}
+        isFavorite={!!isFavorite}
+        disabled={favoriteDisabled}
+        onToggle={onToggleFavorite}
+      />
 
       <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
         showCheckbox
