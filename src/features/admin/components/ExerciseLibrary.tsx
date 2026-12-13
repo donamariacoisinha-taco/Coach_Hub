@@ -14,15 +14,19 @@ import {
 } from 'lucide-react';
 import { useAdminStore } from '../../../store/adminStore';
 import { Exercise } from '../../../types';
+import { sortExercisesByFavoriteThenName } from '../../../lib/exercises/favoriteExerciseOrder';
+import { useFavoriteExercises } from '../../../hooks/useFavoriteExercises';
+import { FavoriteExerciseButton } from '../../../components/FavoriteExerciseButton';
 
 const ExerciseLibrary: React.FC = () => {
   const { exercises, openEditor, searchQuery } = useAdminStore();
+  const { favoriteIds, toggleFavorite, canToggle } = useFavoriteExercises();
   const [view, setView] = useState<'table' | 'grid'>('table');
 
-  const filtered = exercises.filter(ex => 
+  const filtered = sortExercisesByFavoriteThenName(exercises.filter(ex => 
     (ex.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
     (ex.muscle_group || '').toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  ), favoriteIds);
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -113,9 +117,18 @@ const ExerciseLibrary: React.FC = () => {
                       <StatusBadge status={ex.quality_status || 'improvable'} active={ex.is_active} />
                     </td>
                     <td className="px-8 py-6">
-                      <button className="p-2 rounded-xl text-slate-300 hover:text-slate-900 hover:bg-white border border-transparent hover:border-slate-100 transition-all">
-                        <MoreVertical size={18} />
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <FavoriteExerciseButton
+                          exerciseId={ex.id}
+                          exerciseName={ex.name}
+                          isFavorite={favoriteIds.has(ex.id)}
+                          disabled={!canToggle}
+                          onToggle={toggleFavorite}
+                        />
+                        <button type="button" className="p-2 rounded-xl text-slate-300 hover:text-slate-900 hover:bg-white border border-transparent hover:border-slate-100 transition-all">
+                          <MoreVertical size={18} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -139,8 +152,18 @@ const ExerciseLibrary: React.FC = () => {
                        <Dumbbell size={48} />
                     </div>
                  )}
-                 <div className="absolute top-4 right-4 h-10 w-10 flex items-center justify-center bg-white/90 backdrop-blur rounded-full shadow-sm text-slate-900 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Play size={16} fill="currentColor" />
+                 <div className="absolute top-4 right-4 flex items-center gap-2">
+                    <FavoriteExerciseButton
+                      exerciseId={ex.id}
+                      exerciseName={ex.name}
+                      isFavorite={favoriteIds.has(ex.id)}
+                      disabled={!canToggle}
+                      onToggle={toggleFavorite}
+                      className="bg-white"
+                    />
+                    <div className="h-10 w-10 flex items-center justify-center bg-white/90 backdrop-blur rounded-full shadow-sm text-slate-900 opacity-0 group-hover:opacity-100 transition-opacity">
+                       <Play size={16} fill="currentColor" />
+                    </div>
                  </div>
               </div>
               <div className="p-8 space-y-4">

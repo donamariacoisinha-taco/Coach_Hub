@@ -30,6 +30,7 @@ import {
   exerciseMatchesMuscleFilter,
   normalizeExerciseFilterText,
 } from '../../../lib/exercises/exerciseFilters';
+import { compareExerciseNames } from '../../../lib/exercises/favoriteExerciseOrder';
 
 interface ExerciseBuilderComponentProps {
   workouts: SystemTemplateWorkout[];
@@ -288,7 +289,9 @@ export const ExerciseBuilderComponent: React.FC<ExerciseBuilderComponentProps> =
 
   // Split library exercises into sections
   const favoriteExercisesList = useMemo(() => {
-    return filteredExercises.filter(ex => favorites.includes(ex.id));
+    return filteredExercises
+      .filter(ex => favorites.includes(ex.id))
+      .sort((a, b) => compareExerciseNames(a.name || '', b.name || ''));
   }, [filteredExercises, favorites]);
 
   const recentExercisesList = useMemo(() => {
@@ -297,7 +300,9 @@ export const ExerciseBuilderComponent: React.FC<ExerciseBuilderComponentProps> =
   }, [filteredExercises, recents, favorites]);
 
   const standardExercisesList = useMemo(() => {
-    return filteredExercises.filter(ex => !favorites.includes(ex.id) && !recents.includes(ex.id));
+    return filteredExercises
+      .filter(ex => !favorites.includes(ex.id) && !recents.includes(ex.id))
+      .sort((a, b) => compareExerciseNames(a.name || '', b.name || ''));
   }, [filteredExercises, favorites, recents]);
 
   // Multi-selection toggles
@@ -958,10 +963,14 @@ export const ExerciseBuilderComponent: React.FC<ExerciseBuilderComponentProps> =
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
                         <button 
+                          type="button"
+                          aria-pressed="true"
+                          aria-label={`Remover ${ex.name} dos favoritos`}
+                          onPointerDown={(e) => e.stopPropagation()}
                           onClick={(e) => toggleFavorite(ex.id, e)}
-                          className="p-1 text-amber-500 hover:text-amber-600"
+                          className="min-w-11 min-h-11 inline-flex items-center justify-center text-amber-500 hover:text-amber-600"
                         >
-                          <Star size={12} fill="currentColor" />
+                          <Star size={16} fill="currentColor" />
                         </button>
                         {isAdded ? (
                           <span className="text-[9px] font-black text-emerald-600 uppercase flex items-center gap-0.5 shrink-0 bg-emerald-100/50 px-2 py-0.5 rounded-lg border border-emerald-200">
@@ -1014,10 +1023,14 @@ export const ExerciseBuilderComponent: React.FC<ExerciseBuilderComponentProps> =
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
                         <button 
+                          type="button"
+                          aria-pressed="false"
+                          aria-label={`Favoritar ${ex.name}`}
+                          onPointerDown={(e) => e.stopPropagation()}
                           onClick={(e) => toggleFavorite(ex.id, e)}
-                          className="p-1 text-slate-300 hover:text-amber-500 transition-colors"
+                          className="min-w-11 min-h-11 inline-flex items-center justify-center text-slate-300 hover:text-amber-500 transition-colors"
                         >
-                          <Star size={12} />
+                          <Star size={16} />
                         </button>
                         {isAdded ? (
                           <span className="text-[9px] font-black text-emerald-600 uppercase flex items-center gap-0.5 shrink-0 bg-emerald-100/50 px-2 py-0.5 rounded-lg border border-emerald-200">
@@ -1080,10 +1093,14 @@ export const ExerciseBuilderComponent: React.FC<ExerciseBuilderComponentProps> =
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <button 
+                        type="button"
+                        aria-pressed="false"
+                        aria-label={`Favoritar ${ex.name}`}
+                        onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => toggleFavorite(ex.id, e)}
-                        className="p-1 text-slate-300 hover:text-amber-500 transition-colors"
+                        className="min-w-11 min-h-11 inline-flex items-center justify-center text-slate-300 hover:text-amber-500 transition-colors"
                       >
-                        <Star size={12} />
+                        <Star size={16} />
                       </button>
                       {isAdded ? (
                         <span className="text-[9px] font-black text-emerald-600 uppercase flex items-center gap-0.5 shrink-0 bg-emerald-100/50 px-2 py-0.5 rounded-lg border border-emerald-200">

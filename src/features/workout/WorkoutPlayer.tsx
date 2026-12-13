@@ -24,8 +24,6 @@ import {
   Sparkles,
   Dumbbell,
   Search,
-  Heart,
-  History,
   Filter,
   Trash2,
   Eye,
@@ -62,6 +60,9 @@ import { fetchWithRetry } from "../../lib/utils";
 import { athleteMemoryEngine, playSensoryTone, playHapticFeedback } from "../../services/athleteMemoryEngine";
 import { createGuestWorkout, claimGuestStorageMigrationNoticeDisplay, consumeGuestStorageMigrationNotice, finishGuestWorkout, getGuestWorkout, getOrCreateGuestWorkoutSession, migrateGuestStorage, readGuestWorkoutTemp, saveGuestWorkoutTemp, updateGuestWorkoutExercises, validateGuestWorkoutSession } from "../../lib/guest/guestPersistence";
 import { filterExerciseSelectorCandidates, remapIndexedExerciseState, replaceOrSwapExercise } from "./exerciseSelector";
+import { sortExercisesByFavoriteThenName } from "../../lib/exercises/favoriteExerciseOrder";
+import { useFavoriteExercises } from "../../hooks/useFavoriteExercises";
+import { FavoriteExerciseButton } from "../../components/FavoriteExerciseButton";
 import { shouldCloseSheetFromDrag } from "../../lib/ui/sheetGestures";
 import { buildExerciseFilterGroups } from "../../lib/exercises/exerciseFilters";
 
@@ -491,10 +492,12 @@ const PlayerSkeleton = () => (
 );
 
 // Keep catalogue rows independent of the player's timer ticks.
-const ExerciseSelectorRow = React.memo(function ExerciseSelectorRow({ exercise, favorite, busy, onSelect, onPreview }: {
+const ExerciseSelectorRow = React.memo(function ExerciseSelectorRow({ exercise, favorite, busy, onSelect, onPreview, onToggleFavorite, favoriteDisabled }: {
   exercise: any; favorite: boolean; busy: boolean;
   onSelect: (exercise: any) => void;
   onPreview: (exercise: any) => void;
+  onToggleFavorite: (event: { preventDefault?: () => void; stopPropagation?: () => void }, exerciseId: string) => void;
+  favoriteDisabled?: boolean;
 }) {
   return (
     <div className="bg-slate-50 border border-slate-100 rounded-2xl p-3 flex items-center gap-3"
@@ -509,8 +512,15 @@ const ExerciseSelectorRow = React.memo(function ExerciseSelectorRow({ exercise, 
           <span className="font-bold text-xs text-slate-800 block leading-snug">{exercise.name}</span>
           <span className="text-[9px] font-bold text-slate-400 block uppercase tracking-wide mt-0.5">{exercise.muscle_group} • {exercise.equipment || 'Livre'}</span>
         </span>
-        <span className="flex items-center gap-1.5 shrink-0">{favorite && <Heart size={12} className="text-rose-500 fill-rose-500" />}<Plus size={16} className="text-[#7BA7FF]" /></span>
+        <Plus size={16} className="text-[#7BA7FF] shrink-0" />
       </button>
+      <FavoriteExerciseButton
+        exerciseId={exercise.id}
+        exerciseName={exercise.name || 'exercício'}
+        isFavorite={favorite}
+        disabled={favoriteDisabled || busy}
+        onToggle={onToggleFavorite}
+      />
     </div>
   );
 });
@@ -880,7 +890,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMuscleGroup, setSelectedMuscleGroup] = useState<string>('Tudo');
   const [selectedEquipment, setSelectedEquipment] = useState<string>('Todos');
-  const [favoritesList, setFavoritesList] = useState<string[]>([]);
+  const { favoriteIds, toggleFavorite, canToggle } = useFavoriteExercises();
   const [contextMenuIndex, setContextMenuIndex] = useState<number | null>(null);
   const [editingSeriesLoad, setEditingSeriesLoad] = useState<number>(0);
   const [editingSeriesCount, setEditingSeriesCount] = useState<number>(3);
@@ -890,7 +900,6 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     async function loadAllExercisesData() {
       if (isGuestWorkout) {
         setLoadingExercisesDetail(true);
-        setFavoritesList([]);
         try {
           const publicExercises = await exerciseApi.getPublicExercises();
           setAllAvailableExercises(publicExercises || []);
@@ -906,12 +915,6 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       try {
         const list = await exerciseApi.getExercises();
         setAllAvailableExercises(list || []);
-        
-        const u = await authApi.getUser();
-        if (u) {
-          const favs = await exerciseApi.getFavorites(u.id);
-          setFavoritesList(favs || []);
-        }
       } catch (err) {
         console.error("Failed to load exercises for adaptive planner in player", err);
       } finally {
@@ -1564,8 +1567,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
   const filteredSelectorExercises = useMemo(() => {
     if (!allAvailableExercises) return [];
-    return filterExerciseSelectorCandidates(allAvailableExercises, searchQuery, selectedMuscleGroup);
-  }, [allAvailableExercises, searchQuery, selectedMuscleGroup]);
+    const matched = filterExerciseSelectorCandidates(allAvailableExercises, searchQuery, selectedMuscleGroup);
+    return sortExercisesByFavoriteThenName(matched, favoriteIds);
+  }, [allAvailableExercises, searchQuery, selectedMuscleGroup, favoriteIds]);
 
   const selectorFilterGroups = useMemo(
     () => buildExerciseFilterGroups(allAvailableExercises),
@@ -5207,8 +5211,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                       </div>
                     ) : (
                       filteredSelectorExercises.map((ex) => (
-                        <ExerciseSelectorRow key={ex.id} exercise={ex} favorite={favoritesList.includes(ex.id)}
-                          busy={selectorBusy} onSelect={selectCatalogueExercise} onPreview={previewCatalogueExercise} />
+                        <ExerciseSelectorRow key={ex.id} exercise={ex} favorite={favoriteIds.has(ex.id)}
+                          busy={selectorBusy} onSelect={selectCatalogueExercise} onPreview={previewCatalogueExercise}
+                          onToggleFavorite={toggleFavorite} favoriteDisabled={!canToggle} />
                       ))
                     )}
                   </div>

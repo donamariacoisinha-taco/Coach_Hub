@@ -29,6 +29,9 @@ import {
   exerciseMatchesMuscleFilter,
   normalizeExerciseFilterText,
 } from '../../../lib/exercises/exerciseFilters';
+import { compareExerciseNames, compareFavoriteBucket, sortExercisesByFavoriteThenName } from '../../../lib/exercises/favoriteExerciseOrder';
+import { useFavoriteExercises } from '../../../hooks/useFavoriteExercises';
+import { FavoriteExerciseButton } from '../../../components/FavoriteExerciseButton';
 import InlineCellEditor from './InlineCellEditor';
 import { adminApi } from '../../../lib/api/adminApi';
 import { VisibilityBadge, VisibilityToggle } from './VisibilityBadge';
@@ -52,6 +55,7 @@ const SmartGrid: React.FC<SmartGridProps> = ({ selectedIds, onSelectChange }) =>
   } = useAdminStore();
   const { visibleColumns, viewMode } = useLibraryStore();
   const { showSuccess, showError } = useErrorHandler();
+  const { favoriteIds, toggleFavorite, canToggle } = useFavoriteExercises();
   const [editingCell, setEditingCell] = useState<{ id: string, field: string } | null>(null);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -181,13 +185,18 @@ const SmartGrid: React.FC<SmartGridProps> = ({ selectedIds, onSelectChange }) =>
     // 4. Sorting Handler
     if (sortField) {
       result.sort((a, b) => {
+        const favoriteDelta = compareFavoriteBucket(a.id, b.id, favoriteIds);
+        if (favoriteDelta !== 0) return favoriteDelta;
+
+        if (sortField === 'name') {
+          const byName = compareExerciseNames(a.name || '', b.name || '');
+          return sortDirection === 'asc' ? byName : -byName;
+        }
+
         let valA: any = '';
         let valB: any = '';
 
-        if (sortField === 'name') {
-          valA = (a.name || '').toLowerCase();
-          valB = (b.name || '').toLowerCase();
-        } else if (sortField === 'muscle_group') {
+        if (sortField === 'muscle_group') {
           valA = (a.muscle_group || '').toLowerCase();
           valB = (b.muscle_group || '').toLowerCase();
         } else if (sortField === 'secondary_muscles') {
@@ -209,12 +218,14 @@ const SmartGrid: React.FC<SmartGridProps> = ({ selectedIds, onSelectChange }) =>
 
         if (valA < valB) return sortDirection === 'asc' ? -1 : 1;
         if (valA > valB) return sortDirection === 'asc' ? 1 : -1;
-        return 0;
+        return compareExerciseNames(a.name || '', b.name || '');
       });
+    } else {
+      result = sortExercisesByFavoriteThenName(result, favoriteIds);
     }
 
     return result;
-  }, [exercises, searchQuery, selectedMuscleFilter, colFilters, sortField, sortDirection]);
+  }, [exercises, searchQuery, selectedMuscleFilter, colFilters, sortField, sortDirection, favoriteIds]);
 
   const handleSort = (field: string) => {
     if (sortField === field) {
@@ -313,8 +324,15 @@ const SmartGrid: React.FC<SmartGridProps> = ({ selectedIds, onSelectChange }) =>
                 ) : <Zap className="text-slate-200" />}
                  {!ex.is_active && <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center"><EyeOff size={16} className="text-white" /></div>}
               </div>
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center justify-between mb-2 gap-2">
                 <h4 className="text-[13px] font-black text-slate-950 uppercase tracking-tight line-clamp-1">{ex.name}</h4>
+                <FavoriteExerciseButton
+                  exerciseId={ex.id}
+                  exerciseName={ex.name}
+                  isFavorite={favoriteIds.has(ex.id)}
+                  disabled={!canToggle}
+                  onToggle={toggleFavorite}
+                />
                 <VisibilityBadge isPublished={!!ex.is_active} compact />
               </div>
               <div className="flex items-center gap-3">
@@ -698,9 +716,18 @@ const SmartGrid: React.FC<SmartGridProps> = ({ selectedIds, onSelectChange }) =>
                          onCancel={() => setEditingCell(null)} 
                        />
                      ) : (
-                       <div className="flex flex-col">
-                          <span className="text-[13px] font-black text-slate-950 uppercase tracking-tight">{ex.name}</span>
-                          <span className="text-[9px] font-bold text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity">Double click to edit</span>
+                       <div className="flex items-center justify-between gap-2">
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-[13px] font-black text-slate-950 uppercase tracking-tight">{ex.name}</span>
+                            <span className="text-[9px] font-bold text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity">Double click to edit</span>
+                          </div>
+                          <FavoriteExerciseButton
+                            exerciseId={ex.id}
+                            exerciseName={ex.name}
+                            isFavorite={favoriteIds.has(ex.id)}
+                            disabled={!canToggle}
+                            onToggle={toggleFavorite}
+                          />
                        </div>
                      )}
                   </td>

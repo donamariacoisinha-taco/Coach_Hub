@@ -22,6 +22,9 @@ import {
   exerciseMatchesMuscleFilter,
   normalizeExerciseFilterText,
 } from '../../../lib/exercises/exerciseFilters';
+import { compareExerciseNames, compareFavoriteBucket, sortExercisesByFavoriteThenName } from '../../../lib/exercises/favoriteExerciseOrder';
+import { useFavoriteExercises } from '../../../hooks/useFavoriteExercises';
+import { FavoriteExerciseButton } from '../../../components/FavoriteExerciseButton';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface ExerciseDetails {
@@ -65,6 +68,7 @@ export const ProtocolExerciseCard: React.FC<ProtocolExerciseCardProps> = React.m
   exerciseLibrary,
   onReplaceExercise
 }) => {
+  const { favoriteIds, toggleFavorite, canToggle } = useFavoriteExercises();
   const fallbackImg = "https://images.unsplash.com/photo-1517838277536-f5f99be501cd?q=80&w=200&auto=format&fit=crop";
   const [isDraggedOver, setIsDraggedOver] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -177,17 +181,16 @@ export const ProtocolExerciseCard: React.FC<ProtocolExerciseCardProps> = React.m
     if (replaceActiveTag === 'Sugestões') {
       return candidates
         .map((item) => ({ item, score: getReplacementScore(item) }))
-        .sort((a, b) => b.score - a.score || a.item.name.localeCompare(b.item.name, 'pt-BR'))
+        .sort((a, b) => {
+          const favoriteDelta = compareFavoriteBucket(a.item.id, b.item.id, favoriteIds);
+          if (favoriteDelta !== 0) return favoriteDelta;
+          return b.score - a.score || compareExerciseNames(a.item.name || '', b.item.name || '');
+        })
         .slice(0, 8);
     } else {
-      if (replaceActiveTag !== 'Todos') {
-        candidates = candidates.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-      } else {
-        candidates = candidates.sort((a, b) => a.name.localeCompare(b.name));
-      }
-      return candidates.slice(0, 40).map((item) => ({ item, score: undefined }));
+      return sortExercisesByFavoriteThenName(candidates, favoriteIds).slice(0, 40).map((item) => ({ item, score: undefined }));
     }
-  }, [replaceSearchQuery, replaceActiveTag, exerciseLibrary, exercise.exercise_id, details?.muscle_group]);
+  }, [replaceSearchQuery, replaceActiveTag, exerciseLibrary, exercise.exercise_id, details?.muscle_group, favoriteIds]);
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -623,25 +626,27 @@ export const ProtocolExerciseCard: React.FC<ProtocolExerciseCardProps> = React.m
                 </div>
               ) : (
                 filteredReplaceLibrary.map(({ item: ex, score }) => (
-                  <button
+                  <div
                     key={ex.id}
-                    type="button"
-                    onClick={() => {
-                      if (onReplaceExercise) {
-                        onReplaceExercise(ex.id);
-                      } else {
-                        onUpdateField('exercise_id', ex.id);
-                      }
-                      setIsReplacing(false);
-                      setReplaceSearchQuery('');
-                      setReplaceActiveTag('Sugestões');
-                    }}
-                    className="w-full flex items-center justify-between p-1.5 rounded-lg transition-colors hover:bg-white border-none text-left cursor-pointer"
+                    className="w-full flex items-center justify-between gap-2 p-1.5 rounded-lg transition-colors hover:bg-white text-left"
                   >
-                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (onReplaceExercise) {
+                          onReplaceExercise(ex.id);
+                        } else {
+                          onUpdateField('exercise_id', ex.id);
+                        }
+                        setIsReplacing(false);
+                        setReplaceSearchQuery('');
+                        setReplaceActiveTag('Sugestões');
+                      }}
+                      className="min-w-0 flex-1 flex items-center gap-2 border-none bg-transparent text-left cursor-pointer p-0"
+                    >
                       <img
                         src={ex.image_url || fallbackImg}
-                        alt={ex.name}
+                        alt=""
                         className="w-6 h-6 rounded object-cover border border-slate-100 shrink-0"
                         referrerPolicy="no-referrer"
                       />
@@ -649,7 +654,14 @@ export const ProtocolExerciseCard: React.FC<ProtocolExerciseCardProps> = React.m
                         <p className="text-[10px] font-extrabold text-slate-800 truncate">{ex.name}</p>
                         <p className="text-[8px] font-black text-slate-400 uppercase tracking-wider">{ex.muscle_group || 'Geral'}</p>
                       </div>
-                    </div>
+                    </button>
+                    <FavoriteExerciseButton
+                      exerciseId={ex.id}
+                      exerciseName={ex.name}
+                      isFavorite={favoriteIds.has(ex.id)}
+                      disabled={!canToggle}
+                      onToggle={toggleFavorite}
+                    />
 
                     {/* Biomechanical match score or standard badge */}
                     {score !== undefined ? (
@@ -663,7 +675,7 @@ export const ProtocolExerciseCard: React.FC<ProtocolExerciseCardProps> = React.m
                         {score >= 18 ? '🔥 Perfeito' : score >= 10 ? '✨ Similar' : 'Compatível'}
                       </span>
                     ) : null}
-                  </button>
+                  </div>
                 ))
               )}
             </div>

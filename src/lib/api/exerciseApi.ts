@@ -6,6 +6,8 @@ import { fallbackExercises } from './fallbackExercises';
 import { authApi, GUEST_USER_ID } from './authApi';
 import { buildEvolution } from '../../domain/progression/evolutionMetrics';
 import { getGuestFavoriteExerciseIds, toggleGuestFavoriteExercise } from '../guest/guestPersistence';
+import { toggleFavoriteMembership } from '../exercises/favoriteExerciseOrder';
+import { publishFavoriteExerciseIds, readFavoriteExerciseIds } from '../exercises/favoriteExerciseStore';
 import {
   buildExerciseFilterGroups,
   exerciseMatchesMuscleFilter,
@@ -291,9 +293,9 @@ export const exerciseApi = {
   },
 
   async toggleFavorite(userId: string, exerciseId: string, isFavorite: boolean) {
-    favoriteCache.delete(userId);
     if (userId === GUEST_USER_ID) {
-      toggleGuestFavoriteExercise(exerciseId, isFavorite);
+      const next = toggleGuestFavoriteExercise(exerciseId, isFavorite);
+      publishFavoriteExerciseIds(userId, next);
       return;
     }
     if (isFavorite) {
@@ -303,6 +305,15 @@ export const exerciseApi = {
       const { error } = await supabase.from('user_favorite_exercises').insert([{ user_id: userId, exercise_id: exerciseId }]);
       if (error) throw error;
     }
+    const known = readFavoriteExerciseIds(userId);
+    const next = known ?? toggleFavoriteMembership(favoriteCache.get(userId)?.data || [], exerciseId, isFavorite);
+    favoriteCache.set(userId, { at: Date.now(), data: [...next] });
+    try {
+      localStorage.setItem(`rubi_favorites_cache_${userId}`, JSON.stringify(next));
+    } catch {
+      // cache local é só atalho; a tabela continua sendo a fonte autenticada
+    }
+    publishFavoriteExerciseIds(userId, next);
   },
 
   async isAdmin(userId: string) {
