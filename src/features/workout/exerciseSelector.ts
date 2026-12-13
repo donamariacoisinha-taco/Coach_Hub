@@ -1,9 +1,10 @@
-import { Exercise } from '../../types';
+import { Exercise, MuscleGroup } from '../../types';
 import {
   buildExerciseSearchText,
   exerciseMatchesMuscleFilter,
   normalizeExerciseFilterText,
 } from '../../lib/exercises/exerciseFilters';
+import { exerciseMatchesCatalogFilter, listRootMuscleGroups } from '../../lib/exercises/catalogSubgroups';
 
 type ExerciseCandidate = Record<string, any>;
 
@@ -20,11 +21,24 @@ export const filterExerciseSelectorCandidates = <T extends ExerciseCandidate>(
   exercises: T[],
   searchQuery: string,
   selectedMuscleGroup: string,
+  muscleGroups: MuscleGroup[] = [],
 ): T[] => exercises.filter(exercise => {
   if (exercise.is_active === false) return false;
   const searchText = buildExerciseSelectorSearchText(exercise);
-  return matchesSearch(searchText, searchQuery)
-    && exerciseMatchesMuscleFilter(exercise as unknown as Exercise, selectedMuscleGroup);
+  if (!matchesSearch(searchText, searchQuery)) return false;
+  if (listRootMuscleGroups(muscleGroups).length === 0) {
+    return exerciseMatchesMuscleFilter(exercise as unknown as Exercise, selectedMuscleGroup);
+  }
+  const isParent = listRootMuscleGroups(muscleGroups).some((group) => (
+    normalizeExerciseFilterText(group.name) === normalizeExerciseFilterText(selectedMuscleGroup)
+  ));
+  return exerciseMatchesCatalogFilter(
+    exercise,
+    isParent || !selectedMuscleGroup
+      ? { parent: selectedMuscleGroup }
+      : { subgroup: selectedMuscleGroup },
+    muscleGroups,
+  );
 });
 
 export type ReplaceOrSwapResult<T> = {

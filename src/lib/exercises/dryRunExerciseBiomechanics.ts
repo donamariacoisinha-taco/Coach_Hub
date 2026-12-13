@@ -1,4 +1,4 @@
-import { supabase } from '../api/supabase';
+import { fetchTablePages } from '../api/pagedQuery';
 import { getExerciseBiomechanics } from './exerciseTaxonomy';
 import { Exercise, ExerciseBiomechanics } from '../../types';
 import * as fs from 'fs';
@@ -36,12 +36,13 @@ export async function runDryRunBiomechanics() {
   console.log('=== [DRY-RUN] INICIANDO MIGRAÇÃO BIOMECÂNICA EXERCÍCIOS 2.0 ===');
   console.log('[Info] Carregando exercícios do banco de dados...');
 
-  const { data: exercises, error } = await supabase
-    .from('exercises')
-    .select('*')
-    .order('name');
-
-  if (error) {
+  let exercises: any[] = [];
+  try {
+    exercises = await fetchTablePages('exercises', '*', [
+      { column: 'name', ascending: true },
+      { column: 'id', ascending: true },
+    ]);
+  } catch (error) {
     console.error('[-] Erro ao carregar exercícios para o dry-run:', error);
     return;
   }

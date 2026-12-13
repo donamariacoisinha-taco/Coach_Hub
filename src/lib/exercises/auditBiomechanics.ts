@@ -1,4 +1,4 @@
-import { supabase } from '../api/supabase';
+import { fetchTablePages } from '../api/pagedQuery';
 import { getExerciseBiomechanics, MAIN_GROUPS } from './exerciseTaxonomy';
 import { Exercise } from '../../types';
 
@@ -7,13 +7,14 @@ export async function runBiomechanicsAudit() {
   console.log('   KYRON OS — AUDITORIA DE COBERTURA BIOMECÂNICA 2.0  ');
   console.log('======================================================');
 
-  // 1. Fetch exercises from Supabase
-  const { data: exercises, error } = await supabase
-    .from('exercises')
-    .select('*')
-    .order('name');
-
-  if (error) {
+  // 1. Fetch exercises from Supabase, page by page (o limite padrão é 1000).
+  let exercises: Exercise[] = [];
+  try {
+    exercises = await fetchTablePages<Exercise>('exercises', '*', [
+      { column: 'name', ascending: true },
+      { column: 'id', ascending: true },
+    ]);
+  } catch (error) {
     console.error('[-] Erro ao carregar exercícios do banco de dados:', error);
     return;
   }

@@ -1,4 +1,5 @@
 import { supabase } from "../../../lib/api/supabase";
+import { fetchTablePages } from "../../../lib/api/pagedQuery";
 import { Exercise } from "../../../types";
 import { calculateQualityScoreV3, getRankingStatus } from "../services/qualityScoreV3";
 
@@ -68,11 +69,10 @@ export const performanceApi = {
   },
 
   getLibraryPerformanceSummary: async () => {
-    const { data, error } = await supabase
-      .from('exercises')
-      .select('quality_score_v3, usage_count, completion_rate, ranking_status');
-    
-    if (error) throw error;
-    return data;
+    return fetchTablePages(
+      'exercises',
+      'id, quality_score_v3, usage_count, completion_rate, ranking_status',
+      [{ column: 'id', ascending: true }],
+    );
   }
 };

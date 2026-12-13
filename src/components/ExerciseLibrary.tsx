@@ -11,6 +11,8 @@ import { useExercisePreview } from '../context/ExercisePreviewContext';
 import { ExerciseProgress } from './ExerciseProgress';
 import { ScreenState } from './ui/ScreenState';
 import { ExerciseSkeleton } from './ui/Skeleton';
+import { WindowedList } from './ui/WindowedList';
+import { SubFilterChips } from './SubFilterChips';
 import { useSmartQuery } from '../hooks/useSmartQuery';
 import { usePrefetch } from '../hooks/usePrefetch';
 import { Search, MoreVertical, Info, History, TrendingUp, X, ChevronRight, Heart, Settings, Sparkles, Dumbbell, Shield, Star, BarChart3 } from 'lucide-react';
@@ -25,6 +27,7 @@ import {
   getExerciseFilterSide,
   normalizeExerciseFilterText,
 } from '../lib/exercises/exerciseFilters';
+import { buildCatalogFilterGroups, exerciseMatchesCatalogFilter } from '../lib/exercises/catalogSubgroups';
 
 const ExerciseLibrary: React.FC = () => {
   const { navigate } = useNavigation();
@@ -35,6 +38,7 @@ const ExerciseLibrary: React.FC = () => {
   
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMuscle, setSelectedMuscle] = useState('Todos');
+  const [selectedSubgroup, setSelectedSubgroup] = useState<string | null>(null);
   const [selectedSide, setSelectedSide] = useState<'all' | 'front' | 'back'>('all');
   const [adminActiveFilter, setAdminActiveFilter] = useState<'all' | 'active' | 'inactive'>('active');
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
@@ -67,7 +71,7 @@ const ExerciseLibrary: React.FC = () => {
   const { data, status, isFetching, refresh } = libraryQuery;
   const exercises = data?.exercises || [];
   const muscleGroups = data?.muscleGroups || [];
-  const hasActiveFilter = searchQuery.trim().length > 0 || selectedMuscle !== 'Todos' || selectedSide !== 'all';
+  const hasActiveFilter = searchQuery.trim().length > 0 || selectedMuscle !== 'Todos' || selectedSide !== 'all' || !!selectedSubgroup;
 
   useEffect(() => {
     if (data) {
@@ -123,7 +127,10 @@ const ExerciseLibrary: React.FC = () => {
       const matchesSearch = buildExerciseSearchText(ex)
         .includes(normalizeExerciseFilterText(searchQuery));
 
-      const isParentMatch = exerciseMatchesMuscleFilter(ex, selectedMuscle);
+      const isParentMatch = muscleGroups.length > 0
+        ? exerciseMatchesCatalogFilter(ex, { parent: selectedMuscle, subgroup: selectedSubgroup }, muscleGroups)
+        : exerciseMatchesMuscleFilter(ex, selectedMuscle)
+          && (!selectedSubgroup || exerciseMatchesMuscleFilter(ex, selectedSubgroup));
 
       const matchesSide = selectedSide === 'all' || getExerciseFilterSide(ex) === selectedSide;
       
@@ -142,7 +149,7 @@ const ExerciseLibrary: React.FC = () => {
       if (aFav === bFav) return 0;
       return aFav ? -1 : 1;
     });
-  }, [exercises, searchQuery, selectedMuscle, selectedSide, favoriteExerciseIds, isAdmin, adminActiveFilter]);
+  }, [exercises, searchQuery, selectedMuscle, selectedSubgroup, selectedSide, favoriteExerciseIds, isAdmin, adminActiveFilter, muscleGroups]);
 
   const parentMuscleGroups = useMemo(() => {
     const visibleExercises = exercises.filter((exercise) => {
@@ -154,11 +161,24 @@ const ExerciseLibrary: React.FC = () => {
       return getExerciseFilterSide(exercise) === selectedSide;
     });
 
-    return buildExerciseFilterGroups(visibleExercises, { includeInactive: isAdmin }).map((group) => ({
+    const fromCatalog = buildCatalogFilterGroups(visibleExercises, muscleGroups, { includeInactive: isAdmin });
+    const groups = fromCatalog.length > 0
+      ? fromCatalog
+      : buildExerciseFilterGroups(visibleExercises, { includeInactive: isAdmin });
+    return groups.map((group) => ({
       id: group.name,
       name: group.name,
+      subgroups: group.subgroups.map((subgroup) => subgroup.name),
     }));
-  }, [exercises, selectedSide, isAdmin, adminActiveFilter]);
+  }, [exercises, muscleGroups, selectedSide, isAdmin, adminActiveFilter]);
+
+  const subgroupOptions = parentMuscleGroups.find((group) => group.name === selectedMuscle)?.subgroups ?? [];
+
+  useEffect(() => {
+    if (selectedSubgroup && !subgroupOptions.includes(selectedSubgroup)) {
+      setSelectedSubgroup(null);
+    }
+  }, [selectedSubgroup, subgroupOptions]);
 
   return (
     <div className="min-h-screen bg-[#F7F8FA] pb-32">
@@ -192,8 +212,9 @@ const ExerciseLibrary: React.FC = () => {
             {['all', 'front', 'back'].map(side => (
               <button 
                 key={side} 
-                onClick={() => { setSelectedSide(side as any); setSelectedMuscle('Todos'); }} 
-                className={`flex-1 text-[9px] font-black uppercase tracking-wider py-3 rounded-xl transition-all whitespace-nowrap text-center ${selectedSide === side ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                type="button"
+                onClick={() => { setSelectedSide(side as any); setSelectedMuscle('Todos'); setSelectedSubgroup(null); }} 
+                className={`flex-1 min-h-11 text-[9px] font-black uppercase tracking-wider py-3 rounded-xl transition-all whitespace-nowrap text-center ${selectedSide === side ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
               >
                 {side === 'all' ? 'Tudo' : side === 'front' ? 'Anterior' : 'Posterior'}
               </button>
@@ -202,21 +223,32 @@ const ExerciseLibrary: React.FC = () => {
 
           <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-6 px-6">
             <button 
-              onClick={() => setSelectedMuscle('Todos')} 
-              className={`px-5 py-3.5 rounded-2xl text-[9px] font-black uppercase tracking-wider whitespace-nowrap transition-all border ${selectedMuscle === 'Todos' ? 'bg-slate-900 border-slate-900 text-white shadow-md' : 'bg-white border-slate-100 text-slate-500 hover:text-slate-800'}`}
+              type="button"
+              onClick={() => { setSelectedMuscle('Todos'); setSelectedSubgroup(null); }} 
+              className={`min-h-11 px-5 py-3.5 rounded-2xl text-[9px] font-black uppercase tracking-wider whitespace-nowrap transition-all border ${selectedMuscle === 'Todos' ? 'bg-slate-900 border-slate-900 text-white shadow-md' : 'bg-white border-slate-100 text-slate-500 hover:text-slate-800'}`}
             >
               Todos
             </button>
             {parentMuscleGroups.map(mg => (
               <button 
                 key={mg.id} 
-                onClick={() => setSelectedMuscle(mg.name)} 
-                className={`px-5 py-3.5 rounded-2xl text-[9px] font-black uppercase tracking-wider whitespace-nowrap transition-all border ${selectedMuscle === mg.name ? 'bg-slate-900 border-slate-900 text-white shadow-md' : 'bg-white border-slate-100 text-slate-500 hover:text-slate-800'}`}
+                type="button"
+                onClick={() => { setSelectedMuscle(mg.name); setSelectedSubgroup(null); }} 
+                className={`min-h-11 px-5 py-3.5 rounded-2xl text-[9px] font-black uppercase tracking-wider whitespace-nowrap transition-all border ${selectedMuscle === mg.name ? 'bg-slate-900 border-slate-900 text-white shadow-md' : 'bg-white border-slate-100 text-slate-500 hover:text-slate-800'}`}
               >
                 {mg.name}
               </button>
             ))}
           </div>
+          {selectedMuscle !== 'Todos' && subgroupOptions.length > 0 && (
+            <SubFilterChips
+              cuts={subgroupOptions}
+              selectedCut={selectedSubgroup}
+              onSelect={setSelectedSubgroup}
+              label={`Subgrupos de ${selectedMuscle}`}
+              className="-mx-6 px-6"
+            />
+          )}
         </div>
 
         <div className="space-y-1">
@@ -239,7 +271,11 @@ const ExerciseLibrary: React.FC = () => {
               </div>
             )}
           >
-            {filteredExercises.map((ex, idx) => (
+            <WindowedList<Exercise>
+              items={filteredExercises}
+              estimateHeight={120}
+              getKey={(ex) => ex.id}
+              renderItem={(ex) => (
               <div key={ex.id} className="relative">
                 <div 
                   onClick={() => handleOpenDetail(ex)}
@@ -283,7 +319,7 @@ const ExerciseLibrary: React.FC = () => {
                           </div>
                         )}
                       </div>
-                      <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">{ex.muscle_group}</p>
+                      <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">{ex.muscle_group}{ex.subgroup ? ` • ${ex.subgroup}` : ''}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 grow-0 shrink-0">
@@ -297,7 +333,8 @@ const ExerciseLibrary: React.FC = () => {
                   </div>
                 </div>
               </div>
-            ))}
+              )}
+            />
           </ScreenState>
         </div>
       </div>

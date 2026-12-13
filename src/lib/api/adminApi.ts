@@ -2,6 +2,7 @@
 import { supabase } from './supabase';
 import { Exercise, MuscleGroup } from '../../types';
 import { cloudinaryService } from '../../services/cloudinaryService';
+import { fetchTablePages } from './pagedQuery';
 
 export const adminApi = {
   // Helper para sanitizar nomes
@@ -261,32 +262,32 @@ export const adminApi = {
   },
 
   async getAdminData() {
-    try {
-      const [exRes, mgRes] = await Promise.all([
-        supabase.from('exercises').select('*').order('name'),
-        supabase.from('muscle_groups').select('*').order('sort_order', { ascending: true })
-      ]);
-      
-      if (exRes.error) throw exRes.error;
+    const loadGroups = async () => {
+      const mgRes = await supabase.from('muscle_groups').select('*').order('sort_order', { ascending: true });
       if (mgRes.error) throw mgRes.error;
-      
-      return {
-        exercises: (exRes.data || []) as Exercise[],
-        muscleGroups: (mgRes.data || []) as MuscleGroup[]
-      };
+      return (mgRes.data || []) as MuscleGroup[];
+    };
+    try {
+      const [exercises, muscleGroups] = await Promise.all([
+        fetchTablePages<Exercise>('exercises', '*', [
+          { column: 'name', ascending: true },
+          { column: 'id', ascending: true },
+        ]),
+        loadGroups(),
+      ]);
+      return { exercises, muscleGroups };
     } catch (err: any) {
       if (err.message?.includes('column') && err.message?.includes('schema cache')) {
         console.warn('[ADMIN] Fallback ativado em getAdminData:', err.message);
-        const [exRes, mgRes] = await Promise.all([
-          supabase.from('exercises').select('id, name, muscle_group, is_active, image_url, description, instructions, equipment').order('name'),
-          supabase.from('muscle_groups').select('*').order('sort_order', { ascending: true })
+        const [exercises, muscleGroups] = await Promise.all([
+          fetchTablePages<Exercise>(
+            'exercises',
+            'id, name, muscle_group, is_active, image_url, description, instructions, equipment',
+            [{ column: 'name', ascending: true }, { column: 'id', ascending: true }],
+          ),
+          loadGroups(),
         ]);
-        if (exRes.error) throw exRes.error;
-        if (mgRes.error) throw mgRes.error;
-        return {
-          exercises: (exRes.data || []) as Exercise[],
-          muscleGroups: (mgRes.data || []) as MuscleGroup[]
-        };
+        return { exercises, muscleGroups };
       }
       throw err;
     }
@@ -294,25 +295,23 @@ export const adminApi = {
 
   async getQualityStats() {
     try {
-      const { data: exercises, error } = await supabase.from('exercises').select('*');
-      if (error) throw error;
+      const exercises = await fetchTablePages<any>('exercises', '*', [{ column: 'id', ascending: true }]);
       
       const stats = {
-        total: (exercises || []).length,
-        premium: (exercises || []).filter(e => e.quality_status === 'premium').length,
-        good: (exercises || []).filter(e => e.quality_status === 'good').length,
-        improvable: (exercises || []).filter(e => e.quality_status === 'improvable').length,
-        avgScore: (exercises || []).reduce((acc: number, curr: any) => acc + (curr.quality_score || 0), 0) / (exercises || []).length || 0
+        total: exercises.length,
+        premium: exercises.filter(e => e.quality_status === 'premium').length,
+        good: exercises.filter(e => e.quality_status === 'good').length,
+        improvable: exercises.filter(e => e.quality_status === 'improvable').length,
+        avgScore: exercises.reduce((acc: number, curr: any) => acc + (curr.quality_score || 0), 0) / exercises.length || 0
       };
       
       return stats;
     } catch (err: any) {
       if (err.message?.includes('column') && err.message?.includes('schema cache')) {
          console.warn('[ADMIN] Fallback ativado em getQualityStats');
-         const { data: exercises, error } = await supabase.from('exercises').select('id, name');
-         if (error) throw error;
+         const exercises = await fetchTablePages<any>('exercises', 'id, name', [{ column: 'id', ascending: true }]);
          return {
-            total: (exercises || []).length,
+            total: exercises.length,
             premium: 0,
             good: 0,
             improvable: 0,

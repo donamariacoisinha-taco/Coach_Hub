@@ -7,6 +7,7 @@ import { useExerciseFilters } from '../hooks/useExerciseFilters';
 import { FilterChips } from './FilterChips';
 import { SubFilterChips } from './SubFilterChips';
 import { ExerciseListItem } from './ExerciseListItem';
+import { WindowedList } from './ui/WindowedList';
 import { useExercisePreview } from '../context/ExercisePreviewContext';
 import { shouldCloseSheetFromDrag } from '../lib/ui/sheetGestures';
 
@@ -214,20 +215,24 @@ export const ExerciseReplaceScreen: React.FC<ExerciseReplaceScreenProps> = ({
               {/* MAIN LIST */}
               <div className="pt-4">
                 {filteredExercises.length > 0 ? (
-                  filteredExercises.map((ex) => {
-                    const isSelected = selectedItems.some(item => item.id === ex.id);
-                    return (
-                      <ExerciseListItem 
-                        key={ex.id} 
-                        exercise={ex} 
-                        onSelect={handleItemClick} 
-                        isReplacing={replacingIndex !== null}
-                        isFavorite={favoriteIds.has(ex.id)}
-                        isSelected={isSelected}
-                        showCheckbox={replacingIndex === null}
-                      />
-                    );
-                  })
+                  <WindowedList<Exercise>
+                    items={filteredExercises}
+                    estimateHeight={96}
+                    getKey={(ex) => ex.id}
+                    renderItem={(ex) => {
+                      const isSelected = selectedItems.some(item => item.id === ex.id);
+                      return (
+                        <ExerciseListItem 
+                          exercise={ex} 
+                          onSelect={handleItemClick} 
+                          isReplacing={replacingIndex !== null}
+                          isFavorite={favoriteIds.has(ex.id)}
+                          isSelected={isSelected}
+                          showCheckbox={replacingIndex === null}
+                        />
+                      );
+                    }}
+                  />
                 ) : (
                   <div className="flex flex-col items-center justify-center py-20 px-8 text-center space-y-4">
                     <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center text-slate-200">

@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { fetchTablePages } from './pagedQuery';
 import { conflictResolutionService } from './ConflictResolutionService';
 import { workoutApi } from './workoutApi';
 import { SetConfig, WorkoutFolder, Exercise } from '../../types';
@@ -1570,8 +1571,16 @@ class PremiumProtocolsApi {
             
           if (!exErr && exercisesData) {
             // Fetch exercise names to map UUIDs
-            const { data: exNames } = await supabase.from('exercises').select('id, name');
-            const exerciseNameMap = new Map((exNames || []).map(e => [e.id, e.name]));
+            let exNames: { id: string; name: string }[] = [];
+            try {
+              exNames = await fetchTablePages<{ id: string; name: string }>('exercises', 'id, name', [
+                { column: 'name', ascending: true },
+                { column: 'id', ascending: true },
+              ]);
+            } catch (error) {
+              console.warn('[PremiumProtocols] catálogo de nomes indisponível', error);
+            }
+            const exerciseNameMap = new Map(exNames.map(e => [e.id, e.name]));
             
             p.workouts = daysData.map(d => {
               const dayExercises = exercisesData.filter(e => e.day_id === d.id);
@@ -1845,10 +1854,11 @@ class PremiumProtocolsApi {
     // 1. Fetch available exercises to map names to actual UUIDs
     let exerciseMap = new Map<string, string>();
     try {
-      const { data } = await supabase.from('exercises').select('id, name');
-      if (data) {
-        data.forEach(ex => exerciseMap.set(ex.name.toLowerCase().trim(), ex.id));
-      }
+      const data = await fetchTablePages<{ id: string; name: string }>('exercises', 'id, name', [
+        { column: 'name', ascending: true },
+        { column: 'id', ascending: true },
+      ]);
+      data.forEach(ex => exerciseMap.set(ex.name.toLowerCase().trim(), ex.id));
     } catch {}
 
     // 2. Create standard folder of user

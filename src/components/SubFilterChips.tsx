@@ -6,9 +6,11 @@ interface SubFilterChipsProps {
   cuts: string[];
   selectedCut: string | null;
   onSelect: (cut: string | null) => void;
+  label?: string;
+  className?: string;
 }
 
-export const SubFilterChips: React.FC<SubFilterChipsProps> = ({ cuts, selectedCut, onSelect }) => {
+export const SubFilterChips: React.FC<SubFilterChipsProps> = ({ cuts, selectedCut, onSelect, label, className }) => {
   return (
     <AnimatePresence mode="wait">
       {cuts.length > 0 && (
@@ -16,16 +18,19 @@ export const SubFilterChips: React.FC<SubFilterChipsProps> = ({ cuts, selectedCu
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
-          className="flex gap-2 overflow-x-auto no-scrollbar px-6 py-1"
+          aria-label={label}
+          className={`flex gap-2 overflow-x-auto no-scrollbar py-1 ${className ?? 'px-6'}`}
         >
           {cuts.map((cut) => (
             <button
               key={cut}
+              type="button"
               onClick={() => onSelect(selectedCut === cut ? null : cut)}
-              className={`shrink-0 px-4 h-8 rounded-full text-[9px] font-bold uppercase tracking-widest transition-all border ${
+              aria-pressed={selectedCut === cut}
+              className={`shrink-0 inline-flex items-center min-h-11 px-4 rounded-2xl text-[9px] font-black uppercase tracking-widest transition-all border ${
                 selectedCut === cut
-                  ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-600/20'
-                  : 'bg-slate-100 text-slate-500 border-transparent active:bg-slate-200'
+                  ? 'bg-slate-900 text-white border-slate-900 shadow-md'
+                  : 'bg-white text-slate-500 border-slate-100 active:bg-slate-50'
               }`}
             >
               {cut}

@@ -1,4 +1,5 @@
 import { supabase } from '../api/supabase';
+import { fetchTablePages } from '../api/pagedQuery';
 import { getExerciseBiomechanics } from './exerciseTaxonomy';
 import { Exercise, ExerciseBiomechanics } from '../../types';
 import * as fs from 'fs';
@@ -33,13 +34,14 @@ export async function runMigration() {
   console.log(isApply ? '⚠️ [MODO APPLY] O SCRIPT IRÁ ATUALIZAR O BANCO DE DADOS!' : '🔍 [MODO PREVIEW] NENHUM DADO SERÁ SALVO NO BANCO.');
 
   console.log('[Info] Buscando exercícios cadastrados no Supabase...');
-  const { data: exercises, error } = await supabase
-    .from('exercises')
-    .select('*')
-    .order('name');
-
-  if (error) {
-    console.error('[-] Erro ao carregar exercícios:', error.message);
+  let exercises: Exercise[] = [];
+  try {
+    exercises = await fetchTablePages<Exercise>('exercises', '*', [
+      { column: 'name', ascending: true },
+      { column: 'id', ascending: true },
+    ]);
+  } catch (error: any) {
+    console.error('[-] Erro ao carregar exercícios:', error?.message || error);
     return;
   }
 

@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { fetchTablePages } from './pagedQuery';
 import { isMissingRelationError, isRelationMissing, markRelationMissing, shareInflight } from './missingRelation';
 import { workoutApi } from './workoutApi';
 import { SetConfig, WorkoutCategory, WorkoutExercise, WorkoutFolder } from '../../types';
@@ -449,10 +450,11 @@ class SystemTemplatesApi {
     // 1. Fetch available exercises database from Supabase to correctly map UUIDs by name, fall back to seed values
     let exerciseMap = new Map<string, string>();
     try {
-      const { data: exercises } = await supabase.from('exercises').select('id, name');
-      if (exercises) {
-        exercises.forEach(ex => exerciseMap.set(ex.name.toLowerCase().trim(), ex.id));
-      }
+      const exercises = await fetchTablePages<{ id: string; name: string }>('exercises', 'id, name', [
+        { column: 'name', ascending: true },
+        { column: 'id', ascending: true },
+      ]);
+      exercises.forEach(ex => exerciseMap.set(ex.name.toLowerCase().trim(), ex.id));
     } catch (e) {
       console.warn('[SystemTemplatesApi] Failed to load global exercise UUID reference map. Falling back to static identifiers.', e);
     }
@@ -537,10 +539,11 @@ class SystemTemplatesApi {
     // Resolve exercises map
     let exerciseMap = new Map<string, string>();
     try {
-      const { data: exercises } = await supabase.from('exercises').select('id, name');
-      if (exercises) {
-        exercises.forEach(ex => exerciseMap.set(ex.name.toLowerCase().trim(), ex.id));
-      }
+      const exercises = await fetchTablePages<{ id: string; name: string }>('exercises', 'id, name', [
+        { column: 'name', ascending: true },
+        { column: 'id', ascending: true },
+      ]);
+      exercises.forEach(ex => exerciseMap.set(ex.name.toLowerCase().trim(), ex.id));
     } catch {}
 
     if (mode === 'overwrite') {

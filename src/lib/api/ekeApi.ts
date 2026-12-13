@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import { Exercise } from '../../types';
 import { fetchWithRetry } from '../utils';
+import { fetchTablePages } from './pagedQuery';
 
 const isDev = typeof import.meta !== 'undefined' ? import.meta.env.DEV : process.env.NODE_ENV === 'development';
 
@@ -52,23 +53,18 @@ export const ekeApi = {
   async getExercisesForEke() {
     return fetchWithRetry(async () => {
       try {
-        const { data, error } = await supabase
-          .from('exercises')
-          .select('*');
-
-        if (error) throw error;
-        const activeData = (data || []).filter(ex => ex.is_active !== false);
-        return activeData as Exercise[];
+        const data = await fetchTablePages<Exercise>('exercises', '*', [{ column: 'id', ascending: true }]);
+        return data.filter(ex => ex.is_active !== false);
       } catch (err: any) {
         if (err.message?.includes('column') && err.message?.includes('schema cache')) {
           console.warn('[EKE] Fallback ativado em getExercisesForEke:', err.message);
           // Fallback: exclude the new EKE columns if they are missing
-          const { data, error } = await supabase
-            .from('exercises')
-            .select('id, name, muscle_group, is_active');
-          if (error) throw error;
-          const activeData = (data || []).filter(ex => ex.is_active !== false);
-          return activeData as Exercise[];
+          const data = await fetchTablePages<Exercise>(
+            'exercises',
+            'id, name, muscle_group, is_active',
+            [{ column: 'id', ascending: true }],
+          );
+          return data.filter(ex => ex.is_active !== false);
         }
         throw err;
       }

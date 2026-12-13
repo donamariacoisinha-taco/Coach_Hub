@@ -13,6 +13,7 @@ import {
   normalizeExerciseFilterText,
 } from '../exercises/exerciseFilters';
 import { isMissingRelationError, isRelationMissing, markRelationMissing, shareInflight } from './missingRelation';
+import { fetchTablePages } from './pagedQuery';
 
 const CACHE_KEY = 'rubi_exercises_offline_cache';
 
@@ -90,13 +91,11 @@ async function getTechnicalQualityMap(): Promise<Map<string, { score: number; st
   return shareInflight('exercise-quality', async () => {
     if (qualityMapCache) return qualityMapCache;
     try {
-      const { data, error } = await supabase
-        .from('exercise_quality_assessments')
-        .select('exercise_id,total_score,status');
-      if (error) {
-        if (isMissingRelationError(error)) markRelationMissing('exercise_quality_assessments');
-        return new Map();
-      }
+      const data = await fetchTablePages<any>(
+        'exercise_quality_assessments',
+        'exercise_id,total_score,status',
+        [{ column: 'exercise_id', ascending: true }],
+      );
       qualityMapCache = new Map(
         (data || []).map((row: any) => [
           row.exercise_id,
@@ -138,6 +137,13 @@ let exerciseCatalogInflight: Promise<Exercise[]> | null = null;
 let exerciseCatalogCached: { at: number; data: Exercise[] } | null = null;
 let muscleGroupInflight: Promise<MuscleGroup[]> | null = null;
 let muscleGroupCache: { at: number; data: MuscleGroup[] } | null = null;
+const EXERCISE_CATALOG_COLUMNS = 'id, name, muscle_group, image_url, is_active, description, instructions, equipment, performance_score, quality_status';
+const EXERCISE_ORDER = [{ column: 'name', ascending: true }, { column: 'id', ascending: true }];
+
+async function loadExerciseRows(columns: string) {
+  return fetchTablePages<any>('exercises', columns, EXERCISE_ORDER);
+}
+
 const favoriteInflight = new Map<string, Promise<string[]>>();
 const favoriteCache = new Map<string, { at: number; data: string[] }>();
 
@@ -154,20 +160,16 @@ export const exerciseApi = {
   async loadExercises() {
     try {
       return await fetchWithRetry(async () => {
-        let response = await supabase.from('exercises').select('*').order('name');
-        
-        if (response.error) {
-          const isSchemaError = response.error.message?.includes('column') && response.error.message?.includes('schema cache');
-          if (isSchemaError) {
-            console.warn('[DB] Fallback de cache do schema acionado no select principal:', response.error.message);
-            response = await supabase.from('exercises')
-              .select('id, name, muscle_group, image_url, is_active, description, instructions, equipment, performance_score, quality_status')
-              .order('name');
-          }
-          if (response.error) throw response.error;
+        let data: any[];
+        try {
+          data = await loadExerciseRows('*');
+        } catch (error: any) {
+          const isSchemaError = error?.message?.includes('column') && error?.message?.includes('schema cache');
+          if (!isSchemaError) throw error;
+          console.warn('[DB] Fallback de cache do schema acionado no select principal:', error.message);
+          data = await loadExerciseRows(EXERCISE_CATALOG_COLUMNS);
         }
 
-        const data = response.data;
         if (!data || data.length === 0) {
           throw new Error('Consulta de exercicios vazia no banco');
         }
@@ -201,22 +203,16 @@ export const exerciseApi = {
   async getPublicExercises() {
     try {
       return await fetchWithRetry(async () => {
-        let response = await supabase.from('exercises')
-          .select('*')
-          .order('name');
-
-        if (response.error) {
-          const isSchemaError = response.error.message?.includes('column') && response.error.message?.includes('schema cache');
-          if (isSchemaError) {
-            console.warn('[DB] Fallback de cache do schema no select publico:', response.error.message);
-            response = await supabase.from('exercises')
-              .select('id, name, muscle_group, image_url, is_active, description, instructions, equipment, performance_score, quality_status')
-              .order('name');
-          }
-          if (response.error) throw response.error;
+        let data: any[];
+        try {
+          data = await loadExerciseRows('*');
+        } catch (error: any) {
+          const isSchemaError = error?.message?.includes('column') && error?.message?.includes('schema cache');
+          if (!isSchemaError) throw error;
+          console.warn('[DB] Fallback de cache do schema no select publico:', error.message);
+          data = await loadExerciseRows(EXERCISE_CATALOG_COLUMNS);
         }
-
-        const data = response.data || [];
+        data = data || [];
         // Filter in JS to accept is_active = true or is_active = null/undefined (not false)
         const activeData = data.filter((ex: any) => ex.is_active !== false);
 
