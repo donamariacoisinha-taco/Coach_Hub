@@ -75,6 +75,28 @@ describe('Biblioteca de Exercícios: imagem ausente e busca sem resultado', () =
     expect(screen.queryByText('Supino reto')).toBeNull();
   });
 
+  it('filtra o subgrupo dentro do grupo muscular', async () => {
+    (exerciseApi.getMuscleGroups as any).mockResolvedValueOnce([
+      { id: 'pernas', name: 'Pernas', body_side: 'front', parent_id: null, sort_order: 1 },
+      { id: 'quad', name: 'Quadríceps', body_side: 'front', parent_id: 'pernas', sort_order: 1 },
+      { id: 'glut', name: 'Glúteos', body_side: 'back', parent_id: 'pernas', sort_order: 2 },
+    ]);
+    (exerciseApi.getExercises as any).mockResolvedValueOnce([
+      { id: 'agacha', name: 'Agachamento', muscle_group: 'Pernas', subgroup: 'Quadríceps', is_active: true, image_url: null },
+      { id: 'pelve', name: 'Elevação pélvica', muscle_group: 'Pernas', subgroup: 'Glúteos', is_active: true, image_url: null },
+    ]);
+
+    renderLibrary();
+    fireEvent.click(await screen.findByRole('button', { name: 'Pernas' }));
+    expect(await screen.findByRole('button', { name: 'Glúteos' })).toBeTruthy();
+    expect((await screen.findByRole('button', { name: 'Glúteos' })).className).toContain('min-h-11');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Glúteos' }));
+    expect(screen.getByText('Elevação pélvica')).toBeTruthy();
+    expect(screen.getByText(/Pernas • Glúteos/)).toBeTruthy();
+    expect(screen.queryByText('Agachamento')).toBeNull();
+  });
+
   it('mostra o exercício favoritado no topo da lista', async () => {
     (exerciseApi.getFavorites as any).mockResolvedValueOnce(['ex-favoritado']);
     renderLibrary();

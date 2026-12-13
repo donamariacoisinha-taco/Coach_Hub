@@ -1,19 +1,33 @@
 
-import { useState, useMemo } from 'react';
-import { Exercise } from '../types';
+import { useEffect, useState, useMemo } from 'react';
+import { Exercise, MuscleGroup } from '../types';
+import { exerciseApi } from '../lib/api/exerciseApi';
 import {
   buildExerciseFilterGroups,
   buildExerciseSearchText,
   exerciseMatchesMuscleFilter,
   normalizeExerciseFilterText,
 } from '../lib/exercises/exerciseFilters';
+import { buildCatalogFilterGroups, exerciseMatchesCatalogFilter } from '../lib/exercises/catalogSubgroups';
 
 export const useExerciseFilters = (availableExercises: Exercise[], currentExercise?: any, favoriteIds: Set<string> = new Set()) => {
   const [search, setSearch] = useState('');
   const [selectedMuscle, setSelectedMuscle] = useState<string | null>(null);
   const [selectedCut, setSelectedCut] = useState<string | null>(null);
+  const [catalogGroups, setCatalogGroups] = useState<MuscleGroup[]>([]);
 
-  const filterGroups = useMemo(() => buildExerciseFilterGroups(availableExercises), [availableExercises]);
+  useEffect(() => {
+    let cancelled = false;
+    exerciseApi.getMuscleGroups()
+      .then((groups) => { if (!cancelled) setCatalogGroups(groups || []); })
+      .catch(() => { if (!cancelled) setCatalogGroups([]); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const filterGroups = useMemo(() => {
+    const fromCatalog = buildCatalogFilterGroups(availableExercises, catalogGroups);
+    return fromCatalog.length > 0 ? fromCatalog : buildExerciseFilterGroups(availableExercises);
+  }, [availableExercises, catalogGroups]);
 
   const filteredExercises = useMemo(() => {
     const queryTerms = normalizeExerciseFilterText(search).split(' ').filter(Boolean);
@@ -23,8 +37,16 @@ export const useExerciseFilters = (availableExercises: Exercise[], currentExerci
         const searchText = buildExerciseSearchText(ex);
         const matchesSearch = queryTerms.every((term) => searchText.includes(term));
         
-        const matchesMuscle = !selectedMuscle || exerciseMatchesMuscleFilter(ex, selectedMuscle);
-        const matchesCut = !selectedCut || exerciseMatchesMuscleFilter(ex, selectedCut);
+        const matchesMuscle = !selectedMuscle || (
+          catalogGroups.length > 0
+            ? exerciseMatchesCatalogFilter(ex, { parent: selectedMuscle, subgroup: null }, catalogGroups)
+            : exerciseMatchesMuscleFilter(ex, selectedMuscle)
+        );
+        const matchesCut = !selectedCut || (
+          catalogGroups.length > 0
+            ? exerciseMatchesCatalogFilter(ex, { parent: selectedMuscle, subgroup: selectedCut }, catalogGroups)
+            : exerciseMatchesMuscleFilter(ex, selectedCut)
+        );
         return matchesSearch && matchesMuscle && matchesCut && (ex.is_active !== false);
       })
       .sort((a, b) => {
@@ -52,7 +74,7 @@ export const useExerciseFilters = (availableExercises: Exercise[], currentExerci
 
         return a.name.localeCompare(b.name);
       });
-  }, [availableExercises, search, selectedMuscle, selectedCut, currentExercise]);
+  }, [availableExercises, search, selectedMuscle, selectedCut, currentExercise, catalogGroups, favoriteIds]);
 
   const suggestions = useMemo(() => {
     if (!currentExercise) return [];

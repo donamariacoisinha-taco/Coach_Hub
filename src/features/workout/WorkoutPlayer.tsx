@@ -46,7 +46,7 @@ import { useNavigation } from "../../navigation/navigation";
 import { useErrorHandler } from "../../hooks/useErrorHandler";
 import { ScreenState } from "../../components/ui/ScreenState";
 import { useSmartQuery } from "../../hooks/useSmartQuery";
-import { WorkoutExercise, SetType, LastSetData } from "../../types";
+import { MuscleGroup, WorkoutExercise, SetType, LastSetData } from "../../types";
 import { useWorkoutStore } from "../../app/store/workoutStore";
 import { useAppStore } from "../../app/store/appStore";
 import { saveSet } from "../../lib/saveSet";
@@ -64,6 +64,8 @@ import { createGuestWorkout, claimGuestStorageMigrationNoticeDisplay, consumeGue
 import { filterExerciseSelectorCandidates, remapIndexedExerciseState, replaceOrSwapExercise } from "./exerciseSelector";
 import { shouldCloseSheetFromDrag } from "../../lib/ui/sheetGestures";
 import { buildExerciseFilterGroups } from "../../lib/exercises/exerciseFilters";
+import { buildCatalogFilterGroups } from "../../lib/exercises/catalogSubgroups";
+import { WindowedList } from "../../components/ui/WindowedList";
 
 
 import { editAndReplicate, replicateCompletedSet } from "../../lib/exercisePrescriptions";
@@ -881,6 +883,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   const [selectedMuscleGroup, setSelectedMuscleGroup] = useState<string>('Tudo');
   const [selectedEquipment, setSelectedEquipment] = useState<string>('Todos');
   const [favoritesList, setFavoritesList] = useState<string[]>([]);
+  const [catalogMuscleGroups, setCatalogMuscleGroups] = useState<MuscleGroup[]>([]);
   const [contextMenuIndex, setContextMenuIndex] = useState<number | null>(null);
   const [editingSeriesLoad, setEditingSeriesLoad] = useState<number>(0);
   const [editingSeriesCount, setEditingSeriesCount] = useState<number>(3);
@@ -920,6 +923,14 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     }
     loadAllExercisesData();
   }, [isGuestWorkout]);
+
+  useEffect(() => {
+    let cancelled = false;
+    exerciseApi.getMuscleGroups()
+      .then((groups) => { if (!cancelled) setCatalogMuscleGroups(groups || []); })
+      .catch(() => { if (!cancelled) setCatalogMuscleGroups([]); });
+    return () => { cancelled = true; };
+  }, []);
 
   // Close context menu when clicking anywhere else on the screen
   useEffect(() => {
@@ -1564,13 +1575,18 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
   const filteredSelectorExercises = useMemo(() => {
     if (!allAvailableExercises) return [];
-    return filterExerciseSelectorCandidates(allAvailableExercises, searchQuery, selectedMuscleGroup);
-  }, [allAvailableExercises, searchQuery, selectedMuscleGroup]);
+    return filterExerciseSelectorCandidates(
+      allAvailableExercises,
+      searchQuery,
+      selectedMuscleGroup,
+      catalogMuscleGroups,
+    );
+  }, [allAvailableExercises, searchQuery, selectedMuscleGroup, catalogMuscleGroups]);
 
-  const selectorFilterGroups = useMemo(
-    () => buildExerciseFilterGroups(allAvailableExercises),
-    [allAvailableExercises],
-  );
+  const selectorFilterGroups = useMemo(() => {
+    const fromCatalog = buildCatalogFilterGroups(allAvailableExercises, catalogMuscleGroups);
+    return fromCatalog.length > 0 ? fromCatalog : buildExerciseFilterGroups(allAvailableExercises);
+  }, [allAvailableExercises, catalogMuscleGroups]);
   const activeSelectorFilterGroup = useMemo(() => (
     selectorFilterGroups.find((group) => (
       group.name === selectedMuscleGroup
@@ -5133,7 +5149,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                               setSelectedMuscleGroup(cat);
                               playHapticFeedback('light');
                             }}
-                            className={`px-3 py-2 rounded-full text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap border ${
+                            className={`inline-flex items-center min-h-11 px-3 py-2 rounded-full text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap border ${
                               isActive
                                 ? "bg-slate-900 text-white border-slate-950"
                                 : "bg-slate-50 text-slate-400 border-slate-100 hover:bg-slate-100"
@@ -5154,7 +5170,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                               setSelectedMuscleGroup(subgroup.name);
                               playHapticFeedback('light');
                             }}
-                            className={`px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-wider transition-all whitespace-nowrap border ${
+                            className={`inline-flex items-center min-h-11 px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-wider transition-all whitespace-nowrap border ${
                               selectedMuscleGroup === subgroup.name
                                 ? "bg-indigo-600 text-white border-indigo-600"
                                 : "bg-indigo-50/60 text-indigo-500 border-indigo-100 hover:bg-indigo-50"
@@ -5206,10 +5222,16 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                         <p className="text-xs font-semibold text-slate-400">Nenhum exercício científico correspondente.</p>
                       </div>
                     ) : (
-                      filteredSelectorExercises.map((ex) => (
-                        <ExerciseSelectorRow key={ex.id} exercise={ex} favorite={favoritesList.includes(ex.id)}
-                          busy={selectorBusy} onSelect={selectCatalogueExercise} onPreview={previewCatalogueExercise} />
-                      ))
+                      <WindowedList<any>
+                        items={filteredSelectorExercises}
+                        estimateHeight={72}
+                        gap={8}
+                        getKey={(ex) => ex.id}
+                        renderItem={(ex) => (
+                          <ExerciseSelectorRow exercise={ex} favorite={favoritesList.includes(ex.id)}
+                            busy={selectorBusy} onSelect={selectCatalogueExercise} onPreview={previewCatalogueExercise} />
+                        )}
+                      />
                     )}
                   </div>
                 </div>

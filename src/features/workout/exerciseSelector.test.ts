@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MuscleGroup } from '../../types';
 import {
   filterExerciseSelectorCandidates,
   remapIndexedExerciseState,
@@ -40,6 +41,20 @@ describe('filterExerciseSelectorCandidates', () => {
   it('normaliza acentos e pesquisa aliases comerciais', () => {
     expect(filterExerciseSelectorCandidates(candidates, 'triceps unilateral', 'Tudo').map(item => item.id))
       .toEqual(['cable-triceps']);
+  });
+
+  it('usa o subgrupo gravado e não mistura Lombar com eretores', () => {
+    const groups: MuscleGroup[] = [
+      { id: 'costas', name: 'Costas', body_side: 'back', parent_id: null, sort_order: 1 },
+      { id: 'eretores', name: 'Eretores da espinha', body_side: 'back', parent_id: 'costas', sort_order: 1 },
+      { id: 'lombar', name: 'Lombar', body_side: 'back', parent_id: 'costas', sort_order: 2 },
+    ];
+    const rows = [
+      { id: 'lombar', name: 'Hiperextensão', muscle_group: 'Costas', subgroup: 'Lombar', is_active: true },
+      { id: 'eretor', name: 'Boa manhã', muscle_group: 'Costas', subgroup: 'Eretores da espinha', is_active: true },
+    ];
+    expect(filterExerciseSelectorCandidates(rows, '', 'Lombar', groups).map(item => item.id)).toEqual(['lombar']);
+    expect(filterExerciseSelectorCandidates(rows, '', 'Costas', groups).map(item => item.id)).toEqual(['lombar', 'eretor']);
   });
 });
 

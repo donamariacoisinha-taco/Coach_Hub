@@ -1,4 +1,5 @@
 import { supabase } from "../../../lib/api/supabase";
+import { fetchTablePages } from "../../../lib/api/pagedQuery";
 import { Exercise } from "../../../types";
 
 export const autoFixApi = {
@@ -69,14 +70,12 @@ export const autoFixApi = {
   },
 
   getReviewQueue: async () => {
-    const { data, error } = await supabase
-      .from('exercises')
-      .select('*')
-      .eq('needs_human_review', true)
-      .order('ai_fixed_at', { ascending: false });
-
-    if (error) throw error;
-    return data as Exercise[];
+    return fetchTablePages<Exercise>(
+      'exercises',
+      '*',
+      [{ column: 'ai_fixed_at', ascending: false }, { column: 'id', ascending: true }],
+      (query) => query.eq('needs_human_review', true),
+    );
   },
 
   getMissingContentQueue: async () => {
