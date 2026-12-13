@@ -21,9 +21,9 @@ import { motion, AnimatePresence } from 'motion/react';
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import { ExercisePreviewProvider, useExercisePreview } from './context/ExercisePreviewContext';
 import { NavItem } from './components/ui/NavItem';
+import { KyronLockup } from './components/brand/KyronLockup';
 import { isAdmin } from './lib/utils/auth';
 import { ekeService } from './domain/eke/ekeService';
-const kyronLogo = '/icons/kyron-symbol.svg';
 import { getGuestProfile } from './lib/guest/guestPersistence';
 
 const loadOnboarding = () => import('./features/onboarding/SmartOnboarding');
@@ -395,9 +395,7 @@ const App: React.FC = () => {
 
           {!isImmersive && session && (
             <aside className="hidden lg:flex w-24 bg-white/70 backdrop-blur-xl border-r border-slate-200/40 flex-col items-center shrink-0 justify-between py-10 shadow-[4px_0_30px_rgba(15,23,42,0.02)] z-30">
-               <div className="w-10 h-10 bg-gradient-to-tr from-[#7BA7FF]/15 via-white/85 to-[#818CF8]/15 backdrop-blur-md border border-white/40 rounded-xl flex items-center justify-center overflow-hidden shadow-md p-0 shrink-0">
-                 <img src={kyronLogo} alt="KYRON OS" className="h-8 w-8 object-contain" />
-               </div>
+               <KyronLockup layout="symbol" size="rail" />
                
                {profile?.workout_streak && profile.workout_streak > 0 && (
                  <div className="flex flex-col items-center gap-1.5 my-6">

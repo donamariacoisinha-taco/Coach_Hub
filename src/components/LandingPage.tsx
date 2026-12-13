@@ -19,7 +19,7 @@ import {
   WifiOff,
   Zap,
 } from 'lucide-react';
-const kyronLogo = '/icons/kyron-symbol.svg';
+import { KyronLockup } from './brand/KyronLockup';
 
 interface LandingPageProps {
   onStart: () => void;
@@ -258,16 +258,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStart, onLogin }) =>
 
       <nav className="sticky top-0 z-50 border-b border-slate-200/70 bg-white/80 px-4 py-3 backdrop-blur-2xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-          <button type="button" onClick={onStart} className="flex items-center gap-3 text-left" aria-label="KYRON OS">
-            <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white shadow-sm">
-              <img src={kyronLogo} alt="" className="h-8 w-8 object-contain" />
-            </span>
-            <span>
-              <span className="block font-mono text-sm font-black tracking-[-0.03em] text-slate-950">
-                KYRON<span className="text-[#7BA7FF]">.</span>
-              </span>
-              <span className="block text-[8px] font-black uppercase tracking-[0.3em] text-slate-400">OS</span>
-            </span>
+          <button type="button" onClick={onStart} className="flex items-center text-left" aria-label="Kyron">
+            <KyronLockup layout="horizontal" size="md" />
           </button>
 
           <div className="hidden items-center gap-8 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 lg:flex">
@@ -734,12 +726,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStart, onLogin }) =>
         </section>
 
         <footer className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-10 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400 sm:flex-row sm:items-center sm:justify-between lg:px-8">
-          <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white shadow-sm">
-              <img src={kyronLogo} alt="" className="h-7 w-7 object-contain" />
-            </span>
-            <span>KYRON OS · Human Performance System</span>
-          </div>
+          <KyronLockup layout="horizontal" size="sm" />
           <div className="flex items-center gap-5">
             <button type="button" onClick={onLogin} className="transition hover:text-slate-950">{t.login}</button>
             <button type="button" onClick={onStart} className="transition hover:text-slate-950">{t.start}</button>

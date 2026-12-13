@@ -2,7 +2,7 @@
 import React from 'react';
 import { WorkoutHistory } from '../types';
 import { useErrorHandler } from '../hooks/useErrorHandler';
-import kyronLogo from '../assets/images/kyron-symbol.png';
+import { KyronLockup } from './brand/KyronLockup';
 
 interface ShareCardProps {
   workout: Partial<WorkoutHistory> & { totalTonnage?: number, topExercise?: string };
@@ -46,15 +46,7 @@ const ShareCard: React.FC<ShareCardProps> = ({ workout, onClose }) => {
 
          {/* Header */}
          <header className="relative z-10 mb-auto">
-          <div className="flex items-center gap-3 mb-8">
-               <div className="w-10 h-10 bg-gradient-to-tr from-[#7BA7FF]/15 via-white/85 to-[#818CF8]/15 backdrop-blur-md rounded-xl flex items-center justify-center overflow-hidden border border-white/20 shadow-xs p-0 shrink-0">
-                  <img src={kyronLogo} alt="" className="h-8 w-8 object-contain" />
-               </div>
-               <div>
-                  <p className="text-[8px] font-black text-[#7BA7FF] uppercase tracking-[0.4em] leading-none mb-1">Rubi Neural Coach</p>
-                  <h4 className="text-sm font-black text-white uppercase tracking-widest leading-none">KYRON OS</h4>
-               </div>
-            </div>
+            <KyronLockup layout="horizontal" size="md" tone="dark" className="mb-8" />
 
             <div className="space-y-2">
                <h2 className="text-4xl font-black text-white uppercase tracking-tighter leading-[0.85]">{workout.category_name}</h2>
