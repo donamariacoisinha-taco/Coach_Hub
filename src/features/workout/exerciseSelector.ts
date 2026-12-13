@@ -27,6 +27,19 @@ export const filterExerciseSelectorCandidates = <T extends ExerciseCandidate>(
     && exerciseMatchesMuscleFilter(exercise as unknown as Exercise, selectedMuscleGroup);
 });
 
+const replacementCollator = new Intl.Collator('pt-BR', { sensitivity: 'base' });
+
+export const sortReplacementCandidates = <T extends ExerciseCandidate>(
+  exercises: T[],
+  favoriteIds: readonly string[],
+): T[] => {
+  const favorites = new Set(favoriteIds);
+  return [...exercises].sort((a, b) => (
+    Number(favorites.has(b.id)) - Number(favorites.has(a.id))
+    || replacementCollator.compare(a.name ?? '', b.name ?? '')
+  ));
+};
+
 export type ReplaceOrSwapResult<T> = {
   exercises: T[];
   swappedWithIndex: number | null;
