@@ -50,6 +50,17 @@ describe('exercise muscle filter taxonomy', () => {
     expect(taxonomy.find((group) => group.name === 'Abdômen')?.subgroups.map((item) => item.count)).toEqual([1, 1]);
   });
 
+  it('mantém exercícios de Core visíveis no filtro de Abdômen', () => {
+    const core = {
+      id: 'prancha', name: 'Prancha', muscle_group: 'Core', subgroup: 'Core',
+      type: 'bodyweight', is_active: true, difficulty_level: 'beginner',
+    } as any;
+    const groups = buildExerciseFilterGroups([core]);
+    expect(groups.map((group) => group.name)).toContain('Abdômen');
+    expect(exerciseMatchesMuscleFilter(core, 'Abdômen')).toBe(true);
+    expect(exerciseMatchesMuscleFilter(core, 'Core')).toBe(true);
+  });
+
   it('uses the canonical subgroup when a legacy parent label disagrees', () => {
     const exercise = {
       id: 'upright-row', name: 'Remada alta', muscle_group: 'Costas', subgroup: 'Deltoide posterior',

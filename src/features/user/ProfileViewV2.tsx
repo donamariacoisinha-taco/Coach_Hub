@@ -7,7 +7,7 @@ import { cloudinaryService } from '../../services/cloudinaryService';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   ArrowLeft, Loader2 as Spinner, Camera, Sparkles, Scale, Target, 
-  Droplet, Flame, Trophy, Activity, Compass, Info, LogOut, Check, RefreshCw, Download, Smartphone
+  Droplet, Flame, Trophy, Activity, Compass, Info, LogOut, Check, RefreshCw, Download, Smartphone, ChevronDown
 } from 'lucide-react';
 
 const FITNESS_AVATARS = [
@@ -961,34 +961,42 @@ export default function ProfileViewV2() {
           <div className="space-y-4">
             <h3 className="text-[10px] font-[1000] uppercase tracking-[0.2em] text-slate-800/80">Metas Principais</h3>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <div className="space-y-1">
-                <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Objetivo de Treino</label>
-                <select
-                  value={goal}
-                  onChange={(e) => setGoal(e.target.value)}
-                  className="w-full bg-white/70 border border-slate-200/60 rounded-2xl h-14 px-4 text-[13.5px] font-semibold text-slate-800 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white transition-all appearance-none"
-                >
-                  <option value="">Selecione...</option>
-                  <option value="Hipertrofia">Ganho de Massa (Hipertrofia)</option>
-                  <option value="Emagrecimento">Redução de Peso (Emagrecimento)</option>
-                  <option value="Condicionamento">Resistência Geral (Mantenção)</option>
-                  <option value="Força Máxima">Ganho de Força (Cargas)</option>
-                </select>
+                <label htmlFor="profile-goal" className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Objetivo de Treino</label>
+                <div className="relative">
+                  <select
+                    id="profile-goal"
+                    value={goal}
+                    onChange={(e) => setGoal(e.target.value)}
+                    className="w-full min-w-0 bg-white/70 border border-slate-200/60 rounded-2xl h-14 pl-4 pr-12 text-base font-semibold text-slate-800 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white transition-all appearance-none"
+                  >
+                    <option value="">Selecione...</option>
+                    <option value="Hipertrofia">Ganho de Massa (Hipertrofia)</option>
+                    <option value="Emagrecimento">Redução de Peso (Emagrecimento)</option>
+                    <option value="Condicionamento">Resistência Geral (Mantenção)</option>
+                    <option value="Força Máxima">Ganho de Força (Cargas)</option>
+                  </select>
+                  <ChevronDown size={16} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                </div>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Frequência Semanal</label>
+                <label htmlFor="profile-frequency" className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Frequência Semanal</label>
+                <div className="relative">
                 <select
+                  id="profile-frequency"
                   value={frequency}
                   onChange={(e) => setFrequency(e.target.value)}
-                  className="w-full bg-white/70 border border-slate-200/60 rounded-2xl h-14 px-4 text-[13.5px] font-semibold text-slate-800 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white transition-all appearance-none"
+                  className="w-full min-w-0 bg-white/70 border border-slate-200/60 rounded-2xl h-14 pl-4 pr-12 text-base font-semibold text-slate-800 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white transition-all appearance-none"
                 >
                   <option value="">Selecione...</option>
                   {WEEKLY_FREQUENCY_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>{option.label}</option>
                   ))}
                 </select>
+                  <ChevronDown size={16} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                </div>
               </div>
             </div>
 

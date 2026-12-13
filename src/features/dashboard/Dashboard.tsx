@@ -33,7 +33,7 @@ import { isAdmin } from '../../lib/utils/auth';
 import { playHapticFeedback } from '../../services/athleteMemoryEngine';
 import { buildCalendarDays, buildEmotionalGuidance } from './dashboardDayState';
 import { profileDaysPerWeek } from '../../domain/profile/weeklyFrequency';
-import { getWorkoutCardAvgDuration, getWorkoutCardEvolutionInsight } from './workoutCardInsights';
+import { getWorkoutCardAvgDuration, getWorkoutCardEvolutionInsight, workoutCardDurationText } from './workoutCardInsights';
 
 const Dashboard: React.FC<{ initialFolderId?: string | null }> = ({ initialFolderId }) => {
   const { navigate } = useNavigation();
@@ -239,6 +239,7 @@ const Dashboard: React.FC<{ initialFolderId?: string | null }> = ({ initialFolde
           name: w.name,
           description: w.description || `${p.name} - Ficha Pública`,
           exercises_count: w.exercises?.length || 0,
+          exercises: w.exercises,
           is_public_admin: true,
           protocol_id: p.id,
           protocol_name: p.name,
@@ -948,8 +949,12 @@ const Dashboard: React.FC<{ initialFolderId?: string | null }> = ({ initialFolde
                     const isOptimistic = typeof workout.id === 'string' && workout.id.startsWith('temp-');
 
                     const workoutHistory = history.filter(h => h.category_id === workout.id && h.completed_at);
-                    const exercisesCount = workout.exercises_count ?? 0;
-                    const avgDurationMinutes = getWorkoutCardAvgDuration(workoutHistory);
+                    const exercisesCount = workout.exercises_count ?? (Array.isArray((workout as { exercises?: unknown[] }).exercises) ? (workout as { exercises: unknown[] }).exercises.length : 0);
+                    const durationLabel = workoutCardDurationText({
+                      history: workoutHistory,
+                      plannedSets: workout.planned_sets,
+                      exercises: (workout as { exercises?: { sets?: number | null; sets_json?: readonly unknown[] | null }[] }).exercises,
+                    });
 
                     const getLastExecutionText = () => {
                       if (workout.is_public_admin) {
@@ -1031,7 +1036,7 @@ const Dashboard: React.FC<{ initialFolderId?: string | null }> = ({ initialFolde
 
                             {/* Contextual Micro Data */}
                             <p className="text-xs font-semibold text-slate-500 mt-1 leading-none select-none">
-                              {exercisesCount} {exercisesCount === 1 ? 'exercício' : 'exercícios'} • {avgDurationMinutes !== null ? `${avgDurationMinutes} min em média` : '— min'}
+                              {exercisesCount} {exercisesCount === 1 ? 'exercício' : 'exercícios'} • {durationLabel}
                             </p>
 
                             {/* Execution History & Evolution Insight */}

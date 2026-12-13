@@ -306,6 +306,8 @@ export interface WorkoutCategory {
   description?: string;
   created_at?: string;
   exercises_count?: number;
+  /** Soma das séries prescritas, usada só para a estimativa de duração do card. */
+  planned_sets?: number;
 }
 
 export interface SetConfig {

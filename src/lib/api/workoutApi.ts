@@ -119,22 +119,25 @@ export const workoutApi = {
         const workoutIds = workouts.map(w => w.id);
 
         let exercisesMap: Record<string, number> = {};
+        const plannedSetsMap: Record<string, number> = {};
         if (workoutIds.length > 0) {
           const exercisesRes = await supabase
             .from('workout_exercises')
-            .select('category_id')
+            .select('category_id, sets, sets_json')
             .in('category_id', workoutIds);
           
           if (!exercisesRes.error && exercisesRes.data) {
             exercisesRes.data.forEach((ex: any) => {
               exercisesMap[ex.category_id] = (exercisesMap[ex.category_id] || 0) + 1;
+              plannedSetsMap[ex.category_id] = (plannedSetsMap[ex.category_id] || 0) + planSetCount(ex);
             });
           }
         }
 
         const enrichedWorkouts = workouts.map(w => ({
           ...w,
-          exercises_count: exercisesMap[w.id] || 0
+          exercises_count: exercisesMap[w.id] || 0,
+          planned_sets: plannedSetsMap[w.id] || 0,
         }));
 
         const result = {
@@ -301,7 +304,7 @@ export const workoutApi = {
         // Fetch exercises with fallback join
         let exercisesData: any[] = [];
         const exResWithJoin = await supabase.from('workout_exercises')
-          .select(`*, exercises (id, name, muscle_group, image_url, is_active)`)
+          .select(`*, exercises (id, name, muscle_group, image_url, is_active, equipment)`)
           .eq('category_id', workoutId)
           .order('sort_order');
 
@@ -333,7 +336,8 @@ export const workoutApi = {
             ...item,
             exercise_name: resolvedExercise?.name || item.exercise_name_snapshot || item.exercise_name || item.custom_name || 'Exercício Indisponível',
             muscle_group: normalizeMuscleGroup(resolvedExercise?.muscle_group || item.muscle_group || 'Outros'),
-            exercise_image: resolvedExercise?.image_url || item.exercise_image
+            exercise_image: resolvedExercise?.image_url || item.exercise_image,
+            equipment: resolvedExercise?.equipment || item.equipment || null
           };
         });
 

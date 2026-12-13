@@ -78,7 +78,9 @@ export const workoutEngine = {
         reps: aligned.reps,
         weight: aligned.weight,
         rest_time: aligned.rest_time,
-        sets_json: exercise.sets_json,
+        sets_json: Array.isArray(exercise.sets_json)
+          ? exercise.sets_json.map((set: object) => ({ ...set }))
+          : exercise.sets_json,
         sort_order: index + 1,
         superset_id: exercise.superset_id,
         is_optional: exercise.is_optional || false,

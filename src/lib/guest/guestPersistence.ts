@@ -213,6 +213,13 @@ export const getGuestWorkout = (workoutId: string) => {
   return workout;
 };
 
+/** Descarta o rascunho local da preparação para a ficha salva no editor prevalecer. */
+export const clearWorkoutSessionTemp = (workoutId: string) => {
+  if (!workoutId) return;
+  localStorage.removeItem(`workout_session_temp_${workoutId}`);
+  localStorage.removeItem(`rubi_workout_init_${workoutId}`);
+};
+
 export const saveGuestWorkoutTemp = (workoutId: string, exercises: any[]) => {
   const workout = getGuestWorkout(workoutId);
   if (!workout) throw new Error('Ficha local não encontrada para salvar a sessão temporária.');
