@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { authApi } from '../lib/api/authApi';
 import { useNavigation } from '../navigation/navigation';
 import { useErrorHandler } from '../hooks/useErrorHandler';
-const kyronLogo = '/icons/kyron-symbol.svg';
+import { KyronLockup } from './brand/KyronLockup';
 
 interface AuthProps {
   onBack?: () => void;
@@ -134,12 +134,7 @@ const Auth: React.FC<AuthProps> = ({ onBack }) => {
       )}
 
       <div className="text-center mb-10 flex flex-col items-center">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 bg-gradient-to-tr from-[#7BA7FF]/15 via-white/85 to-[#818CF8]/15 backdrop-blur-md border border-white/40 rounded-xl flex items-center justify-center overflow-hidden shadow-xs p-0 shrink-0">
-            <img src={kyronLogo} alt="" className="h-8 w-8 object-contain" />
-          </div>
-          <span className="text-base font-black uppercase tracking-[0.25em] text-slate-900 pt-0.5">KYRON OS</span>
-        </div>
+        <KyronLockup layout="stacked" size="xl" className="mb-6" />
         <h2 className="text-3xl font-[1000] tracking-tight text-slate-900 mb-2 uppercase">
            {isForgotPassword ? text.forgot : isSignUp ? text.create : text.welcome}
         </h2>

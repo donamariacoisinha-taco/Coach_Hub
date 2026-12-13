@@ -35,7 +35,7 @@ import { workoutApi } from '../../lib/api/workoutApi';
 import { useErrorHandler } from '../../hooks/useErrorHandler';
 import { Exercise, UserProfile, normalizeMuscleGroup, sortExercisesAnatomically } from '../../types';
 import { useNavigation } from '../../navigation/navigation';
-import kyronLogo from '../../assets/images/kyron-symbol.png';
+import { KyronLockup } from '../../components/brand/KyronLockup';
 import { activateGuestPlan, getGuestDashboard, getGuestProfile, saveGuestProfile } from '../../lib/guest/guestPersistence';
 import { profileDaysPerWeek } from '../../domain/profile/weeklyFrequency';
 
@@ -580,7 +580,7 @@ export default function SmartOnboarding({ initialStep = 0, initialUserId = null,
       cacheStore.clear(); // Clear memory query caches
       localStorage.removeItem(`rubi_dashboard_cache_${userId}`); // Clear local storage dashboard backup cache
 
-      showSuccess('KYRON OS Ativado!', 'Seu protocolo adaptativo está pronto para iniciar.');
+      showSuccess('Kyron ativado!', 'Seu protocolo adaptativo está pronto para iniciar.');
       return true;
     } catch (err: any) {
       if (guestMode) {
@@ -661,7 +661,7 @@ export default function SmartOnboarding({ initialStep = 0, initialUserId = null,
         cacheStore.clear();
         localStorage.removeItem(`rubi_dashboard_cache_${userId}`);
 
-        showSuccess('KYRON OS Ativado!', 'Plano de emergência configurado para garantir seu treino.');
+        showSuccess('Kyron ativado!', 'Plano de emergência configurado para garantir seu treino.');
         return true;
       } catch (fError) {
         console.error('[Severe Failsafe error]', fError);
@@ -1301,9 +1301,7 @@ export default function SmartOnboarding({ initialStep = 0, initialUserId = null,
       case 0:
         return (
           <div className="flex flex-col items-center text-center space-y-6 pt-6">
-            <div className="w-12 h-12 bg-slate-900 border border-slate-700/50 rounded-2xl flex items-center justify-center shadow-lg transform rotate-6 hover:rotate-12 transition-transform duration-300">
-              <img src={kyronLogo} alt="Kyron" className="h-8 w-8 object-contain" />
-            </div>
+            <KyronLockup layout="stacked" size="xl" />
             
             <div className="space-y-4">
               <span className="text-[10px] font-black tracking-[0.3em] uppercase text-[#7BA7FF] bg-blue-50 border border-blue-100 px-3.5 py-1 rounded-full">
@@ -2000,7 +1998,7 @@ export default function SmartOnboarding({ initialStep = 0, initialUserId = null,
             <div className="pt-6 mt-6 border-t border-slate-100/60 flex items-center justify-center gap-1.5 text-[9px] font-black text-slate-300 uppercase tracking-widest">
               <span>Performance Segura</span>
               <span>•</span>
-              <span>Kyron OS Core</span>
+              <span>Kyron</span>
             </div>
           )}
         </div>

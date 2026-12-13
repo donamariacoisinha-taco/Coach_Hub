@@ -5,6 +5,7 @@ import { workoutApi } from '../../lib/api/workoutApi';
 import { useNavigation } from '../../navigation/navigation';
 import { MoreVertical, Plus, Flame, Play, Layers3, TrendingUp, FileText, Edit2, Trash2, Dumbbell, Copy, Calendar, Award, Compass, Heart, FolderPlus, Globe, RefreshCw } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { KyronLockup } from '../../components/brand/KyronLockup';
 import { ScreenState } from '../../components/ui/ScreenState';
 import { DashboardSkeleton } from '../../components/ui/Skeleton';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
@@ -585,16 +586,10 @@ const Dashboard: React.FC<{ initialFolderId?: string | null }> = ({ initialFolde
       className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-32 relative overflow-hidden"
       onClick={() => setActiveMenuId(null)}
     >
-      {/* Ondas leves da identidade Kyron OS, decorativas e sem bloquear interação */}
-      <div className="absolute inset-x-0 top-0 h-[295px] opacity-80 pointer-events-none z-0 bg-[url('/brand/kyron-dashboard-waves.svg')] bg-top bg-cover bg-no-repeat" aria-hidden="true" />
-
       <div className="max-w-md mx-auto px-6 pt-12 relative z-10">
         
-        <div className="mb-5 flex items-center justify-between border-b border-blue-100/40 pb-4" aria-label="Identidade KYRON OS">
-          <span className="flex items-center gap-2">
-            <img src="/icons/kyron-symbol.svg" alt="" className="h-10 w-10 object-contain" />
-            <span className="text-sm font-black tracking-tight text-slate-900">KYRON OS</span>
-          </span>
+        <div className="mb-5 flex items-center justify-between border-b border-blue-100/40 pb-4">
+          <KyronLockup layout="horizontal" size="md" />
           <span className="rounded-full bg-blue-50/80 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[#14558D]">Sua evolução</span>
         </div>
 

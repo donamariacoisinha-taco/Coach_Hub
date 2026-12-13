@@ -1,6 +1,6 @@
 {
-  "name": "KYRON OS",
-  "short_name": "KYRON OS",
+  "name": "Kyron",
+  "short_name": "Kyron",
   "description": "Sistema de treino inteligente com execução de séries, progressão e acompanhamento de evolução.",
   "start_url": "/",
   "display": "standalone",
