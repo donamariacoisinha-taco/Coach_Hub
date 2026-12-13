@@ -64,6 +64,7 @@ import { createGuestWorkout, claimGuestStorageMigrationNoticeDisplay, consumeGue
 import { filterExerciseSelectorCandidates, remapIndexedExerciseState, replaceOrSwapExercise } from "./exerciseSelector";
 import { shouldCloseSheetFromDrag } from "../../lib/ui/sheetGestures";
 import { buildExerciseFilterGroups } from "../../lib/exercises/exerciseFilters";
+import { displayEquipmentLabel } from "../../lib/exercises/equipmentLabel";
 
 
 import { editAndReplicate, replicateCompletedSet } from "../../lib/exercisePrescriptions";
@@ -507,7 +508,7 @@ const ExerciseSelectorRow = React.memo(function ExerciseSelectorRow({ exercise, 
         className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left disabled:opacity-50" aria-label={`Selecionar ${exercise.name}`}>
         <span className="min-w-0">
           <span className="font-bold text-xs text-slate-800 block leading-snug">{exercise.name}</span>
-          <span className="text-[9px] font-bold text-slate-400 block uppercase tracking-wide mt-0.5">{exercise.muscle_group} • {exercise.equipment || 'Livre'}</span>
+          <span className="text-[9px] font-bold text-slate-400 block uppercase tracking-wide mt-0.5">{exercise.muscle_group} • {displayEquipmentLabel(exercise.name, exercise.equipment)}</span>
         </span>
         <span className="flex items-center gap-1.5 shrink-0">{favorite && <Heart size={12} className="text-rose-500 fill-rose-500" />}<Plus size={16} className="text-[#7BA7FF]" /></span>
       </button>
@@ -2656,7 +2657,15 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         activeRef.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
     }
-  }, [currentSet, currentIndex, isResting]);
+  }, [currentSet, isResting]);
+
+  useEffect(() => {
+    const root = workoutRootRef.current;
+    if (!root) return;
+    root.querySelectorAll<HTMLElement>('[data-workout-set-scroll]').forEach((node) => {
+      node.scrollTop = 0;
+    });
+  }, [currentIndex]);
 
   useEffect(() => {
     if (!isResting) {
@@ -3701,7 +3710,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         const secondaryClass = 'inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-slate-100 px-2.5 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-200 active:bg-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-40';
         return (
           <section aria-label="Resumo do exercício atual" className="flex min-h-0 flex-1 flex-col bg-[#F4F6F9] text-[#14253D]">
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div data-workout-set-scroll="true" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               <div className="mx-auto max-w-xl space-y-3 px-3 py-3 sm:space-y-4 sm:px-5 sm:py-5">
                 <header className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -3958,6 +3967,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
             <div 
               data-workout-scrollable="true"
               data-workout-main-scroll="true"
+              data-workout-set-scroll="true"
               className={`flex-1 min-h-0 overflow-y-auto transition-all duration-500 ${
                 focusMode ? "bg-slate-950 text-slate-100" : "bg-[#F8FAFC] text-slate-900"
               }`}
@@ -4043,7 +4053,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
                       </div>
                       <p className="text-[9px] text-slate-400 font-medium uppercase tracking-wider mt-1 line-clamp-1">
-                        {currentEx?.muscle_group} • {currentEx?.equipment || 'Sem equipamento'}
+                        {currentEx?.muscle_group} • {displayEquipmentLabel(currentEx?.exercise_name, currentEx?.equipment)}
                       </p>
                       {!isAdvanced && (
                         <p className={`text-[10px] line-clamp-1 mt-0.5 ${focusMode ? 'text-slate-500' : 'text-slate-400'}`}>

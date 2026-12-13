@@ -25,6 +25,28 @@ describe('workoutEngine.prepareSavePayload', () => {
     expect(supino).toMatchObject({ reps: '8', rest_time: 90, weight: 20, sets: 1, category_id: 'ficha-1' });
     expect(extensora).toMatchObject({ reps: '10', rest_time: 60, weight: 15, sets: 1 });
   });
+
+  it('não copia a carga do exercício anterior e não compartilha o array de séries', () => {
+    const shared = [{ reps: '12', weight: 80, rest_time: 60 }];
+    const [agachamento, legPress] = workoutEngine.prepareSavePayload([
+      { exercise_id: 'ag', exercise_name: 'Agachamento', sets_json: [{ reps: '8', weight: 80, rest_time: 90 }] },
+      { exercise_id: 'leg', exercise_name: 'Leg press', sets_json: [{ reps: '1', weight: 0, rest_time: 60 }] },
+      { exercise_id: 'a', exercise_name: 'A', sets_json: shared },
+      { exercise_id: 'b', exercise_name: 'B', sets_json: shared },
+    ], 'ficha-1');
+
+    expect(agachamento).toMatchObject({ reps: '8', weight: 80 });
+    expect(legPress).toMatchObject({ reps: '1', weight: 0 });
+    expect(legPress.sets_json).not.toBe(agachamento.sets_json);
+
+    const payload = workoutEngine.prepareSavePayload([
+      { exercise_id: 'a', exercise_name: 'A', sets_json: shared },
+      { exercise_id: 'b', exercise_name: 'B', sets_json: shared },
+    ], 'ficha-1');
+    payload[0].sets_json[0].weight = 10;
+    expect(payload[1].sets_json[0].weight).toBe(80);
+    expect(shared[0].weight).toBe(80);
+  });
 });
 
 describe('workoutEngine.initializeSession', () => {

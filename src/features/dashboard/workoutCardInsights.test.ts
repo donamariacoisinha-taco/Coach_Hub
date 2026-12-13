@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WorkoutHistory } from '../../types';
-import { getWorkoutCardAvgDuration, getWorkoutCardEvolutionInsight } from './workoutCardInsights';
+import { getWorkoutCardAvgDuration, getWorkoutCardEvolutionInsight, workoutCardDurationText } from './workoutCardInsights';
 
 const entry = (overrides: Partial<WorkoutHistory>): WorkoutHistory => ({
   id: 'h', user_id: 'u', category_id: 'w', category_name: 'Treino',
@@ -22,6 +22,30 @@ describe('getWorkoutCardAvgDuration', () => {
   it('não fabrica um número quando não há nenhuma sessão concluída', () => {
     expect(getWorkoutCardAvgDuration([])).toBeNull();
     expect(getWorkoutCardAvgDuration([entry({ partial: true, duration_minutes: 30 })])).toBeNull();
+  });
+});
+
+describe('workoutCardDurationText', () => {
+  it('usa a média real quando há sessão concluída', () => {
+    expect(workoutCardDurationText({
+      history: [entry({ duration_minutes: 40 })],
+      plannedSets: 10,
+    })).toBe('40 min em média');
+  });
+
+  it('mostra a estimativa do editor quando a ficha tem séries e ainda não foi concluída', () => {
+    expect(workoutCardDurationText({
+      history: [],
+      plannedSets: 10,
+    })).toBe('30 min');
+    expect(workoutCardDurationText({
+      history: [entry({ partial: true, duration_minutes: 12 })],
+      exercises: [{ sets_json: [{}, {}, {}] }, { sets: 2 }],
+    })).toBe('15 min');
+  });
+
+  it('mantém — min quando não há exercício nem série', () => {
+    expect(workoutCardDurationText({ history: [], plannedSets: 0, exercises: [] })).toBe('— min');
   });
 });
 

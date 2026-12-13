@@ -31,7 +31,17 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { workoutEngine } from '../domain/workout/workoutEngine';
+import { estimatedWorkoutMinutes } from '../domain/workout/workoutEstimate';
 import { readPlanSummary } from '../domain/workout/planColumns';
+import {
+  menuOpensUpward,
+  parseLoadDraft,
+  parseWholeNumberDraft,
+  shouldAutofocusWorkoutName,
+  shouldPromptPermanentSave,
+  withSetField,
+} from '../domain/workout/editorInput';
+import { clearWorkoutSessionTemp } from '../lib/guest/guestPersistence';
 import { cacheStore } from '../lib/cache/cacheStore';
 import { ekeService } from '../domain/eke/ekeService';
 import { Goal, ExperienceLevel } from '../types';
@@ -86,6 +96,18 @@ const SortableExerciseItem: React.FC<SortableItemProps & {
   const isNew = lastAddedId === ex.tempId;
   const planSummary = readPlanSummary(ex);
   const dragControls = useDragControls();
+  const menuButtonRef = React.useRef<HTMLButtonElement>(null);
+  const [menuOpensUp, setMenuOpensUp] = React.useState(false);
+
+  const toggleMenu = () => {
+    if (activeMenuId === ex.tempId) {
+      setActiveMenuId(null);
+      return;
+    }
+    const rect = menuButtonRef.current?.getBoundingClientRect();
+    setMenuOpensUp(rect ? menuOpensUpward(rect.top, rect.bottom, window.innerHeight, 280) : false);
+    setActiveMenuId(ex.tempId);
+  };
 
   const handleMoveUp = () => {
     if (idx > 0) {
@@ -237,7 +259,11 @@ const SortableExerciseItem: React.FC<SortableItemProps & {
             <ChevronDown size={16} className="w-4 h-4" />
           </button>
           <button 
-            onClick={() => setActiveMenuId(activeMenuId === ex.tempId ? null : ex.tempId)}
+            ref={menuButtonRef}
+            type="button"
+            aria-label={`Opções de ${ex.exercise_name || 'exercício'}`}
+            aria-expanded={activeMenuId === ex.tempId}
+            onClick={toggleMenu}
             className={`w-10 h-10 flex items-center justify-center rounded-xl transition-all ${activeMenuId === ex.tempId ? 'bg-slate-900 text-white animate-pulse' : 'text-slate-300 hover:text-slate-900 hover:bg-slate-50'}`}
           >
             <MoreVertical size={20} />
@@ -251,7 +277,7 @@ const SortableExerciseItem: React.FC<SortableItemProps & {
             initial={{ opacity: 0, y: 10, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
-            className="absolute right-0 top-16 z-[100] bg-white rounded-[2rem] shadow-[0_20px_50px_rgba(0,0,0,0.15)] border border-slate-50 p-3 min-w-[190px] space-y-1"
+            className={`absolute right-0 z-[100] max-h-[min(320px,70vh)] overflow-y-auto bg-white rounded-[2rem] shadow-[0_20px_50px_rgba(0,0,0,0.15)] border border-slate-50 p-3 min-w-[190px] space-y-1 ${menuOpensUp ? 'bottom-full mb-2' : 'top-16'}`}
           >
             <button 
               onClick={() => { setEditingSetsIndex(idx); setActiveMenuId(null); }}
@@ -263,7 +289,7 @@ const SortableExerciseItem: React.FC<SortableItemProps & {
               onClick={() => { onDuplicate(idx); setActiveMenuId(null); }}
               className="w-full flex items-center gap-3 p-3.5 text-[10px] font-black uppercase tracking-widest text-slate-600 hover:bg-slate-50 rounded-2xl transition"
             >
-              <Copy size={14} className="text-blue-400" /> Duplicar Papel
+              <Copy size={14} className="text-blue-400" /> Duplicar exercício
             </button>
             <button
               onClick={() => { setReplacingIndex(idx); setShowExerciseSelector(true); setActiveMenuId(null); }}
@@ -320,27 +346,8 @@ const WorkoutEditor: React.FC<WorkoutEditorProps> = ({ workoutId, initialFolderI
   const [showExerciseSelector, setShowExerciseSelector] = useState(false);
   
   const nameInputRef = React.useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    let t1: any;
-    let t2: any;
-    if (showExerciseSelector) return;
-    if (editorState.status === 'success' && !workoutId) {
-      if (nameInputRef.current) {
-        nameInputRef.current.focus();
-      }
-      t1 = setTimeout(() => {
-        if (nameInputRef.current) nameInputRef.current.focus();
-      }, 50);
-      t2 = setTimeout(() => {
-        if (nameInputRef.current) nameInputRef.current.focus();
-      }, 150);
-    }
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-    };
-  }, [editorState.status, workoutId, showExerciseSelector]);
+  const didAutofocusName = React.useRef(false);
+  const blockNameFocusRef = React.useRef(false);
   
   const [replacingIndex, setReplacingIndex] = useState<number | null>(null);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
@@ -359,10 +366,48 @@ const WorkoutEditor: React.FC<WorkoutEditorProps> = ({ workoutId, initialFolderI
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const [editingSetsIndex, setEditingSetsIndex] = useState<number | null>(null);
+  const savingRef = React.useRef(false);
+  const nameFocusBlocked = editingSetsIndex !== null || showExerciseSelector || showSaveModal || showMagicModal;
+  blockNameFocusRef.current = nameFocusBlocked;
+
+  useEffect(() => {
+    if (didAutofocusName.current) return;
+    // Abrir o Ajuste Técnico encerra o autofocus. O timer atrasado não pode voltar ao nome.
+    if (blockNameFocusRef.current) {
+      didAutofocusName.current = true;
+      return;
+    }
+    const tryFocus = () => {
+      if (!nameInputRef.current || didAutofocusName.current) return false;
+      const active = document.activeElement;
+      const activeElementIsForeign = Boolean(
+        active && active !== document.body && active !== document.documentElement && active !== nameInputRef.current,
+      );
+      if (!shouldAutofocusWorkoutName({
+        isNewWorkout: !workoutId,
+        editorReady: editorState.status === 'success',
+        modalOpen: blockNameFocusRef.current,
+        alreadyFocused: didAutofocusName.current,
+        activeElementIsForeign,
+      })) return false;
+      nameInputRef.current.focus();
+      return true;
+    };
+    if (tryFocus()) didAutofocusName.current = true;
+    const timer = window.setTimeout(() => {
+      if (tryFocus()) didAutofocusName.current = true;
+    }, 160);
+    return () => window.clearTimeout(timer);
+  }, [editorState.status, workoutId, nameFocusBlocked]);
+
+  useEffect(() => {
+    if (editingSetsIndex === null) return;
+    if (document.activeElement === nameInputRef.current) nameInputRef.current?.blur();
+  }, [editingSetsIndex]);
 
   const stats = useMemo(() => {
     const totalSets = exercises.reduce((acc, ex) => acc + (ex.sets_json?.length || 0), 0);
-    const estimatedMinutes = totalSets * 3; // 3 mins per set avg
+    const estimatedMinutes = estimatedWorkoutMinutes(totalSets) ?? 0;
     const muscles = Array.from(new Set(exercises.map(ex => {
       const available = availableExercises.find(ae => ae.id === ex.exercise_id);
       return available?.muscle_group;
@@ -620,7 +665,12 @@ const WorkoutEditor: React.FC<WorkoutEditorProps> = ({ workoutId, initialFolderI
   const handleDuplicate = (idx: number) => {
     const tempId = crypto.randomUUID();
     const original = exercises[idx];
-    const duplicate = { ...original, tempId, id: undefined };
+    const duplicate = {
+      ...original,
+      tempId,
+      id: undefined,
+      sets_json: (original.sets_json || []).map((set) => ({ ...set })),
+    };
     const newExs = [...exercises];
     newExs.splice(idx + 1, 0, duplicate);
     setExercises(newExs);
@@ -630,9 +680,9 @@ const WorkoutEditor: React.FC<WorkoutEditorProps> = ({ workoutId, initialFolderI
   };
 
   const handleUpdateSets = (idx: number, newSets: SetConfig[]) => {
-    const newExs = [...exercises];
-    newExs[idx].sets_json = newSets;
-    setExercises(newExs);
+    setExercises((current) => current.map((exercise, exerciseIndex) => (
+      exerciseIndex === idx ? { ...exercise, sets_json: newSets.map((set) => ({ ...set })) } : exercise
+    )));
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
@@ -670,11 +720,13 @@ const WorkoutEditor: React.FC<WorkoutEditorProps> = ({ workoutId, initialFolderI
   };
 
   const handleSave = async (isPermanent: boolean) => {
+    if (savingRef.current) return;
     if (!name.trim()) {
       showError({ message: 'validation: Dê um nome ao treino!' });
       return;
     }
     
+    savingRef.current = true;
     setSaving(true);
     const previousDashboardData = cacheStore.get('dashboard_data') as any;
 
@@ -704,6 +756,7 @@ const WorkoutEditor: React.FC<WorkoutEditorProps> = ({ workoutId, initialFolderI
         cacheStore.clear('guest_dashboard_data');
         cacheStore.clearPrefix('editor_init');
         cacheStore.clear(`workout_init_${currentId}`);
+        clearWorkoutSessionTemp(currentId);
 
         if (isPermanent) {
           showSuccess('Treino salvo', 'Tudo pronto! Seu treino foi atualizado com sucesso.');
@@ -736,6 +789,7 @@ const WorkoutEditor: React.FC<WorkoutEditorProps> = ({ workoutId, initialFolderI
         }
 
         cacheStore.clear('dashboard_data');
+        clearWorkoutSessionTemp(currentId!);
         showSuccess('Treino salvo', 'Tudo pronto! Seu treino foi atualizado com sucesso.');
         navigate('dashboard', { folderId });
       } else {
@@ -754,6 +808,7 @@ const WorkoutEditor: React.FC<WorkoutEditorProps> = ({ workoutId, initialFolderI
           updated_at: new Date().toISOString()
         });
         
+        clearWorkoutSessionTemp(currentId);
         navigate('workout', { id: currentId });
       }
     } catch (err) {
@@ -763,6 +818,7 @@ const WorkoutEditor: React.FC<WorkoutEditorProps> = ({ workoutId, initialFolderI
       }
       showError(err);
     } finally {
+      savingRef.current = false;
       setSaving(false);
       setShowSaveModal(false);
     }
@@ -800,11 +856,17 @@ const WorkoutEditor: React.FC<WorkoutEditorProps> = ({ workoutId, initialFolderI
             </button>
           )}
           <button 
-            onClick={() => setShowSaveModal(true)} 
-            disabled={saving || isDeleting} 
-            className="px-5 py-2.5 bg-slate-900 rounded-full text-white font-black text-[9px] uppercase tracking-[0.2em] shadow-lg shadow-slate-900/20 active:scale-90 transition-all disabled:opacity-50"
+            type="button"
+            onClick={() => {
+              if (savingRef.current || saving) return;
+              if (shouldPromptPermanentSave(workoutId)) setShowSaveModal(true);
+              else void handleSave(true);
+            }}
+            disabled={saving || isDeleting}
+            aria-busy={saving}
+            className="px-5 py-2.5 bg-slate-900 rounded-full text-white font-black text-[9px] uppercase tracking-[0.2em] shadow-lg shadow-slate-900/20 active:scale-90 transition-all disabled:opacity-50 inline-flex items-center justify-center gap-2 min-w-[5.5rem]"
           >
-            {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Salvar'}
+            {saving ? <><Loader2 className="w-3 h-3 animate-spin" /> Salvando...</> : 'Salvar'}
           </button>
         </div>
       </header>
@@ -878,22 +940,17 @@ const WorkoutEditor: React.FC<WorkoutEditorProps> = ({ workoutId, initialFolderI
           {/* BASIC INFO SECTION */}
           <section className="space-y-4">
             <input 
-              ref={(el) => {
-                // @ts-ignore
-                nameInputRef.current = el;
-                if (el && !workoutId) {
-                  el.focus();
-                  setTimeout(() => {
-                    if (el) el.focus();
-                  }, 50);
-                }
-              }}
+              ref={nameInputRef}
               type="text"
               name="workout-plan-name"
               autoComplete="off"
+              readOnly={editingSetsIndex !== null}
               placeholder="Nome do Treino" 
               value={name} 
-              onChange={e => setName(e.target.value)} 
+              onChange={e => {
+                if (editingSetsIndex !== null) return;
+                setName(e.target.value);
+              }}
               className="w-full py-4 bg-transparent border-b border-slate-100 font-bold text-3xl outline-none focus:border-slate-900 transition-all text-slate-900 tracking-tight placeholder:text-slate-200" 
             />
             
@@ -1011,37 +1068,51 @@ const WorkoutEditor: React.FC<WorkoutEditorProps> = ({ workoutId, initialFolderI
                     </div>
                     <div className="grid grid-cols-3 gap-6">
                        <div className="space-y-2">
-                          <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Peso (kg)</label>
+                          <label htmlFor={`set-weight-${sIdx}`} className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Peso (kg)</label>
                           <input 
-                            type="number" value={set.weight} 
+                            id={`set-weight-${sIdx}`}
+                            aria-label="Peso (kg)"
+                            type="text"
+                            inputMode="decimal"
+                            autoComplete="off"
+                            value={set.weight ?? ''} 
                             onChange={(e) => {
-                              const newSets = [...(exercises[editingSetsIndex!].sets_json || [])];
-                              newSets[sIdx].weight = parseFloat(e.target.value) || 0;
-                              handleUpdateSets(editingSetsIndex!, newSets);
+                              const parsed = parseLoadDraft(e.target.value);
+                              const current = (exercises[editingSetsIndex!].sets_json || []) as SetConfig[];
+                              handleUpdateSets(editingSetsIndex!, withSetField<SetConfig>(current, sIdx, { weight: parsed ?? 0 }));
                             }}
                             className="w-full bg-white p-4 rounded-2xl text-center font-black text-slate-900 outline-none border border-transparent focus:border-slate-900 tabular-nums transition-all" 
                           />
                        </div>
                        <div className="space-y-2">
-                          <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Reps</label>
+                          <label htmlFor={`set-reps-${sIdx}`} className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Reps</label>
                           <input 
-                            type="text" value={set.reps} 
+                            id={`set-reps-${sIdx}`}
+                            aria-label="Reps"
+                            type="text"
+                            inputMode="numeric"
+                            autoComplete="off"
+                            value={set.reps ?? ''} 
                             onChange={(e) => {
-                              const newSets = [...(exercises[editingSetsIndex!].sets_json || [])];
-                              newSets[sIdx].reps = e.target.value;
-                              handleUpdateSets(editingSetsIndex!, newSets);
+                              const current = (exercises[editingSetsIndex!].sets_json || []) as SetConfig[];
+                              handleUpdateSets(editingSetsIndex!, withSetField<SetConfig>(current, sIdx, { reps: e.target.value }));
                             }}
                             className="w-full bg-white p-4 rounded-2xl text-center font-black text-slate-900 outline-none border border-transparent focus:border-slate-900 transition-all" 
                           />
                        </div>
                        <div className="space-y-2">
-                          <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Rest (s)</label>
+                          <label htmlFor={`set-rest-${sIdx}`} className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Rest (s)</label>
                           <input 
-                            type="number" value={set.rest_time} 
+                            id={`set-rest-${sIdx}`}
+                            aria-label="Descanso (s)"
+                            type="text"
+                            inputMode="numeric"
+                            autoComplete="off"
+                            value={set.rest_time ?? ''} 
                             onChange={(e) => {
-                              const newSets = [...(exercises[editingSetsIndex!].sets_json || [])];
-                              newSets[sIdx].rest_time = parseInt(e.target.value) || 0;
-                              handleUpdateSets(editingSetsIndex!, newSets);
+                              const parsed = parseWholeNumberDraft(e.target.value);
+                              const current = (exercises[editingSetsIndex!].sets_json || []) as SetConfig[];
+                              handleUpdateSets(editingSetsIndex!, withSetField<SetConfig>(current, sIdx, { rest_time: parsed ?? 0 }));
                             }}
                             className="w-full bg-white p-4 rounded-2xl text-center font-black text-slate-900 outline-none border border-transparent focus:border-slate-900 tabular-nums transition-all" 
                           />
@@ -1166,9 +1237,9 @@ const WorkoutEditor: React.FC<WorkoutEditorProps> = ({ workoutId, initialFolderI
                 <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest leading-relaxed max-w-[250px] mx-auto">Deseja tornar essas edições permanentes?</p>
               </div>
               <div className="flex flex-col gap-4">
-                <button onClick={() => handleSave(true)} className="w-full py-6 bg-slate-900 rounded-3xl font-black text-white uppercase text-[10px] tracking-[0.2em] shadow-2xl shadow-slate-900/20 active:scale-95 transition-all">Sim, Permanente</button>
-                <button onClick={() => handleSave(false)} className="w-full py-6 bg-slate-100 rounded-3xl font-black text-slate-600 uppercase text-[10px] tracking-[0.2em] active:bg-slate-200 transition-all">Não, apenas agora</button>
-                <button onClick={() => setShowSaveModal(false)} className="w-full py-4 text-slate-300 font-black uppercase text-[10px] tracking-[0.2em] active:text-slate-900 transition-colors">Cancelar</button>
+                <button type="button" onClick={() => handleSave(true)} disabled={saving} className="w-full py-6 bg-slate-900 rounded-3xl font-black text-white uppercase text-[10px] tracking-[0.2em] shadow-2xl shadow-slate-900/20 active:scale-95 transition-all disabled:opacity-50 inline-flex items-center justify-center gap-2">{saving ? <><Loader2 size={14} className="animate-spin" /> Salvando...</> : 'Sim, Permanente'}</button>
+                <button type="button" onClick={() => handleSave(false)} disabled={saving} className="w-full py-6 bg-slate-100 rounded-3xl font-black text-slate-600 uppercase text-[10px] tracking-[0.2em] active:bg-slate-200 transition-all disabled:opacity-50">{saving ? 'Salvando...' : 'Não, apenas agora'}</button>
+                <button type="button" onClick={() => { if (!saving) setShowSaveModal(false); }} disabled={saving} className="w-full py-4 text-slate-300 font-black uppercase text-[10px] tracking-[0.2em] active:text-slate-900 transition-colors disabled:opacity-50">Cancelar</button>
               </div>
             </motion.div>
           </div>
