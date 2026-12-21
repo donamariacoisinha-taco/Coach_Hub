@@ -1,4 +1,5 @@
 
+import { Hybrid15History } from '../features/workout/Hybrid15';
 import React, { useEffect, useRef, useState } from 'react';
 import { WorkoutHistory } from '../types';
 import { authApi } from '../lib/api/authApi';
@@ -33,7 +34,7 @@ import { useAsyncState } from '../hooks/useAsyncState';
 import { useErrorHandler } from '../hooks/useErrorHandler';
 import { useNavigation } from '../navigation/navigation';
 
-type TabType = 'journey' | 'sessions' | 'charts' | 'visual' | 'bio';
+type TabType = 'journey' | 'sessions' | 'charts' | 'visual' | 'bio' | 'timed';
 
 const formatDateObj = (dateString: string) => {
   if (!dateString) return '';
@@ -230,7 +231,8 @@ const HistoryView: React.FC = () => {
           {[
             { id: 'journey', label: 'Resumo' },
             { id: 'charts', label: 'Exercícios' },
-            { id: 'sessions', label: 'Histórico' }
+            { id: 'sessions', label: 'Histórico' },
+            { id: 'timed', label: 'Cronometrados' }
           ].map(tab => (
             <button 
               key={tab.id}
@@ -245,7 +247,7 @@ const HistoryView: React.FC = () => {
       </header>
 
       <div className="px-6">
-        {activeTab === 'journey' || activeTab === 'charts' ? (
+        {activeTab === 'timed' ? <Hybrid15History /> : activeTab === 'journey' || activeTab === 'charts' ? (
           <ScreenState status={historyState.status} skeleton={<WorkoutSkeleton />} onRetry={fetchHistory}
             emptyState={<div className="p-6 bg-white rounded-2xl border border-slate-200"><h3 className="font-semibold">Sua evolução começa com seus registros</h3><p className="text-sm text-slate-500 mt-2">Registre um treino para acompanhar seus resultados aqui.</p><button className="mt-4 text-blue-600 font-semibold" onClick={() => navigate('dashboard')}>Ir para meus treinos</button></div>}>
             <EvolutionPanel history={historyState.data || []} revision={evolutionRevision}

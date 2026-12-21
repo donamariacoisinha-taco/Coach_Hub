@@ -1,3 +1,4 @@
+import { Hybrid15CatalogCard } from '../../workout/Hybrid15';
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'motion/react';
 import { premiumProtocolsApi, PremiumProtocol, getProtocolAccessType } from '../../../lib/api/premiumProtocolsApi';
@@ -155,6 +156,7 @@ export const PremiumLibraryV3: React.FC<PremiumLibraryV3Props> = ({ profile, onR
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {activeTab === 'public' && <Hybrid15CatalogCard />}
         {filteredProtocols.map(p => {
           // @ts-ignore
           const coverUrl = p.image_url;
