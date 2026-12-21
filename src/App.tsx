@@ -28,6 +28,7 @@ import { getGuestProfile } from './lib/guest/guestPersistence';
 
 const loadOnboarding = () => import('./features/onboarding/SmartOnboarding');
 const loadDashboard = () => import('./features/dashboard/Dashboard');
+const loadHybrid15 = () => import('./features/workout/Hybrid15');
 const loadWorkoutPlayer = () => import('./features/workout/WorkoutPlayer');
 const loadWorkoutEditor = () => import('./components/WorkoutEditor');
 const loadWorkoutPreparation = () => import('./components/WorkoutPreparation');
@@ -39,6 +40,7 @@ const loadDiet = () => import('./features/dashboard/MinhaDieta');
 
 const SmartOnboarding = lazy(loadOnboarding);
 const Dashboard = lazy(loadDashboard);
+const Hybrid15 = lazy(loadHybrid15);
 const WorkoutPlayer = lazy(loadWorkoutPlayer);
 const WorkoutEditor = lazy(loadWorkoutEditor);
 const WorkoutPreparation = lazy(() => loadWorkoutPreparation().then(module => ({ default: module.WorkoutPreparation })));
@@ -48,7 +50,7 @@ const ProfileViewV2 = lazy(loadProfile);
 const ExerciseLibrary = lazy(loadExerciseLibrary);
 const MinhaDieta = lazy(() => loadDiet().then(module => ({ default: module.MinhaDieta })));
 
-const PROTECTED_VIEWS: View[] = ['dashboard', 'workout', 'editor', 'history', 'admin', 'profile', 'library', 'dieta', 'preparation'];
+const PROTECTED_VIEWS: View[] = ['dashboard', 'workout', 'editor', 'history', 'admin', 'profile', 'library', 'dieta', 'preparation', 'hybrid15'];
 const RouteLoadingFallback: React.FC = () => (
   <div
     className="flex min-h-[50vh] flex-col items-center justify-center p-8 text-center"
@@ -67,6 +69,7 @@ const getPathFromState = (view: View, params: any) => {
   switch (view) {
     case 'landing': return '/';
     case 'dashboard': return '/dashboard';
+    case 'hybrid15': return '/hybrid15';
     case 'workout': return params.id ? `/workout/${params.id}` : '/workout';
     case 'preparation': return params.id ? `/preparation/${params.id}` : '/preparation';
     case 'editor': return params.id ? `/editor/${params.id}` : '/editor';
@@ -87,7 +90,7 @@ const getStateFromUrl = (): NavigationState => {
   if (parts.length === 0) return { view: 'landing', params: {} };
   const view = parts[0] as View;
   const id = parts[1];
-  const validViews: View[] = ['auth', 'onboarding', 'dashboard', 'workout', 'preparation', 'editor', 'history', 'admin', 'profile', 'library', 'dieta'];
+  const validViews: View[] = ['auth', 'onboarding', 'dashboard', 'workout', 'preparation', 'editor', 'history', 'admin', 'profile', 'library', 'dieta', 'hybrid15'];
   if (validViews.includes(view)) return { view, params: id ? { id } : {} };
   return { view: 'landing', params: {} };
 };
@@ -251,7 +254,9 @@ const App: React.FC = () => {
       } else {
         setProfile(null);
         setLoading(false);
-        if (PROTECTED_VIEWS.includes(getStateFromUrl().view)) {
+        // Keep this protected deep link in place so its normal login can return to the requested program.
+        const requestedView = getStateFromUrl().view;
+        if (requestedView !== 'hybrid15' && PROTECTED_VIEWS.includes(requestedView)) {
           navigate('landing');
         }
       }
@@ -363,7 +368,7 @@ const App: React.FC = () => {
     );
   }
 
-  const isImmersive = ['workout', 'preparation', 'onboarding', 'editor', 'landing', 'auth'].includes(navState.view);
+  const isImmersive = ['workout', 'hybrid15', 'preparation', 'onboarding', 'editor', 'landing', 'auth'].includes(navState.view);
 
   const streakValue = profile?.workout_streak || 0;
   const readiness = Math.min(98, 78 + Math.min(streakValue * 2, 12));
@@ -510,7 +515,9 @@ const App: React.FC = () => {
                 transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                 className={navState.view === 'workout' ? 'h-full min-h-0 overflow-hidden' : 'min-h-full'}
               >
-                {PROTECTED_VIEWS.includes(navState.view) && !session ? (
+                {navState.view === 'hybrid15' && !session ? (
+                  <Auth stayOnRoute onBack={() => navigate('landing')} />
+                ) : PROTECTED_VIEWS.includes(navState.view) && !session ? (
                   <div className="flex-1 flex flex-col items-center justify-center p-8 text-center min-h-[50vh]">
                     <div className="w-8 h-8 border-4 border-[#7BA7FF] border-t-transparent rounded-full animate-spin mb-4" />
                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Sincronizando Sessão...</p>
@@ -522,6 +529,7 @@ const App: React.FC = () => {
                     {navState.view === 'onboarding' && <SmartOnboarding />}
                     {navState.view === 'dashboard' && <Dashboard initialFolderId={navState.params?.folderId} />}
                     {navState.view === 'workout' && <WorkoutPlayer workoutId={navState.params.id} />}
+                    {navState.view === 'hybrid15' && <Hybrid15 key={session?.user?.id || 'no-session'} />}
                     {navState.view === 'preparation' && <WorkoutPreparation workoutId={navState.params.id} />}
                     {navState.view === 'editor' && <WorkoutEditor workoutId={navState.params.id} />}
                     {navState.view === 'history' && <HistoryView />}
