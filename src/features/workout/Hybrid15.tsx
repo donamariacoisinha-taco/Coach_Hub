@@ -103,7 +103,9 @@ export default function Hybrid15() {
     setSaving(true); setError('');
     try {
       const stations = clock.completedWork;
-      saveHybridSession(localStorage, userId, { id: sessionId, completedAt: new Date().toISOString(), week, alternative: week === 4 && alternative, status: complete ? 'complete' : 'partial', stations, rounds: hybridRounds(stations), effort, reps: Object.fromEntries(Object.entries(reps).filter(([id]) => stations.includes(id))), notes: notes.trim(), discomfort });
+      const savedReps: Record<string, number> = {};
+      for (const id of stations) { const count = reps[id]; if (typeof count === 'number') savedReps[id] = count; }
+      saveHybridSession(localStorage, userId, { id: sessionId, completedAt: new Date().toISOString(), week, alternative: week === 4 && alternative, status: complete ? 'complete' : 'partial', stations, rounds: hybridRounds(stations), effort, reps: savedReps, notes: notes.trim(), discomfort });
       setScreen('saved');
     } catch { setError('Não foi possível salvar neste aparelho. Seus dados permanecem nesta tela; tente novamente.'); }
     finally { setSaving(false); }
