@@ -7,9 +7,11 @@ const kyronLogo = '/icons/kyron-symbol.svg';
 
 interface AuthProps {
   onBack?: () => void;
+  /** Keep the existing protected deep link while the App observes the authenticated session. */
+  stayOnRoute?: boolean;
 }
 
-const Auth: React.FC<AuthProps> = ({ onBack }) => {
+const Auth: React.FC<AuthProps> = ({ onBack, stayOnRoute = false }) => {
   const { navigate } = useNavigation();
   const { showError, showSuccess } = useErrorHandler();
   const [loading, setLoading] = useState(false);
@@ -53,13 +55,13 @@ const Auth: React.FC<AuthProps> = ({ onBack }) => {
         // Tenta realizar o login imediato para contornar qualquer barreira de verificação
         if (signupData?.session) {
           showSuccess('Cadastro realizado', 'Perfil criado e autenticado com sucesso!');
-          navigate('dashboard');
+          if (!stayOnRoute) navigate('dashboard');
         } else {
           try {
             const loginData = await authApi.signIn(email, password);
             console.log('[AUTH][DEBUG] Auto-login pós-cadastro bem-sucedido:', loginData.user?.email);
             showSuccess('Cadastro realizado', 'Perfil criado com sucesso!');
-            navigate('dashboard');
+            if (!stayOnRoute) navigate('dashboard');
           } catch (loginErr) {
             // Se o servidor do Supabase realmente forçar a verificação de e-mail (configuração no painel):
             showSuccess('Cadastro realizado', 'Sua conta foi criada! Caso necessário, confirme o e-mail enviado.');
@@ -71,7 +73,7 @@ const Auth: React.FC<AuthProps> = ({ onBack }) => {
         console.log('[AUTH][DEBUG] Login bem-sucedido para:', data.user?.email);
         
         // Redirecionamento explícito para garantir transição imediata da UI
-        navigate('dashboard');
+        if (!stayOnRoute) navigate('dashboard');
       }
     } catch (err: any) {
       const errMsg = err?.message || '';
@@ -148,7 +150,7 @@ const Auth: React.FC<AuthProps> = ({ onBack }) => {
              ? text.recoveryHint
              : isSignUp 
                ? text.createHint
-               : text.loginHint}
+               : stayOnRoute ? (language === 'EN' ? 'Sign in or continue as a guest to open Hybrid 15.' : 'Entre ou continue como convidado para abrir o Híbrido 15.') : text.loginHint}
         </p>
       </div>
 

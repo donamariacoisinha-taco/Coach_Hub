@@ -254,7 +254,9 @@ const App: React.FC = () => {
       } else {
         setProfile(null);
         setLoading(false);
-        if (PROTECTED_VIEWS.includes(getStateFromUrl().view)) {
+        // Keep this protected deep link in place so its normal login can return to the requested program.
+        const requestedView = getStateFromUrl().view;
+        if (requestedView !== 'hybrid15' && PROTECTED_VIEWS.includes(requestedView)) {
           navigate('landing');
         }
       }
@@ -513,7 +515,9 @@ const App: React.FC = () => {
                 transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                 className={navState.view === 'workout' ? 'h-full min-h-0 overflow-hidden' : 'min-h-full'}
               >
-                {PROTECTED_VIEWS.includes(navState.view) && !session ? (
+                {navState.view === 'hybrid15' && !session ? (
+                  <Auth stayOnRoute onBack={() => navigate('landing')} />
+                ) : PROTECTED_VIEWS.includes(navState.view) && !session ? (
                   <div className="flex-1 flex flex-col items-center justify-center p-8 text-center min-h-[50vh]">
                     <div className="w-8 h-8 border-4 border-[#7BA7FF] border-t-transparent rounded-full animate-spin mb-4" />
                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Sincronizando Sessão...</p>
