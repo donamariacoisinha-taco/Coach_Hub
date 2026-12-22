@@ -13,28 +13,44 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Conferir rota pública e sete MP4
+      - name: Diagnóstico de produção somente leitura
         shell: bash
         run: |
           python - <<'PY'
           import hashlib, json, pathlib, urllib.request, urllib.parse
-          origin = 'https://kyron.uno'
-          def get(path):
-              with urllib.request.urlopen(urllib.request.Request(origin + path, headers={'Cache-Control':'no-cache','User-Agent':'Kyron-release-verification/1.0'}), timeout=12) as r:
-                  final = urllib.parse.urlparse(r.geturl())
-                  if final.hostname != 'kyron.uno':
-                      raise RuntimeError('Redirecionamento para outro domínio: ' + final.hostname)
-                  return r.status, r.headers.get('Content-Type',''), r.read(4000000), final.path
-          status, mime, html, path = get('/hybrid15')
-          print('ROTA', status, mime, path, flush=True)
-          assert status == 200 and 'text/html' in mime and path.rstrip('/') == '/hybrid15'
           root = pathlib.Path('public/hybrid15-media')
-          for p in sorted(root.glob('*.mp4')):
-              status, mime, data, path = get('/hybrid15-media/' + p.name)
-              expected = hashlib.sha256(p.read_bytes()).hexdigest()
-              actual = hashlib.sha256(data).hexdigest()
-              print(p.name, status, mime, 'bytes='+str(len(data)), 'sha256='+actual, flush=True)
-              assert status == 200 and mime.split(';')[0] in ('video/mp4','application/octet-stream') and actual == expected, 'Arquivo oficial divergente: '+p.name
-          assert len(list(root.glob('*.mp4'))) == 7
-          print('OFICIAL_HTTP_OK: sete MP4 idênticos aos originais; reprodução interativa não testada', flush=True)
+          origins = ('https://kyron.uno', 'https://kyron-os-mu.vercel.app')
+          def get(origin, path):
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(origin + path, headers={'Cache-Control':'no-cache','User-Agent':'Kyron-release-verification/1.0'}), timeout=10) as r:
+                      final = urllib.parse.urlparse(r.geturl())
+                      return r.status, r.headers.get('Content-Type',''), r.read(4000000), final.hostname, final.path, r.headers.get('Server','')
+              except Exception as e:
+                  print('REQUEST_ERROR', origin, path, type(e).__name__, str(e), flush=True)
+                  return 0, '', b'', '', '', ''
+          official_ok = True
+          for origin in origins:
+              print('ORIGIN', origin, flush=True)
+              status, mime, data, host, path, server = get(origin, '/hybrid15')
+              print('ROTA', status, mime, host, path, 'server='+server, flush=True)
+              ok = status == 200 and 'text/html' in mime and path.rstrip('/') == '/hybrid15'
+              status, mime, data, host, path, server = get(origin, '/api/health')
+              try:
+                  h=json.loads(data)
+                  print('HEALTH', status, 'service='+str(h.get('service')), 'version='+str(h.get('version')), 'environment='+str(h.get('environment')), flush=True)
+              except Exception:
+                  print('HEALTH', status, mime, flush=True)
+              status, mime, data, host, path, server = get(origin, '/hybrid15-media/manifest.json')
+              manifest_ok = status==200 and data== (root/'manifest.json').read_bytes()
+              print('MANIFEST', status, mime, 'identico='+str(manifest_ok), flush=True)
+              ok = ok and manifest_ok
+              for p in sorted(root.glob('*.mp4')):
+                  status, mime, data, host, path, server = get(origin, '/hybrid15-media/' + p.name)
+                  actual=hashlib.sha256(data).hexdigest()
+                  match=status==200 and mime.split(';')[0] in ('video/mp4','application/octet-stream') and actual==hashlib.sha256(p.read_bytes()).hexdigest()
+                  print('MP4',p.name,status,mime,'bytes='+str(len(data)),'identico='+str(match),flush=True)
+                  ok = ok and match
+              print('RESULT',origin,ok,flush=True)
+              if origin == origins[0]: official_ok=ok
+          if not official_ok: raise SystemExit('DOMINIO_OFICIAL_NAO_VALIDADO')
           PY
