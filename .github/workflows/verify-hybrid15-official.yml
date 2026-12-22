@@ -1,0 +1,40 @@
+name: Híbrido 15 — verificação HTTP oficial
+on:
+  push:
+    branches:
+      - verify/hybrid15-official-20261222
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Conferir rota pública e sete MP4
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, json, pathlib, urllib.request, urllib.parse
+          origin = 'https://kyron.uno'
+          def get(path):
+              with urllib.request.urlopen(urllib.request.Request(origin + path, headers={'Cache-Control':'no-cache','User-Agent':'Kyron-release-verification/1.0'}), timeout=12) as r:
+                  final = urllib.parse.urlparse(r.geturl())
+                  if final.hostname != 'kyron.uno':
+                      raise RuntimeError('Redirecionamento para outro domínio: ' + final.hostname)
+                  return r.status, r.headers.get('Content-Type',''), r.read(4000000), final.path
+          status, mime, html, path = get('/hybrid15')
+          print('ROTA', status, mime, path, flush=True)
+          assert status == 200 and 'text/html' in mime and path.rstrip('/') == '/hybrid15'
+          root = pathlib.Path('public/hybrid15-media')
+          for p in sorted(root.glob('*.mp4')):
+              status, mime, data, path = get('/hybrid15-media/' + p.name)
+              expected = hashlib.sha256(p.read_bytes()).hexdigest()
+              actual = hashlib.sha256(data).hexdigest()
+              print(p.name, status, mime, 'bytes='+str(len(data)), 'sha256='+actual, flush=True)
+              assert status == 200 and mime.split(';')[0] in ('video/mp4','application/octet-stream') and actual == expected, 'Arquivo oficial divergente: '+p.name
+          assert len(list(root.glob('*.mp4'))) == 7
+          print('OFICIAL_HTTP_OK: sete MP4 idênticos aos originais; reprodução interativa não testada', flush=True)
+          PY
