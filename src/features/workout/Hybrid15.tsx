@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import Hybrid15Demonstration from './Hybrid15Demonstration';
+import Hybrid15Media from './Hybrid15Media';
 import { useNavigation } from '../../navigation/navigation';
 import { useAuthStore } from '../../store/authStore';
 import { HYBRID_TITLE, HYBRID_DESCRIPTION, HYBRID_EQUIPMENT, HYBRID_SAFETY, HYBRID_WEEKS, HYBRID_PHASE_LABEL, hybridPlan, hybridDuration, initialHybridClock, tickHybridClock, pauseHybridClock, resumeHybridClock, moveHybridClock, hybridProgress, hybridRounds, readHybridHistory, saveHybridSession, type HybridWeek, type HybridSession } from '../../domain/workout/hybrid15';
@@ -70,6 +70,7 @@ export default function Hybrid15() {
   const [error, setError] = useState('');
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [narration, setNarration] = useState(true);
   useEffect(() => {
     if (screen !== 'player' || clock.endAt === null) return;
     const update = () => setClock(c => tickHybridClock(c, phases, performance.now()));
@@ -142,7 +143,7 @@ export default function Hybrid15() {
         <div role="progressbar" aria-label="Progresso programado" aria-valuemin={0} aria-valuemax={hybridDuration(phases)} aria-valuenow={Math.floor(progress)} className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-500" style={{width: progress / hybridDuration(phases) * 100 + '%'}} /></div>
         <p className="text-xs text-slate-500">Progresso: {formatTime(Math.floor(progress))} / 15:00 · {clock.completedWork.length}/10 estações realizadas</p>
         <p className="text-center text-6xl font-black tabular-nums tracking-tight text-slate-900 sm:text-7xl" aria-label="Tempo restante">{formatTime(Math.ceil(clock.remainingMs / 1000))}</p>
-        <Hybrid15Demonstration phase={phase} />
+        <Hybrid15Media phase={phase} running={clock.endAt !== null} narration={narration} onNarrationChange={setNarration} />
         <div aria-live="polite" className="space-y-2"><h2 className="text-xl font-bold text-slate-900">{phase.name}</h2><p className="text-sm leading-relaxed text-slate-700">{phase.instruction}</p><p className="text-xs text-slate-500">Próximo: {next ? HYBRID_PHASE_LABEL[next.kind] + ' · ' + next.name : 'Registro da sessão'}</p></div>
         {phase.exercise && <dl className="space-y-2 text-sm text-slate-700">
           <div><dt className="font-semibold">Técnica</dt><dd>{phase.exercise.technique}</dd></div>

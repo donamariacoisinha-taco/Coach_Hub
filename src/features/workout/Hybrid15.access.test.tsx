@@ -13,11 +13,12 @@ vi.mock('../../lib/api/authApi', () => ({ authApi: { signIn: mocks.signIn } }));
 import Auth from '../../components/Auth';
 import Hybrid15, { Hybrid15CatalogCard } from './Hybrid15';
 import Hybrid15Demonstration, { demoForPhase } from './Hybrid15Demonstration';
+import Hybrid15Media, { videoForPhase } from './Hybrid15Media';
 import { hybridPlan } from '../../domain/workout/hybrid15';
 
 describe('Acesso ao Híbrido 15', () => {
-  beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); });
-  afterEach(cleanup);
+  beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined); vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {}); });
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); });
   it('exibe o card real do catálogo e navega para a rota do programa', () => {
     render(<Hybrid15CatalogCard />);
     expect(screen.getByRole('heading', { name: 'Híbrido 15 — Calistenia + HIIT' })).toBeTruthy();
@@ -34,7 +35,7 @@ describe('Acesso ao Híbrido 15', () => {
     expect(screen.getByRole('heading', { name: 'Marcha no lugar' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Pausar' })).toBeTruthy();
     expect(screen.getByRole('figure', { name: 'Demonstração visual: Marcha no lugar' })).toBeTruthy();
-    expect(screen.getByRole('img', { name: 'Joelho esquerdo' })).toBeTruthy();
+    expect(screen.getByLabelText('Vídeo: Marcha no lugar').getAttribute('src')).toBe('/hybrid15-media/flow-marcha-no-lugar-narrado.mp4');
     for(let i=0;i<3;i++) fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
     expect(screen.getByRole('figure',{name:'Demonstração visual: Agachamento para cadeira'})).toBeTruthy();
     expect(screen.getByLabelText('Tempo restante')).toBeTruthy();
@@ -57,6 +58,45 @@ describe('Acesso ao Híbrido 15', () => {
       }
       for(const phase of plan.filter(p=>p.kind==='rest'||p.kind==='round-break')) expect(demoForPhase(phase)).toBeUndefined();
     }
+  });
+  it('associa os sete vídeos exatos nas quatro semanas e mantém as demais ilustrações', () => {
+    const expected = {
+  "warm-1": "flow-marcha-no-lugar-narrado.mp4",
+  "warm-3": "flow-passo-lateral-narrado.mp4",
+  "station-1": "flow-agachamento-cadeira-narrado.mp4",
+  "station-2": "flow-flexao-inclinada-narrado.mp4",
+  "station-3": "flow-remada-mochila-narrado.mp4",
+  "station-4": "flow-marcha-rapida-narrado.mp4",
+  "cool-1": "flow-panturrilha-narrado.mp4"
+};
+    for (const week of [1,2,3,4] as const) {
+      const plan = hybridPlan(week);
+      expect(plan.filter(p=>videoForPhase(p))).toHaveLength(11);
+      for (const phase of plan) {
+        const key = phase.kind === 'work' ? 'station-' + phase.station : phase.id;
+        const file = (expected as Record<string,string>)[key];
+        expect(videoForPhase(phase)).toBe(file ? '/hybrid15-media/' + file : undefined);
+      }
+    }
+  });
+  it('pausa e retoma o vídeo com o cronômetro e mantém a ilustração do dead bug', () => {
+    const plan = hybridPlan(1);
+    const phase = plan[0];
+    const onNarrationChange = vi.fn();
+    const {rerender} = render(<Hybrid15Media phase={phase} running narration onNarrationChange={onNarrationChange}/>);
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
+    const video = screen.getByLabelText('Vídeo: Marcha no lugar') as HTMLVideoElement;
+    expect(video.loop).toBe(true);
+    expect(video.playsInline).toBe(true);
+    fireEvent.click(screen.getByRole('button',{name:'Silenciar narração'}));
+    expect(onNarrationChange).toHaveBeenCalledWith(false);
+    rerender(<Hybrid15Media phase={phase} running={false} narration={false} onNarrationChange={onNarrationChange}/>);
+    expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
+    const deadBug = plan.find(p=>p.kind==='work'&&p.station===5)!;
+    rerender(<Hybrid15Media phase={deadBug} running narration={false} onNarrationChange={onNarrationChange}/>);
+    expect(screen.getByRole('figure',{name:'Demonstração visual: Dead bug alternado'})).toBeTruthy();
+    expect(screen.getAllByRole('img')).toHaveLength(2);
+    expect(screen.queryByLabelText('Vídeo: Dead bug alternado')).toBeNull();
   });
   it('login do deep link mantém o destino e não força o dashboard', async () => {
     render(<Auth stayOnRoute />);
