@@ -59,12 +59,12 @@ describe('Acesso ao Híbrido 15', () => {
       for(const phase of plan.filter(p=>p.kind==='rest'||p.kind==='round-break')) expect(demoForPhase(phase)).toBeUndefined();
     }
   });
-  it('associa os 24 vídeos originais às quatro semanas e alternativa 35/25', () => {
-    const names: Record<string,string> = {'warm-1':'marcha-no-lugar','warm-2':'mobilidade','warm-3':'passo-lateral','station-1':'agachamento-cadeira','station-2':'flexao-inclinada','station-3':'remada-mochila','station-4':'marcha-rapida','station-5':'dead-bug','cool-1':'panturrilha'};
+  it('associa os 27 vídeos originais às quatro semanas e alternativa 35/25', () => {
+    const names: Record<string,string> = {'warm-1':'marcha-no-lugar','warm-2':'mobilidade','warm-3':'passo-lateral','station-1':'agachamento-cadeira','station-2':'flexao-inclinada','station-3':'remada-mochila','station-4':'marcha-rapida','station-5':'dead-bug','cool-1':'panturrilha','cool-2':'quadriceps','cool-3':'peito','cool-4':'posterior'};
     const used = new Set<string>();
     for (const [week,alternative] of [[1,false],[2,false],[3,false],[4,false],[4,true]] as const) {
       const plan = hybridPlan(week,alternative);
-      expect(plan.filter(p=>videoForPhase(p))).toHaveLength(14);
+      expect(plan.filter(p=>videoForPhase(p))).toHaveLength(17);
       for (const phase of plan) {
         const key = phase.kind === 'work' ? 'station-' + phase.station : phase.id;
         const name = names[key];
@@ -73,7 +73,7 @@ describe('Acesso ao Híbrido 15', () => {
         if(src) used.add(src);
       }
     }
-    expect(used.size).toBe(24);
+    expect(used.size).toBe(27);
   });
   it('não usa loop, mantém a narração e pausa o vídeo com o cronômetro', () => {
     const plan = hybridPlan(1);
@@ -95,10 +95,17 @@ describe('Acesso ao Híbrido 15', () => {
     const deadBug = plan.find(p=>p.kind==='work'&&p.station===5)!;
     rerender(<Hybrid15Media phase={deadBug} running narration={false} onNarrationChange={onNarrationChange} onVideoProgress={onVideoProgress}/>);
     expect(screen.getByLabelText('Vídeo: Dead bug alternado').getAttribute('src')).toBe('/hybrid15-media/dead-bug-25s.mp4');
-    for (const id of ['cool-2','cool-3','cool-4']) {
-      const fallback=plan.find(p=>p.id===id)!;
-      rerender(<Hybrid15Media phase={fallback} running narration={false} onNarrationChange={onNarrationChange} onVideoProgress={onVideoProgress}/>);
-      expect(screen.getAllByRole('img')).toHaveLength(2);
+    for (const [id,name] of [['cool-1','panturrilha'],['cool-2','quadriceps'],['cool-3','peito'],['cool-4','posterior']]) {
+      const stretch=plan.find(p=>p.id===id)!;
+      expect(stretch.seconds).toBe(30);
+      rerender(<Hybrid15Media phase={stretch} running narration={false} onNarrationChange={onNarrationChange} onVideoProgress={onVideoProgress}/>);
+      const stretchVideo=screen.getByLabelText('Vídeo: '+stretch.name) as HTMLVideoElement;
+      expect(stretchVideo.getAttribute('src')).toBe('/hybrid15-media/'+name+'-30s.mp4');
+      expect(stretchVideo.loop).toBe(false);
+      expect(screen.queryAllByRole('img')).toHaveLength(0);
+      stretchVideo.currentTime=30;
+      fireEvent.ended(stretchVideo);
+      expect(onVideoProgress).toHaveBeenLastCalledWith(stretch.id,30,true);
     }
   });
   it('segue o tempo real do vídeo e muda de fase somente quando termina', () => {

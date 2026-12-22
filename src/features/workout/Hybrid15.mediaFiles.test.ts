@@ -8,12 +8,12 @@ import { initialHybridClock, resumeHybridClock } from '../../domain/workout/hybr
 
 const manifest = JSON.parse(readFileSync(resolve(process.cwd(),'public/hybrid15-media/manifest.json'),'utf8')) as {videos: {file:string;size:number;sha256:string;seconds:number;duration:number}[]};
 describe('Arquivos originais aprovados do Híbrido 15', () => {
-  it('cobre exatamente as 24 mídias utilizadas nas quatro semanas', () => {
+  it('cobre exatamente as 27 mídias utilizadas nas quatro semanas', () => {
     const expected=new Set<string>();
-    for (const week of [1,2,3,4] as const) for (const p of hybridPlan(week)) {
+    for (const [week,alternative] of [[1,false],[2,false],[3,false],[4,false],[4,true]] as const) for (const p of hybridPlan(week,alternative)) {
       const src=videoForPhase(p); if(src) expected.add(src.split('/').pop()!);
     }
-    expect(expected.size).toBe(24);
+    expect(expected.size).toBe(27);
     expect(manifest.videos.map(v=>v.file).sort()).toEqual([...expected].sort());
   });
   for (const file of manifest.videos) {

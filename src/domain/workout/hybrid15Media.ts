@@ -4,7 +4,7 @@ const videoNames: Record<string,string> = {
   'warm-1':'marcha-no-lugar', 'warm-2':'mobilidade', 'warm-3':'passo-lateral',
   'station-1':'agachamento-cadeira', 'station-2':'flexao-inclinada',
   'station-3':'remada-mochila', 'station-4':'marcha-rapida', 'station-5':'dead-bug',
-  'cool-1':'panturrilha',
+  'cool-1':'panturrilha', 'cool-2':'quadriceps', 'cool-3':'peito', 'cool-4':'posterior',
 };
 export function videoForPhase(phase?: HybridPhase): string | undefined {
   if (!phase || (phase.kind !== 'warmup' && phase.kind !== 'work' && phase.kind !== 'cooldown')) return undefined;
@@ -13,7 +13,7 @@ export function videoForPhase(phase?: HybridPhase): string | undefined {
   return name ? '/hybrid15-media/' + name + '-' + phase.seconds + 's.mp4' : undefined;
 }
 // The narrated phases use the media position, not elapsed wall time.
-// The ordinary timer still drives rests and the three stretches without video.
+// The ordinary timer still drives rests only.
 export function tickHybridPlayer(clock: HybridClock, phases: HybridPhase[], now: number): HybridClock {
   if (clock.endAt === null || videoForPhase(phases[clock.index])) return clock;
   const next = tickHybridClock(clock, phases, Math.min(now, clock.endAt));
