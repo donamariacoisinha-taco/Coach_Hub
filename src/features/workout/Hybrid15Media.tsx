@@ -97,5 +97,5 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, src }: Me
 export default function Hybrid15Media(props: MediaProps) {
   const src = videoForPhase(props.phase);
   if (!src) return <Hybrid15Demonstration phase={props.phase} />;
-  return <NarratedVideo key={props.phase.id} {...props} src={src} />;
+  return <div key={props.phase.id}><NarratedVideo {...props} src={src} /></div>;
 }
