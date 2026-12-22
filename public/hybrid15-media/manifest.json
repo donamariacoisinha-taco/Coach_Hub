@@ -143,6 +143,27 @@
       "seconds": 40
     },
     {
+      "file": "peito-30s.mp4",
+      "size": 2073900,
+      "sha256": "dfb5ea7f1ecde9653dccfe794f38cf71068a8d5d171a7f500db5605ab785ef3e",
+      "duration": 30,
+      "seconds": 30
+    },
+    {
+      "file": "posterior-30s.mp4",
+      "size": 3181862,
+      "sha256": "7177ac75deb316541a3db839042f3fdecb46a3b37dc5d9fbc676e7a8f393fdde",
+      "duration": 30,
+      "seconds": 30
+    },
+    {
+      "file": "quadriceps-30s.mp4",
+      "size": 2728894,
+      "sha256": "6e0f770d43238eee6c41463bbba51c2c0cc514eef0bb75698c06729642692def",
+      "duration": 30,
+      "seconds": 30
+    },
+    {
       "file": "remada-mochila-25s.mp4",
       "size": 3172337,
       "sha256": "713805aedc02e401d26628879635bdf704e8e8c99468f31a2587edbe34933f4c",
