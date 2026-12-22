@@ -1,0 +1,39 @@
+import { type HybridClock, type HybridPhase, tickHybridClock, moveHybridClock } from './hybrid15';
+
+const videoNames: Record<string,string> = {
+  'warm-1':'marcha-no-lugar', 'warm-2':'mobilidade', 'warm-3':'passo-lateral',
+  'station-1':'agachamento-cadeira', 'station-2':'flexao-inclinada',
+  'station-3':'remada-mochila', 'station-4':'marcha-rapida', 'station-5':'dead-bug',
+  'cool-1':'panturrilha',
+};
+export function videoForPhase(phase?: HybridPhase): string | undefined {
+  if (!phase || (phase.kind !== 'warmup' && phase.kind !== 'work' && phase.kind !== 'cooldown')) return undefined;
+  const key = phase.kind === 'work' ? 'station-' + phase.station : phase.id;
+  const name = videoNames[key];
+  return name ? '/hybrid15-media/' + name + '-' + phase.seconds + 's.mp4' : undefined;
+}
+// The narrated phases use the media position, not elapsed wall time.
+// The ordinary timer still drives rests and the three stretches without video.
+export function tickHybridPlayer(clock: HybridClock, phases: HybridPhase[], now: number): HybridClock {
+  if (clock.endAt === null || videoForPhase(phases[clock.index])) return clock;
+  const next = tickHybridClock(clock, phases, Math.min(now, clock.endAt));
+  return next.index !== clock.index && next.endAt !== null
+    ? {...next, endAt: now + next.remainingMs} : next;
+}
+export function pauseHybridPlayer(clock: HybridClock, phases: HybridPhase[], now: number): HybridClock {
+  return {...tickHybridPlayer(clock, phases, now), endAt:null};
+}
+export function moveHybridPlayer(clock: HybridClock, phases: HybridPhase[], delta: -1|1, now: number): HybridClock {
+  const current = clock.endAt !== null
+    ? {...clock, endAt: now + Math.max(1, clock.remainingMs)} : clock;
+  return moveHybridClock(current, phases, delta, now);
+}
+export function syncHybridVideo(clock: HybridClock, phases: HybridPhase[], phaseId: string, elapsed: number, ended: boolean, now: number): HybridClock {
+  const phase = phases[clock.index];
+  if (!phase || phase.id !== phaseId || !videoForPhase(phase) || !Number.isFinite(elapsed)) return clock;
+  if (ended && clock.endAt !== null) {
+    return tickHybridClock({...clock, endAt:now, remainingMs:0}, phases, now);
+  }
+  const remainingMs = Math.max(0, Math.min(phase.seconds*1000, (phase.seconds-elapsed)*1000));
+  return remainingMs === clock.remainingMs ? clock : {...clock,remainingMs};
+}

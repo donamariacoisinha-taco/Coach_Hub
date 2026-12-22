@@ -35,7 +35,7 @@ describe('Acesso ao Híbrido 15', () => {
     expect(screen.getByRole('heading', { name: 'Marcha no lugar' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Pausar' })).toBeTruthy();
     expect(screen.getByRole('figure', { name: 'Demonstração visual: Marcha no lugar' })).toBeTruthy();
-    expect(screen.getByLabelText('Vídeo: Marcha no lugar').getAttribute('src')).toBe('/hybrid15-media/flow-marcha-no-lugar-narrado.mp4');
+    expect(screen.getByLabelText('Vídeo: Marcha no lugar').getAttribute('src')).toBe('/hybrid15-media/marcha-no-lugar-40s.mp4');
     for(let i=0;i<3;i++) fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
     expect(screen.getByRole('figure',{name:'Demonstração visual: Agachamento para cadeira'})).toBeTruthy();
     expect(screen.getByLabelText('Tempo restante')).toBeTruthy();
@@ -59,44 +59,67 @@ describe('Acesso ao Híbrido 15', () => {
       for(const phase of plan.filter(p=>p.kind==='rest'||p.kind==='round-break')) expect(demoForPhase(phase)).toBeUndefined();
     }
   });
-  it('associa os sete vídeos exatos nas quatro semanas e mantém as demais ilustrações', () => {
-    const expected = {
-  "warm-1": "flow-marcha-no-lugar-narrado.mp4",
-  "warm-3": "flow-passo-lateral-narrado.mp4",
-  "station-1": "flow-agachamento-cadeira-narrado.mp4",
-  "station-2": "flow-flexao-inclinada-narrado.mp4",
-  "station-3": "flow-remada-mochila-narrado.mp4",
-  "station-4": "flow-marcha-rapida-narrado.mp4",
-  "cool-1": "flow-panturrilha-narrado.mp4"
-};
-    for (const week of [1,2,3,4] as const) {
-      const plan = hybridPlan(week);
-      expect(plan.filter(p=>videoForPhase(p))).toHaveLength(11);
+  it('associa os 24 vídeos originais às quatro semanas e alternativa 35/25', () => {
+    const names: Record<string,string> = {'warm-1':'marcha-no-lugar','warm-2':'mobilidade','warm-3':'passo-lateral','station-1':'agachamento-cadeira','station-2':'flexao-inclinada','station-3':'remada-mochila','station-4':'marcha-rapida','station-5':'dead-bug','cool-1':'panturrilha'};
+    const used = new Set<string>();
+    for (const [week,alternative] of [[1,false],[2,false],[3,false],[4,false],[4,true]] as const) {
+      const plan = hybridPlan(week,alternative);
+      expect(plan.filter(p=>videoForPhase(p))).toHaveLength(14);
       for (const phase of plan) {
         const key = phase.kind === 'work' ? 'station-' + phase.station : phase.id;
-        const file = (expected as Record<string,string>)[key];
-        expect(videoForPhase(phase)).toBe(file ? '/hybrid15-media/' + file : undefined);
+        const name = names[key];
+        const src = videoForPhase(phase);
+        expect(src).toBe(name ? '/hybrid15-media/' + name + '-' + phase.seconds + 's.mp4' : undefined);
+        if(src) used.add(src);
       }
     }
+    expect(used.size).toBe(24);
   });
-  it('pausa e retoma o vídeo com o cronômetro e mantém a ilustração do dead bug', () => {
+  it('não usa loop, mantém a narração e pausa o vídeo com o cronômetro', () => {
     const plan = hybridPlan(1);
     const phase = plan[0];
     const onNarrationChange = vi.fn();
-    const {rerender} = render(<Hybrid15Media phase={phase} running narration onNarrationChange={onNarrationChange}/>);
+    const onVideoProgress = vi.fn();
+    const {rerender} = render(<Hybrid15Media phase={phase} running narration onNarrationChange={onNarrationChange} onVideoProgress={onVideoProgress}/>);
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
     const video = screen.getByLabelText('Vídeo: Marcha no lugar') as HTMLVideoElement;
-    expect(video.loop).toBe(true);
+    expect(video.loop).toBe(false);
     expect(video.playsInline).toBe(true);
     fireEvent.click(screen.getByRole('button',{name:'Silenciar narração'}));
     expect(onNarrationChange).toHaveBeenCalledWith(false);
-    rerender(<Hybrid15Media phase={phase} running={false} narration={false} onNarrationChange={onNarrationChange}/>);
+    video.currentTime=10;
+    fireEvent.timeUpdate(video);
+    expect(onVideoProgress).toHaveBeenLastCalledWith(phase.id,10,false);
+    rerender(<Hybrid15Media phase={phase} running={false} narration={false} onNarrationChange={onNarrationChange} onVideoProgress={onVideoProgress}/>);
     expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
     const deadBug = plan.find(p=>p.kind==='work'&&p.station===5)!;
-    rerender(<Hybrid15Media phase={deadBug} running narration={false} onNarrationChange={onNarrationChange}/>);
-    expect(screen.getByRole('figure',{name:'Demonstração visual: Dead bug alternado'})).toBeTruthy();
-    expect(screen.getAllByRole('img')).toHaveLength(2);
-    expect(screen.queryByLabelText('Vídeo: Dead bug alternado')).toBeNull();
+    rerender(<Hybrid15Media phase={deadBug} running narration={false} onNarrationChange={onNarrationChange} onVideoProgress={onVideoProgress}/>);
+    expect(screen.getByLabelText('Vídeo: Dead bug alternado').getAttribute('src')).toBe('/hybrid15-media/dead-bug-25s.mp4');
+    for (const id of ['cool-2','cool-3','cool-4']) {
+      const fallback=plan.find(p=>p.id===id)!;
+      rerender(<Hybrid15Media phase={fallback} running narration={false} onNarrationChange={onNarrationChange} onVideoProgress={onVideoProgress}/>);
+      expect(screen.getAllByRole('img')).toHaveLength(2);
+    }
+  });
+  it('segue o tempo real do vídeo e muda de fase somente quando termina', () => {
+    render(<Hybrid15 />);
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar · 15:00' }));
+    const v = screen.getByLabelText('Vídeo: Marcha no lugar') as HTMLVideoElement;
+    expect(screen.getByLabelText('Tempo restante').textContent).toBe('0:40');
+    v.currentTime=12;
+    fireEvent.timeUpdate(v);
+    expect(screen.getByLabelText('Tempo restante').textContent).toBe('0:28');
+    fireEvent.waiting(v);
+    expect(screen.getByLabelText('Tempo restante').textContent).toBe('0:28');
+    fireEvent.click(screen.getByRole('button',{name:'Pausar'}));
+    expect(screen.getByLabelText('Tempo restante').textContent).toBe('0:28');
+    fireEvent.click(screen.getByRole('button',{name:'Retomar'}));
+    v.currentTime=40;
+    fireEvent.timeUpdate(v);
+    expect(screen.getByLabelText('Vídeo: Marcha no lugar')).toBeTruthy();
+    fireEvent.ended(v);
+    expect(screen.getByLabelText('Vídeo: Mobilidade + agachamento parcial').getAttribute('src')).toBe('/hybrid15-media/mobilidade-40s.mp4');
+    expect(screen.getByLabelText('Tempo restante').textContent).toBe('0:40');
   });
   it('login do deep link mantém o destino e não força o dashboard', async () => {
     render(<Auth stayOnRoute />);
