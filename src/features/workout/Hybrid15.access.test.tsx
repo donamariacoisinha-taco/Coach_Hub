@@ -12,6 +12,8 @@ vi.mock('../../hooks/useErrorHandler', () => ({ useErrorHandler: () => ({ showEr
 vi.mock('../../lib/api/authApi', () => ({ authApi: { signIn: mocks.signIn } }));
 import Auth from '../../components/Auth';
 import Hybrid15, { Hybrid15CatalogCard } from './Hybrid15';
+import Hybrid15Demonstration, { demoForPhase } from './Hybrid15Demonstration';
+import { hybridPlan } from '../../domain/workout/hybrid15';
 
 describe('Acesso ao Híbrido 15', () => {
   beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); });
@@ -31,6 +33,30 @@ describe('Acesso ao Híbrido 15', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Iniciar · 15:00' }));
     expect(screen.getByRole('heading', { name: 'Marcha no lugar' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Pausar' })).toBeTruthy();
+    expect(screen.getByRole('figure', { name: 'Demonstração visual: Marcha no lugar' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Joelho esquerdo' })).toBeTruthy();
+    for(let i=0;i<3;i++) fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
+    expect(screen.getByRole('figure',{name:'Demonstração visual: Agachamento para cadeira'})).toBeTruthy();
+    expect(screen.getByLabelText('Tempo restante')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
+    expect(screen.queryByRole('figure')).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
+    expect(screen.getByRole('figure',{name:'Demonstração visual: Flexão inclinada'})).toBeTruthy();
+  });
+  it('cobre as 17 fases de movimento em todas as semanas e não mostra movimento em pausas', () => {
+    for (const week of [1,2,3,4] as const) {
+      const plan = hybridPlan(week);
+      const moves = plan.filter(p=>['warmup','work','cooldown'].includes(p.kind));
+      expect(moves).toHaveLength(17);
+      for(const phase of moves) {
+        expect(demoForPhase(phase)?.frames).toHaveLength(2);
+        const {unmount} = render(<Hybrid15Demonstration phase={phase}/>);
+        expect(screen.getByRole('figure',{name:'Demonstração visual: '+phase.name})).toBeTruthy();
+        expect(screen.getAllByRole('img')).toHaveLength(2);
+        unmount();
+      }
+      for(const phase of plan.filter(p=>p.kind==='rest'||p.kind==='round-break')) expect(demoForPhase(phase)).toBeUndefined();
+    }
   });
   it('login do deep link mantém o destino e não força o dashboard', async () => {
     render(<Auth stayOnRoute />);
