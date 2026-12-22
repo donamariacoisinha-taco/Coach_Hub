@@ -1,47 +1,195 @@
 {
   "approved": "2026-12-22",
+  "version": "full-length-v1",
   "videos": [
     {
-      "key": "warm-1",
-      "file": "flow-marcha-no-lugar-narrado.mp4",
-      "sha256": "1b6f6727f08ae04cc6eecc2104e6a66fcef5834d852b5d6e6319ffb0e7a6f6f6",
-      "size": 2106477
+      "file": "agachamento-cadeira-25s.mp4",
+      "size": 1920950,
+      "sha256": "332c21e7f643cb668f1e419c7435e67b08c6735ccba30ecb3350dc59d337002a",
+      "duration": 25.006032,
+      "seconds": 25
     },
     {
-      "key": "warm-3",
-      "file": "flow-passo-lateral-narrado.mp4",
-      "sha256": "fe3971c4fc19a3e68d7a94fe4eeb8ecdb421ac1e6a11db03f2355cccb23797e9",
-      "size": 1845843
+      "file": "agachamento-cadeira-30s.mp4",
+      "size": 2293310,
+      "sha256": "531b19d65faf42e82eaf3c39b9cec438928fbd49df171191bf2b30032caafc06",
+      "duration": 30.021542,
+      "seconds": 30
     },
     {
-      "key": "station-1",
-      "file": "flow-agachamento-cadeira-narrado.mp4",
-      "sha256": "3bda76ea056e21ec2933614bbd5485c14b207993d3e3c8bd6230e329b0ddc4c9",
-      "size": 1178631
+      "file": "agachamento-cadeira-35s.mp4",
+      "size": 2599308,
+      "sha256": "058f27d66475e33fe0c139511e8bd19ca3a26263bc199b2683d8fd5741db2d4c",
+      "duration": 35.013832,
+      "seconds": 35
     },
     {
-      "key": "station-2",
-      "file": "flow-flexao-inclinada-narrado.mp4",
-      "sha256": "cf4b3ebd0b2b62e5b796fb073261de921fe92d1851a52ef29a2c5df59eb452fc",
-      "size": 1195707
+      "file": "agachamento-cadeira-40s.mp4",
+      "size": 2923139,
+      "sha256": "f7311422be6cae34be79502e26c63189e76498b26eaa7ef861a0d56fa5917231",
+      "duration": 40.006122,
+      "seconds": 40
     },
     {
-      "key": "station-3",
-      "file": "flow-remada-mochila-narrado.mp4",
-      "sha256": "49afdc9c83ea9b0196439b0109e6a3d86f7140ef2a71f9b9d2d685dc6856daee",
-      "size": 1809360
+      "file": "dead-bug-25s.mp4",
+      "size": 3070595,
+      "sha256": "6a4f4e5ff0e38edf702e65cf6a38caf6e1605cffe5cecf0e39c3d70e41e37ec2",
+      "duration": 25.006032,
+      "seconds": 25
     },
     {
-      "key": "station-4",
-      "file": "flow-marcha-rapida-narrado.mp4",
-      "sha256": "d11ec35b87f73bb4b948c149f58eccaf6bb9ba3708aff93f512c2e5601571505",
-      "size": 1995244
+      "file": "dead-bug-30s.mp4",
+      "size": 3609435,
+      "sha256": "fae8edad6df4f99c72b4335a46ee923150eca611fe86323f37a21396e882ecca",
+      "duration": 30.021542,
+      "seconds": 30
     },
     {
-      "key": "cool-1",
-      "file": "flow-panturrilha-narrado.mp4",
-      "sha256": "407021fe3f66bf00fdf898475239eb7a651b38637c760094782e6160a7f062c4",
-      "size": 1143851
+      "file": "dead-bug-35s.mp4",
+      "size": 4162224,
+      "sha256": "e60319188b6b9810859eb7e14af27e6a6399578f578b7b2bc6e0a50df13b3587",
+      "duration": 35.013832,
+      "seconds": 35
+    },
+    {
+      "file": "dead-bug-40s.mp4",
+      "size": 4704677,
+      "sha256": "6b4d4926601121be4391aef5448faa3cf6f41ea1326624037acd43f69ae05aad",
+      "duration": 40.006122,
+      "seconds": 40
+    },
+    {
+      "file": "flexao-inclinada-25s.mp4",
+      "size": 2037251,
+      "sha256": "0e24469436c3a1bf878f96168452b9dee32a952ccbc2bbe4a00513837dfb5e70",
+      "duration": 25.006032,
+      "seconds": 25
+    },
+    {
+      "file": "flexao-inclinada-30s.mp4",
+      "size": 2340504,
+      "sha256": "8d783509cb9a3ec239bd77e4cab7e89254a4b329b4522e72fe937e7d0cb14016",
+      "duration": 30.021542,
+      "seconds": 30
+    },
+    {
+      "file": "flexao-inclinada-35s.mp4",
+      "size": 2698771,
+      "sha256": "31216536887604f21ead1465c27ae636358400be7b795aa72bf2341a46a639c3",
+      "duration": 35.013832,
+      "seconds": 35
+    },
+    {
+      "file": "flexao-inclinada-40s.mp4",
+      "size": 3006142,
+      "sha256": "893a533c6762675c5aaec96663a63d1103c6fb086029a8c3435c80088b4cfdda",
+      "duration": 40.006122,
+      "seconds": 40
+    },
+    {
+      "file": "marcha-no-lugar-40s.mp4",
+      "size": 6852371,
+      "sha256": "95e6d06572c1c98c5f6b5f0499cd5b76d881a8f85ac23b393a533606256ab2c4",
+      "duration": 40,
+      "seconds": 40
+    },
+    {
+      "file": "marcha-rapida-25s.mp4",
+      "size": 3718847,
+      "sha256": "0dd24b638a4fa1c03e66388884bbdc3635a3b9ea2dfab8c500d6671e58ced1c4",
+      "duration": 25.006032,
+      "seconds": 25
+    },
+    {
+      "file": "marcha-rapida-30s.mp4",
+      "size": 4386645,
+      "sha256": "b177c26f18785fb8f059f9977a2a0e8445b0e3f471687a26307d1f77101df5c8",
+      "duration": 30.021542,
+      "seconds": 30
+    },
+    {
+      "file": "marcha-rapida-35s.mp4",
+      "size": 5091770,
+      "sha256": "ada9b72a475e03ff1cd5e998530a6efc04d2c75516613007e27d334201d38e3c",
+      "duration": 35.013832,
+      "seconds": 35
+    },
+    {
+      "file": "marcha-rapida-40s.mp4",
+      "size": 5743348,
+      "sha256": "dc9a4228c908b85ceab04e8354a8791abd32adb53c476fe7b4f79d277dc68598",
+      "duration": 40.006122,
+      "seconds": 40
+    },
+    {
+      "file": "mobilidade-40s.mp4",
+      "size": 5852139,
+      "sha256": "838e871ba48582897ed41c708334185167e3c349671c1ca4f4f14e025af65251",
+      "duration": 40.006122,
+      "seconds": 40
+    },
+    {
+      "file": "panturrilha-30s.mp4",
+      "size": 2130620,
+      "sha256": "08df5bbf9126907df394ddae2075cbc9e546ed7c20c9559e4cc1b3ea96da7b57",
+      "duration": 30.021542,
+      "seconds": 30
+    },
+    {
+      "file": "passo-lateral-40s.mp4",
+      "size": 4840655,
+      "sha256": "a07d78b725a6f3663ceb4bd342561c568124be5522fc444f1e4f8c892827c56e",
+      "duration": 40.006122,
+      "seconds": 40
+    },
+    {
+      "file": "peito-30s.mp4",
+      "size": 2073900,
+      "sha256": "dfb5ea7f1ecde9653dccfe794f38cf71068a8d5d171a7f500db5605ab785ef3e",
+      "duration": 30,
+      "seconds": 30
+    },
+    {
+      "file": "posterior-30s.mp4",
+      "size": 3181862,
+      "sha256": "7177ac75deb316541a3db839042f3fdecb46a3b37dc5d9fbc676e7a8f393fdde",
+      "duration": 30,
+      "seconds": 30
+    },
+    {
+      "file": "quadriceps-30s.mp4",
+      "size": 2728894,
+      "sha256": "6e0f770d43238eee6c41463bbba51c2c0cc514eef0bb75698c06729642692def",
+      "duration": 30,
+      "seconds": 30
+    },
+    {
+      "file": "remada-mochila-25s.mp4",
+      "size": 3172337,
+      "sha256": "713805aedc02e401d26628879635bdf704e8e8c99468f31a2587edbe34933f4c",
+      "duration": 25.006032,
+      "seconds": 25
+    },
+    {
+      "file": "remada-mochila-30s.mp4",
+      "size": 3750409,
+      "sha256": "91922bbec73e61bf42d34f1fa7e3c19a298cf670466c6e5494588716ddf84a48",
+      "duration": 30.021542,
+      "seconds": 30
+    },
+    {
+      "file": "remada-mochila-35s.mp4",
+      "size": 4325211,
+      "sha256": "14cbf7ce63b817ebe2edfe5eb372dcf1e77974e04d98bdaf1d770de2e8c345ff",
+      "duration": 35.013832,
+      "seconds": 35
+    },
+    {
+      "file": "remada-mochila-40s.mp4",
+      "size": 4838698,
+      "sha256": "8dc97ae35702f12c9e722b4472ce39d8f49b8d44ecc8c35d3395f13702588c84",
+      "duration": 40.006122,
+      "seconds": 40
     }
   ]
 }

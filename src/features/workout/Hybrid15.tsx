@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Hybrid15Media from './Hybrid15Media';
+import { videoForPhase, tickHybridPlayer, pauseHybridPlayer, moveHybridPlayer, syncHybridVideo } from '../../domain/workout/hybrid15Media';
 import { useNavigation } from '../../navigation/navigation';
 import { useAuthStore } from '../../store/authStore';
-import { HYBRID_TITLE, HYBRID_DESCRIPTION, HYBRID_EQUIPMENT, HYBRID_SAFETY, HYBRID_WEEKS, HYBRID_PHASE_LABEL, hybridPlan, hybridDuration, initialHybridClock, tickHybridClock, pauseHybridClock, resumeHybridClock, moveHybridClock, hybridProgress, hybridRounds, readHybridHistory, saveHybridSession, type HybridWeek, type HybridSession } from '../../domain/workout/hybrid15';
+import { HYBRID_TITLE, HYBRID_DESCRIPTION, HYBRID_EQUIPMENT, HYBRID_SAFETY, HYBRID_WEEKS, HYBRID_PHASE_LABEL, hybridPlan, hybridDuration, initialHybridClock, resumeHybridClock, hybridProgress, hybridRounds, readHybridHistory, saveHybridSession, type HybridWeek, type HybridSession } from '../../domain/workout/hybrid15';
 
 const primary = 'min-h-12 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-600';
 const secondary = 'min-h-12 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-blue-600';
@@ -73,12 +74,12 @@ export default function Hybrid15() {
   const [narration, setNarration] = useState(true);
   useEffect(() => {
     if (screen !== 'player' || clock.endAt === null) return;
-    const update = () => setClock(c => tickHybridClock(c, phases, performance.now()));
-    const timer = window.setInterval(update, 100);
-    const onVisibility = () => { if (document.hidden) setClock(c => pauseHybridClock(c, phases, performance.now())); };
+    const update = () => setClock(c => tickHybridPlayer(c, phases, performance.now()));
+    const timer = videoForPhase(phases[clock.index]) ? undefined : window.setInterval(update, 100);
+    const onVisibility = () => { if (document.hidden) setClock(c => pauseHybridPlayer(c, phases, performance.now())); };
     document.addEventListener('visibilitychange', onVisibility);
-    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisibility); };
-  }, [screen, clock.endAt, phases]);
+    return () => { if (timer !== undefined) window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisibility); };
+  }, [screen, clock.endAt, clock.index, phases]);
   useEffect(() => {
     if (screen === 'player' && clock.index === phases.length) setScreen('summary');
   }, [screen, clock.index, phases.length]);
@@ -96,6 +97,9 @@ export default function Hybrid15() {
     setClock(resumeHybridClock(initialHybridClock(phases), phases, performance.now()));
     setScreen('player');
   };
+  const onVideoProgress = useCallback((id: string, elapsed: number, ended: boolean) => {
+    setClock(c => syncHybridVideo(c, phases, id, elapsed, ended, performance.now()));
+  }, [phases]);
   const phase = phases[clock.index];
   const next = phases[clock.index + 1];
   const progress = hybridProgress(clock, phases);
@@ -143,7 +147,7 @@ export default function Hybrid15() {
         <div role="progressbar" aria-label="Progresso programado" aria-valuemin={0} aria-valuemax={hybridDuration(phases)} aria-valuenow={Math.floor(progress)} className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-500" style={{width: progress / hybridDuration(phases) * 100 + '%'}} /></div>
         <p className="text-xs text-slate-500">Progresso: {formatTime(Math.floor(progress))} / 15:00 · {clock.completedWork.length}/10 estações realizadas</p>
         <p className="text-center text-6xl font-black tabular-nums tracking-tight text-slate-900 sm:text-7xl" aria-label="Tempo restante">{formatTime(Math.ceil(clock.remainingMs / 1000))}</p>
-        <Hybrid15Media phase={phase} running={clock.endAt !== null} narration={narration} onNarrationChange={setNarration} />
+        <Hybrid15Media phase={phase} running={clock.endAt !== null} narration={narration} onNarrationChange={setNarration} onVideoProgress={onVideoProgress} />
         <div aria-live="polite" className="space-y-2"><h2 className="text-xl font-bold text-slate-900">{phase.name}</h2><p className="text-sm leading-relaxed text-slate-700">{phase.instruction}</p><p className="text-xs text-slate-500">Próximo: {next ? HYBRID_PHASE_LABEL[next.kind] + ' · ' + next.name : 'Registro da sessão'}</p></div>
         {phase.exercise && <dl className="space-y-2 text-sm text-slate-700">
           <div><dt className="font-semibold">Técnica</dt><dd>{phase.exercise.technique}</dd></div>
@@ -154,12 +158,12 @@ export default function Hybrid15() {
         </dl>}
       </section>
       <div className="grid grid-cols-3 gap-2">
-        <button className={secondary} disabled={clock.index === 0 || confirmEnd} onClick={() => setClock(c => moveHybridClock(c, phases, -1, performance.now()))}>Voltar fase</button>
-        <button className={primary} disabled={confirmEnd} onClick={() => setClock(c => c.endAt === null ? resumeHybridClock(c, phases, performance.now()) : pauseHybridClock(c, phases, performance.now()))}>{clock.endAt === null ? 'Retomar' : 'Pausar'}</button>
-        <button className={secondary} disabled={confirmEnd} onClick={() => setClock(c => moveHybridClock(c, phases, 1, performance.now()))}>Pular fase</button>
+        <button className={secondary} disabled={clock.index === 0 || confirmEnd} onClick={() => setClock(c => moveHybridPlayer(c, phases, -1, performance.now()))}>Voltar fase</button>
+        <button className={primary} disabled={confirmEnd} onClick={() => setClock(c => c.endAt === null ? resumeHybridClock(c, phases, performance.now()) : pauseHybridPlayer(c, phases, performance.now()))}>{clock.endAt === null ? 'Retomar' : 'Pausar'}</button>
+        <button className={secondary} disabled={confirmEnd} onClick={() => setClock(c => moveHybridPlayer(c, phases, 1, performance.now()))}>Pular fase</button>
       </div>
       {clock.endAt === null && !confirmEnd && <p className="text-center text-sm text-slate-600">Pausado. Retome quando estiver pronto.</p>}
-      {confirmEnd ? <div role="alert" className={card + ' space-y-3'}><p className="font-semibold">Encerrar e registrar a sessão parcial?</p><div className="grid grid-cols-2 gap-2"><button className={secondary} onClick={() => setConfirmEnd(false)}>Continuar pausado</button><button className={primary} onClick={() => { setEndedEarly(true); setConfirmEnd(false); setScreen('summary'); }}>Encerrar</button></div></div> : <button className={secondary + ' w-full !text-red-700'} onClick={() => { setClock(c => pauseHybridClock(c, phases, performance.now())); setConfirmEnd(true); }}>Encerrar treino</button>}
+      {confirmEnd ? <div role="alert" className={card + ' space-y-3'}><p className="font-semibold">Encerrar e registrar a sessão parcial?</p><div className="grid grid-cols-2 gap-2"><button className={secondary} onClick={() => setConfirmEnd(false)}>Continuar pausado</button><button className={primary} onClick={() => { setEndedEarly(true); setConfirmEnd(false); setScreen('summary'); }}>Encerrar</button></div></div> : <button className={secondary + ' w-full !text-red-700'} onClick={() => { setClock(c => pauseHybridPlayer(c, phases, performance.now())); setConfirmEnd(true); }}>Encerrar treino</button>}
       <p className={safety}>{HYBRID_SAFETY}</p>
     </>}
     {screen === 'summary' && <section className={card + ' space-y-4'}>
