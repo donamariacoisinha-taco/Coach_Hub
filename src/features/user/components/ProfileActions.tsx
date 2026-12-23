@@ -3,6 +3,7 @@ import { useAuthStore } from '../../../store/authStore';
 import { motion } from 'motion/react';
 import { LogOut, ChevronRight, Settings, ShieldCheck, Sun, Moon, RefreshCw } from 'lucide-react';
 import { useNavigation } from '../../../navigation/navigation';
+import { KyronLockup } from '../../../components/brand/KyronLockup';
 
 export function ProfileActions() {
   const { logout } = useAuthStore();
@@ -98,8 +99,9 @@ export function ProfileActions() {
         </div>
       )}
 
-      <div className="text-center pt-4">
-        <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-300">KYRON OS • v2.5.0</p>
+      <div className="flex flex-col items-center gap-2 pt-6">
+        <KyronLockup layout="horizontal" size="sm" />
+        <p className="text-xs font-medium text-slate-400">Versão 2.5.0</p>
       </div>
     </motion.div>
   );

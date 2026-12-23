@@ -2,7 +2,7 @@ import { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'uno.kyron.app',
-  appName: 'KYRON OS',
+  appName: 'Kyron',
   webDir: 'dist',
   server: {
     androidScheme: 'https'
