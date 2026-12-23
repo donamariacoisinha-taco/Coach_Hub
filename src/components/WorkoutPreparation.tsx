@@ -1,29 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { 
-  DndContext, 
-  closestCenter, 
-  useSensor, 
-  useSensors, 
-  PointerSensor, 
-  KeyboardSensor, 
-  TouchSensor,
-  DragOverlay,
-  DragEndEvent 
-} from '@dnd-kit/core';
-import { playHapticFeedback } from '../services/athleteMemoryEngine';
-import { 
-  arrayMove, 
-  SortableContext, 
-  sortableKeyboardCoordinates, 
-  verticalListSortingStrategy, 
-  useSortable 
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   ChevronLeft, 
   MoreVertical, 
-  GripVertical, 
   FileText, 
   SlidersHorizontal, 
   Replace, 
@@ -59,7 +38,6 @@ import { useWorkoutStore } from '../app/store/workoutStore';
 import { ScreenState } from './ui/ScreenState';
 import { getGuestDashboard, getGuestWorkout, readGuestWorkoutTemp, saveGuestWorkoutTemp, updateGuestWorkoutExercises } from '../lib/guest/guestPersistence';
 
-// Sortable item wrapper for an exercise card in the preparation screen
 // Sortable muscle mappings and insights helpers
 const getMuscleFocus = (muscleGroup: string, exerciseName: string) => {
   const clean = (muscleGroup || '').toLowerCase().trim();
@@ -114,8 +92,7 @@ const getKyronInsight = (idx: number, exerciseName: string) => {
   return 'Posicionamento estratégico para pico de contração sob fadiga acumulada.';
 };
 
-// Sortable item wrapper for an exercise card in the preparation screen
-interface SortablePrepExerciseCardProps {
+interface PrepExerciseCardProps {
   ex: WorkoutExercise;
   idx: number;
   total: number;
@@ -135,10 +112,9 @@ interface SortablePrepExerciseCardProps {
   onMoveUp: (idx: number) => void;
   onMoveDown: (idx: number) => void;
   preview?: { sets: number; reps: string; weight: number } | null;
-  isOverlay?: boolean;
 }
 
-const SortablePrepExerciseCard: React.FC<SortablePrepExerciseCardProps> = ({
+export const PrepExerciseCard: React.FC<PrepExerciseCardProps> = ({
   ex,
   idx,
   total,
@@ -158,17 +134,7 @@ const SortablePrepExerciseCard: React.FC<SortablePrepExerciseCardProps> = ({
   onMoveUp,
   onMoveDown,
   preview = null,
-  isOverlay = false,
 }) => {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: ex.id, disabled: isOverlay });
-
   const [isNotesExpanded, setIsNotesExpanded] = useState<boolean>(false);
   const { openExercisePreview } = useExercisePreview();
 
@@ -184,9 +150,6 @@ const SortablePrepExerciseCard: React.FC<SortablePrepExerciseCardProps> = ({
     }
   }, [ex.notes]);
 
-  const isCurrent = idx === 0;
-  const isNext = idx === 1;
-
   // Single line metrics row configuration
   const summary = readPlanSummary(ex);
   const setsCount = preview?.sets || summary.sets || ex.sets || 3;
@@ -195,125 +158,45 @@ const SortablePrepExerciseCard: React.FC<SortablePrepExerciseCardProps> = ({
   const weightPattern = shownWeight ? `${shownWeight} kg` : '0 kg';
   const metricsText = `${setsCount} ${setsCount === 1 ? 'série' : 'séries'} • ${repsPattern} reps • ${weightPattern}`;
 
-  // Smart placeholder when dragging the original element
-  if (isDragging && !isOverlay) {
-    return (
-      <div 
-        ref={setNodeRef}
-        style={{
-          transform: CSS.Transform.toString(transform),
-          transition,
-        }}
-        className="border border-dashed border-slate-300 bg-slate-50/70 rounded-lg min-h-[88px] flex flex-col items-center justify-center text-xs font-bold text-slate-400 select-none shadow-[inset_0_2px_8px_rgba(15,23,42,0.02)] gap-1.5 transition-all outline-none"
-      >
-        <span className="text-[10px] uppercase tracking-[0.25em] text-slate-400 font-black">Mover para esta posição</span>
-        <span className="text-[9px] text-slate-350 tracking-wider font-extrabold uppercase">{ex.exercise_name} (Posição {idx + 1})</span>
-      </div>
-    );
-  }
-
-  const style = isOverlay ? {
-    transform: 'scale(1.03)',
-    border: '1px solid #CBD5E1',
-    backgroundColor: '#FFFFFF',
-    boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)',
-  } : {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    zIndex: isDragging ? 200 : (activeMenuId === ex.id ? 150 : 1),
-  };
+  const exerciseName = ex.exercise_name || 'Exercício';
+  const metricButtonClass = "flex size-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-25";
 
   return (
     <motion.div
-      ref={isOverlay ? undefined : setNodeRef}
-      style={style}
-      layoutId={isOverlay ? undefined : `prep-row-${ex.id}`}
-      initial={isOverlay ? undefined : { opacity: 0, y: 10 }}
-      animate={isOverlay ? { scale: 1.03 } : {
-        opacity: 1,
-        y: 0,
-        scale: isDragging ? 1.015 : 1,
-      }}
+      layout="position"
+      layoutId={`prep-row-${ex.id}`}
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 320, damping: 28, mass: 0.7 }}
-      className={`relative px-2 py-2 transition-colors flex flex-col gap-2 ${
-        isOverlay ? 'bg-white rounded-xl shadow-lg ring-1 ring-slate-200' : 'bg-transparent hover:bg-slate-50/70'
-      }`}
+      style={{ zIndex: activeMenuId === ex.id ? 150 : 1 }}
+      className="relative flex flex-col gap-1 px-1.5 py-1 transition-colors hover:bg-slate-50/70"
     >
-      <div className="flex items-center gap-3 w-full min-h-[96px]">
-        {/* Premium Drag Handle & Reorder controls leftmost */}
-        <div className="w-10 h-[96px] shrink-0 flex flex-col items-center justify-between z-20 select-none">
-          {/* Arrow Up */}
-          <button
-            disabled={idx === 0}
-            onPointerDown={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              onMoveUp(idx);
-            }}
-            className="w-6 h-6 flex items-center justify-center rounded-lg transition-all text-slate-400 hover:text-[#7BA7FF] hover:bg-slate-100 active:scale-90 disabled:opacity-20 disabled:hover:bg-transparent"
-            title="Mover para cima"
-          >
-            <ChevronUp size={14} strokeWidth={3} />
-          </button>
-
-          {/* Grip Icon (actual drag target with listeners) */}
-          <div
-            {...(isOverlay ? {} : attributes)}
-            {...(isOverlay ? {} : listeners)}
-            style={{ touchAction: 'none' }}
-            className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-[#7BA7FF] opacity-60 hover:opacity-100 transition-all cursor-grab active:cursor-grabbing hover:scale-110 active:scale-90 group"
-            title="Arraste para reordenar"
-          >
-            <GripVertical size={20} className="transition-transform group-active:scale-90" />
-          </div>
-
-          {/* Arrow Down */}
-          <button
-            disabled={idx === total - 1}
-            onPointerDown={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              onMoveDown(idx);
-            }}
-            className="w-6 h-6 flex items-center justify-center rounded-lg transition-all text-slate-400 hover:text-[#7BA7FF] hover:bg-slate-100 active:scale-90 disabled:opacity-20 disabled:hover:bg-transparent"
-            title="Mover para baixo"
-          >
-            <ChevronDown size={14} strokeWidth={3} />
-          </button>
-        </div>
-
-        {/* Center column: Exercise Information column */}
-        <div 
-          className="flex-1 min-w-0 pr-1 cursor-pointer select-none group flex flex-col justify-center py-1"
-          onClick={() => {
-            if (ex.notes !== undefined) {
-              setIsNotesExpanded(!isNotesExpanded);
-            }
-          }}
-        >
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <h4 
-              className="text-base font-semibold text-slate-900 tracking-tight group-hover:text-[#7BA7FF] transition-colors leading-tight w-full"
-
-            >
-              {ex.exercise_name}
-            </h4>
-            {ex.is_optional && (
-              <span className="px-1.5 py-0.5 bg-amber-50 rounded text-[8px] font-black text-amber-600 uppercase tracking-widest shrink-0">
-                Bônus
-              </span>
+      <div className="flex w-full items-center gap-1.5">
+        <div className="min-w-0 flex-1">
+          <h4 className="flex min-w-0 items-center gap-1 text-sm font-semibold leading-tight text-slate-900 sm:text-base">
+            {ex.notes === undefined ? (
+              <span className="block min-w-0 truncate" title={exerciseName}>{exerciseName}</span>
+            ) : (
+              <button type="button" aria-expanded={isNotesExpanded} onClick={()=>setIsNotesExpanded(!isNotesExpanded)}
+                className="block min-w-0 truncate text-left focus-visible:outline-2 focus-visible:outline-blue-600"
+                title={exerciseName}>{exerciseName}</button>
             )}
-          </div>
-
-          {/* Metadata: subtle separation without heavy badges */}
-          <div className="flex flex-row flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-xs text-slate-500 font-semibold">
-            <span className="whitespace-nowrap">{setsCount} {setsCount === 1 ? 'série' : 'séries'}</span>
-            <span className="text-slate-300 font-normal">•</span>
-            <span className="whitespace-nowrap">{repsPattern} reps</span>
-            <span className="text-slate-300 font-normal">•</span>
-            <span className="whitespace-nowrap">{weightPattern}</span>
+            {ex.is_optional && (
+              <span className="shrink-0 rounded bg-amber-50 px-1 py-0.5 text-[8px] font-black uppercase tracking-widest text-amber-700">Bônus</span>
+            )}
+          </h4>
+          <div className="flex min-w-0 items-center justify-between gap-0.5">
+            <p className="min-w-0 truncate text-[11px] font-semibold text-slate-600 sm:text-xs" title={metricsText}>{metricsText}</p>
+            <div className="flex shrink-0" role="group" aria-label={`Reordenar ${exerciseName}`}>
+              <button type="button" className={metricButtonClass}
+                disabled={idx===0} onClick={()=>onMoveUp(idx)} aria-label={`Mover ${exerciseName} para cima`} title="Mover para cima">
+                <ChevronUp size={14} strokeWidth={3} aria-hidden="true"/>
+              </button>
+              <button type="button" className={metricButtonClass}
+                disabled={idx===total-1} onClick={()=>onMoveDown(idx)} aria-label={`Mover ${exerciseName} para baixo`} title="Mover para baixo">
+                <ChevronDown size={14} strokeWidth={3} aria-hidden="true"/>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -323,7 +206,7 @@ const SortablePrepExerciseCard: React.FC<SortablePrepExerciseCardProps> = ({
             type="button"
             aria-label={`Ver imagem de ${ex.exercise_name}`}
             title={ex.exercise_image ? 'Ver imagem do exercício' : 'Imagem indisponível'}
-            disabled={isOverlay || !ex.exercise_image}
+            disabled={!ex.exercise_image}
             onPointerDown={event => event.stopPropagation()}
             onClick={event => {
               event.stopPropagation();
@@ -393,6 +276,7 @@ const SortablePrepExerciseCard: React.FC<SortablePrepExerciseCardProps> = ({
               transition={{ duration: 0.12 }}
               className="absolute right-4 top-14 z-[105] bg-white rounded-2xl shadow-[0_12px_32px_rgba(15,23,42,0.12)] border border-slate-100 p-1.5 min-w-[170px] space-y-0.5"
             >
+              <p className="max-w-[15rem] break-words px-2 py-1 text-[11px] font-semibold text-slate-700">{exerciseName}</p>
               <button
                 onClick={() => {
                   onEditSetsReps(idx);
@@ -574,27 +458,6 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
   const [availableExercises, setAvailableExercises] = useState<Exercise[]>([]);
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
 
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const lastOverIdRef = React.useRef<string | null>(null);
-
-  // Setup sensors for dragging with tap-prevent criteria (adjusted sensitivity to prevent accidental reordering)
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 20, // Increased distance threshold to avoid accidental dragging on light scrolling
-      },
-    }),
-    useSensor(TouchSensor, {
-      activationConstraint: {
-        delay: 300, // Added press and hold requirement (300ms) on mobile to fully avoid accidental dragging
-        tolerance: 10,
-      },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
-  );
-
   // Unified callback to save modifications to state, localStorage fallback, and permanently to database
   const updateAndSaveExercises = useCallback(async (getNewExercises: (prev: WorkoutExercise[]) => WorkoutExercise[]) => {
     let prevList: WorkoutExercise[] = [];
@@ -720,45 +583,6 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
 
     loadData();
   }, [workoutId, showError, isGuestWorkout]);
-
-  // Drag start handler to initialize active dragging states
-  const handleDragStart = useCallback((event: any) => {
-    setActiveId(event.active.id);
-    setActiveMenuId(null);
-    playHapticFeedback('light');
-  }, []);
-
-  // Drag over handler to provide haptic feedback when order has changed
-  const handleDragOver = useCallback((event: any) => {
-    const { over } = event;
-    if (over && over.id !== lastOverIdRef.current) {
-      lastOverIdRef.current = over.id;
-      playHapticFeedback('light');
-    }
-  }, []);
-
-  // Handle Drag & Drop Ended reordering
-  const handleDragEnd = useCallback((event: DragEndEvent) => {
-    const { active, over } = event;
-    setActiveId(null);
-    lastOverIdRef.current = null;
-    if (over && active.id !== over.id) {
-      updateAndSaveExercises((prev) => {
-        const oldIdx = prev.findIndex((item) => item.id === active.id);
-        const newIdx = prev.findIndex((item) => item.id === over.id);
-        const next = arrayMove(prev, oldIdx, newIdx);
-        
-        // Re-calculate orders
-        return next.map((item, index) => ({
-          ...(item as any),
-          order: index + 1,
-        }));
-      });
-      playHapticFeedback('medium');
-    } else {
-      playHapticFeedback('light');
-    }
-  }, [updateAndSaveExercises]);
 
   const handleMoveUp = useCallback((idx: number) => {
     if (idx > 0) {
@@ -1182,7 +1006,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
 
         </header>
 
-        {/* Exercises List utilizing dnd-kit */}
+        {/* Exercises list; position is changed with the two buttons per row. */}
         <div className="mt-6 space-y-4">
           <div className="flex items-center justify-between px-1">
             <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
@@ -1209,104 +1033,32 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
             </div>
           ) : (
             <>
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragStart={handleDragStart}
-                onDragOver={handleDragOver}
-                onDragEnd={handleDragEnd}
-                autoScroll={{
-                  threshold: {
-                    top: 0.15,
-                    bottom: 0.15,
-                  },
-                  acceleration: 2,
-                }}
-              >
-                <SortableContext
-                  items={exercises.map(ex => ex.id)}
-                  strategy={verticalListSortingStrategy}
-                >
-                  <div className="divide-y divide-slate-200/70 border-y border-slate-200/70">
-                    {exercises.map((ex, idx) => (
-                      <SortablePrepExerciseCard
-                        key={ex.id}
-                        ex={ex}
-                        idx={idx}
-                        total={exercises.length}
-                        activeMenuId={activeMenuId}
-                        setActiveMenuId={setActiveMenuId}
-                        onUpdateWeight={handleUpdateWeight}
-                        onUpdateReps={handleUpdateReps}
-                        onEditSetsReps={handleEditSetsReps}
-                        onAddNote={handleAddNote}
-                        onUpdateNote={handleUpdateNote}
-                        onRemoveNote={handleRemoveNote}
-                        onReplace={handleOpenReplace}
-                        onRemove={handleRemoveExercise}
-                        onDuplicate={handleDuplicateExercise}
-                        onToggleOptional={handleToggleOptional}
-                        onAddBelow={handleOpenAddBelow}
-                        onMoveUp={handleMoveUp}
-                        onMoveDown={handleMoveDown}
-                        preview={previews.get(ex.id) || null}
-                      />
-                    ))}
-                  </div>
-                </SortableContext>
-
-                <DragOverlay adjustScale={true}>
-                  {activeId ? (() => {
-                    const activeEx = exercises.find(ex => ex.id === activeId);
-                    if (!activeEx) return null;
-                    const activeIdx = exercises.findIndex(ex => ex.id === activeId);
-                    return (
-                      <div className="opacity-95 pointer-events-none select-none">
-                        <SortablePrepExerciseCard
-                          ex={activeEx}
-                          idx={activeIdx}
-                          total={exercises.length}
-                          activeMenuId={null}
-                          setActiveMenuId={() => {}}
-                          onUpdateWeight={() => {}}
-                          onUpdateReps={() => {}}
-                          onEditSetsReps={() => {}}
-                          onAddNote={() => {}}
-                          onUpdateNote={() => {}}
-                          onRemoveNote={() => {}}
-                          onReplace={() => {}}
-                          onRemove={() => {}}
-                          onDuplicate={() => {}}
-                          onToggleOptional={() => {}}
-                          onAddBelow={() => {}}
-                          onMoveUp={() => {}}
-                          onMoveDown={() => {}}
-                          preview={previews.get(activeEx.id) || null}
-                          isOverlay={true}
-                        />
-                      </div>
-                    );
-                  })() : null}
-                </DragOverlay>
-              </DndContext>
-
-              {/* Float capsule indicating position under Active Dragging */}
-              <AnimatePresence>
-                {activeId && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 50, scale: 0.9 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 50, scale: 0.9 }}
-                    transition={{ type: 'spring', stiffness: 450, damping: 32 }}
-                    className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[1000] bg-slate-900/95 backdrop-blur-xl text-white px-4 py-2 rounded-full shadow-[0_8px_24px_rgba(15,23,42,0.25)] flex items-center gap-2 border border-slate-800 text-[11px] font-bold uppercase tracking-wider"
-                  >
-                    <span className="w-1.5 h-1.5 bg-[#7BA7FF] rounded-full animate-pulse" />
-                    <span>
-                      Movendo exercício &bull; Posição {exercises.findIndex(e => e.id === activeId) + 1} de {exercises.length}
-                    </span>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              <div className="divide-y divide-slate-200/70 border-y border-slate-200/70">
+                {exercises.map((ex, idx) => (
+                  <PrepExerciseCard
+                    key={ex.id}
+                    ex={ex}
+                    idx={idx}
+                    total={exercises.length}
+                    activeMenuId={activeMenuId}
+                    setActiveMenuId={setActiveMenuId}
+                    onUpdateWeight={handleUpdateWeight}
+                    onUpdateReps={handleUpdateReps}
+                    onEditSetsReps={handleEditSetsReps}
+                    onAddNote={handleAddNote}
+                    onUpdateNote={handleUpdateNote}
+                    onRemoveNote={handleRemoveNote}
+                    onReplace={handleOpenReplace}
+                    onRemove={handleRemoveExercise}
+                    onDuplicate={handleDuplicateExercise}
+                    onToggleOptional={handleToggleOptional}
+                    onAddBelow={handleOpenAddBelow}
+                    onMoveUp={handleMoveUp}
+                    onMoveDown={handleMoveDown}
+                    preview={previews.get(ex.id) || null}
+                  />
+                ))}
+              </div>
 
               <button
                 onClick={() => {
