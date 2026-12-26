@@ -1,0 +1,138 @@
+{
+  "source": "Original Kyron motion diagrams, no audio or external assets",
+  "fps": 24,
+  "width": 640,
+  "height": 360,
+  "clips": [
+    {
+      "file": "high-knees.mp4",
+      "poster": "high-knees.webp",
+      "frames": 48,
+      "durationSeconds": 2.0,
+      "videoBytes": 25179,
+      "posterBytes": 4314,
+      "videoSha256": "865e42fe7b02a0715987f7db37706acc8839273e4581606fb2e61f7b8930eb66",
+      "posterSha256": "3da469eedc988f15f2c0b6bf2c68c12566f890564250c0c8e35688f330a2db7a"
+    },
+    {
+      "file": "burpees.mp4",
+      "poster": "burpees.webp",
+      "frames": 115,
+      "durationSeconds": 4.792,
+      "videoBytes": 49143,
+      "posterBytes": 4348,
+      "videoSha256": "6a38ac811b4d32173d18c39daa2e2d5647f14598e651dc0239e04e9a0656f0ab",
+      "posterSha256": "bf65c2e6fc34d897377f7e631ac01e13bdd1cc32a9fd51d6fd79f6ac6ca26a2c"
+    },
+    {
+      "file": "lateral-jumps.mp4",
+      "poster": "lateral-jumps.webp",
+      "frames": 48,
+      "durationSeconds": 2.0,
+      "videoBytes": 21081,
+      "posterBytes": 4458,
+      "videoSha256": "ab1a3352098fdeb985bf3d1ad53c87c50f03dc043df47a1d61fda9a79a6f117a",
+      "posterSha256": "6f35a0fff7162488e96425a23ebedb6e5a81936fd88fa6a89267ec9442444df5"
+    },
+    {
+      "file": "mountain-climbers.mp4",
+      "poster": "mountain-climbers.webp",
+      "frames": 48,
+      "durationSeconds": 2.0,
+      "videoBytes": 33083,
+      "posterBytes": 6508,
+      "videoSha256": "5e6ca26098ab38b489245478533194138c0ade8cd397df0cf9ef608eaaee3cad",
+      "posterSha256": "17fb994a117f8981833ab40fe3c9f4ccdb56fcb2ba0458df50eef3ba9e42dc59"
+    },
+    {
+      "file": "squat-jumps.mp4",
+      "poster": "squat-jumps.webp",
+      "frames": 60,
+      "durationSeconds": 2.5,
+      "videoBytes": 28430,
+      "posterBytes": 4316,
+      "videoSha256": "a08ab3dc1dcdb68aa706953024a852343f617b40f0112d678667116efbb53430",
+      "posterSha256": "01ac0edb55bf941cce59ca84fb103885b4a9b738b15fd616cee90e3f5324fdae"
+    },
+    {
+      "file": "march.mp4",
+      "poster": "march.webp",
+      "frames": 58,
+      "durationSeconds": 2.417,
+      "videoBytes": 22295,
+      "posterBytes": 4218,
+      "videoSha256": "fac764dc048ccbe36af0a21d28b12222224f2838b5ebbece2efffc9859d9fa25",
+      "posterSha256": "08fe155e1c24c1e2165d1060b1743d3d2c3bd1eb7bb177ef29bb3692f7cfa621"
+    },
+    {
+      "file": "step-burpee.mp4",
+      "poster": "step-burpee.webp",
+      "frames": 132,
+      "durationSeconds": 5.5,
+      "videoBytes": 54404,
+      "posterBytes": 4578,
+      "videoSha256": "f1b710b904c5ca916b1e1037831875b7e29d475c477118fd8f13d069d3bee962",
+      "posterSha256": "1b46a1f932e7ae89bf84c7c8ce667791c8a6d8f1439526e9f200461c9e01754e"
+    },
+    {
+      "file": "lateral-step.mp4",
+      "poster": "lateral-step.webp",
+      "frames": 84,
+      "durationSeconds": 3.5,
+      "videoBytes": 39510,
+      "posterBytes": 5692,
+      "videoSha256": "4595debf27253e22773ff0c052f66adc6d30aff3f32154deb680e30d6401b1c3",
+      "posterSha256": "af3ec4767c40aac91b45f2c13ce193cd9d67dd5cf185d0cd4d7599289b67690f"
+    },
+    {
+      "file": "standing-climber.mp4",
+      "poster": "standing-climber.webp",
+      "frames": 77,
+      "durationSeconds": 3.208,
+      "videoBytes": 31992,
+      "posterBytes": 4116,
+      "videoSha256": "62c0505f3c67fbec6a426ef186c846827d10b88eb188adbd50d4fffcd436f9bb",
+      "posterSha256": "1d03f5c0bc586e812150feb6e0d897bcf2387fc521e3ce09e91833624972b839"
+    },
+    {
+      "file": "squat.mp4",
+      "poster": "squat.webp",
+      "frames": 77,
+      "durationSeconds": 3.208,
+      "videoBytes": 27391,
+      "posterBytes": 4310,
+      "videoSha256": "349d91908497aaaea15cb2c802d06e572393643ae3b14fb2bdc96243aba0c7b9",
+      "posterSha256": "ba290dc8b9a56f48fcb23b179d524c5c23092e9b7392fc4009dc5d9abe401877"
+    },
+    {
+      "file": "gentle-march.mp4",
+      "poster": "gentle-march.webp",
+      "frames": 77,
+      "durationSeconds": 3.208,
+      "videoBytes": 24013,
+      "posterBytes": 4376,
+      "videoSha256": "462597e75db715c246b63ebc8e143067627be14252b536be5bf7d97f459c18cd",
+      "posterSha256": "ead9a0f52b524f60b2329125ad72264ed2f5015b9df40247abc2b186793efad1"
+    },
+    {
+      "file": "mobility.mp4",
+      "poster": "mobility.webp",
+      "frames": 96,
+      "durationSeconds": 4.0,
+      "videoBytes": 27495,
+      "posterBytes": 4788,
+      "videoSha256": "435c693abf3360c1e80e597962148f93944c34f657871e2d09ccb6b460aa6442",
+      "posterSha256": "6c51b0c87d1e9f5efeb6a8401690f54981008efc86a92244998364fd497ff4cb"
+    },
+    {
+      "file": "breathing.mp4",
+      "poster": "breathing.webp",
+      "frames": 120,
+      "durationSeconds": 5.0,
+      "videoBytes": 22800,
+      "posterBytes": 4374,
+      "videoSha256": "065b9e7562ca215cb2d359a4230083663b6ba8e791dfa427970ac024550fed5a",
+      "posterSha256": "1bf2ab52ec14250900d7330ebbbc3ea78732bf769e38e0dee40447e8156862a5"
+    }
+  ]
+}
