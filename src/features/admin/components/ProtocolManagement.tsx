@@ -39,6 +39,8 @@ import { cloudinaryService } from '../../../services/cloudinaryService';
 import { useAdminStore } from '../../../store/adminStore';
 import { authApi } from '../../../lib/api/authApi';
 import { ExerciseBuilderComponent } from './ExerciseBuilderComponent';
+import { EMPTY_REPLACEMENT_FILTERS, filterReplacementCandidates, getReplacementDefaults, getReplacementFilterOptions, type ReplacementFilters } from '../../../lib/exercises/replacementFilters';
+import { ReplacementRefinements } from '../../../components/ReplacementRefinements';
 
 export const ProtocolManagement: React.FC = () => {
   const { exercises } = useAdminStore();
@@ -283,6 +285,7 @@ export const ProtocolManagement: React.FC = () => {
   const [builderActiveWorkoutId, setBuilderActiveWorkoutId] = useState<string | null>(null);
   const [builderExSearchQuery, setBuilderExSearchQuery] = useState<string>('');
   const [builderReplacingIndex, setBuilderReplacingIndex] = useState<number | null>(null);
+  const [builderReplacementFilters, setBuilderReplacementFilters] = useState<ReplacementFilters>({ ...EMPTY_REPLACEMENT_FILTERS });
 
   // Feedback State
   const [builderToast, setBuilderToast] = useState<string | null>(null);
@@ -3932,6 +3935,7 @@ export const ProtocolManagement: React.FC = () => {
                                                onClick={() => {
                                                  setBuilderActiveWorkoutId(w.id);
                                                  setBuilderReplacingIndex(exIdx);
+                                                 setBuilderReplacementFilters(getReplacementDefaults(ex, exercises));
                                                  setBuilderExSearchQuery('');
                                                }}
                                                className="text-[9px] text-blue-500 font-extrabold flex items-center mt-1 text-left"
@@ -4055,11 +4059,17 @@ export const ProtocolManagement: React.FC = () => {
                                   />
                                 </div>
 
+                                {builderReplacingIndex !== null && (
+                                  <ReplacementRefinements filters={builderReplacementFilters}
+                                    options={getReplacementFilterOptions(exercises)}
+                                    onChange={setBuilderReplacementFilters} showMuscle
+                                    onReset={() => { setBuilderReplacementFilters({ ...EMPTY_REPLACEMENT_FILTERS }); setBuilderExSearchQuery(''); }} />
+                                )}
                                 {/* List matches */}
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 pt-1.5 max-h-36 overflow-y-auto">
-                                  {exercises
-                                    .filter(ex => ex.is_active && ex.name?.toLowerCase().includes(builderExSearchQuery.toLowerCase()))
-                                    .slice(0, 8)
+                                  {(builderReplacingIndex !== null
+                                    ? filterReplacementCandidates(exercises, w.exercises?.[builderReplacingIndex], builderExSearchQuery, builderReplacementFilters)
+                                    : exercises.filter(ex => ex.is_active && ex.name?.toLowerCase().includes(builderExSearchQuery.toLowerCase())).slice(0, 8))
                                     .map((filteredExItem) => (
                                       <button
                                         type="button"

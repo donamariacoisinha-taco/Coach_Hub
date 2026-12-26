@@ -15,12 +15,11 @@ import {
 } from 'lucide-react';
 import { PremiumProtocolExercise } from '../../../types/protocol_4_0';
 import { Exercise } from '../../../types';
-import { getExerciseBiomechanics } from '../../../lib/exercises/exerciseTaxonomy';
+import { filterReplacementCandidates, getReplacementScore } from '../../../lib/exercises/replacementFilters';
+import { useReplacementFilters } from '../../../hooks/useReplacementFilters';
+import { ReplacementRefinements } from '../../../components/ReplacementRefinements';
 import {
   buildExerciseFilterGroups,
-  buildExerciseSearchText,
-  exerciseMatchesMuscleFilter,
-  normalizeExerciseFilterText,
 } from '../../../lib/exercises/exerciseFilters';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -70,124 +69,29 @@ export const ProtocolExerciseCard: React.FC<ProtocolExerciseCardProps> = React.m
   const [isExpanded, setIsExpanded] = useState(false);
   const [isReplacing, setIsReplacing] = useState(false);
   const [replaceSearchQuery, setReplaceSearchQuery] = useState('');
-  const [replaceActiveTag, setReplaceActiveTag] = useState('Sugestões');
-
-  const replaceTaxonomy = useMemo(
-    () => buildExerciseFilterGroups(exerciseLibrary || []),
-    [exerciseLibrary],
-  );
-
-  const replaceMainGroups = useMemo(
-    () => ['Sugestões', 'Todos', ...replaceTaxonomy.map((group) => group.name)],
-    [replaceTaxonomy],
-  );
-
-  const replaceActiveMainGroup = useMemo(() => {
-    if (replaceActiveTag === 'Sugestões' || replaceActiveTag === 'Todos') return replaceActiveTag;
-    return replaceTaxonomy.find((group) => (
-      group.name === replaceActiveTag
-      || group.subgroups.some((subgroup) => subgroup.name === replaceActiveTag)
-    ))?.name || 'Todos';
-  }, [replaceActiveTag, replaceTaxonomy]);
-
-  const replaceSubGroups = useMemo(() => {
-    if (replaceActiveMainGroup === 'Sugestões' || replaceActiveMainGroup === 'Todos') {
-      return [];
-    }
-    return replaceTaxonomy.find((group) => group.name === replaceActiveMainGroup)
-      ?.subgroups.map((subgroup) => subgroup.name) || [];
-  }, [replaceActiveMainGroup, replaceTaxonomy]);
-
+  const catalog = useMemo(() => exerciseLibrary || [], [exerciseLibrary]);
+  const original = useMemo(() => catalog.find(ex => ex.id === exercise.exercise_id) || {
+    exercise_id: exercise.exercise_id, name: details?.name, muscle_group: details?.muscle_group,
+  }, [catalog, exercise.exercise_id, details?.name, details?.muscle_group]);
+  const replacement = useReplacementFilters(original, catalog, isReplacing);
+  const replaceActiveTag = replacement.filters.muscle || 'Todos';
+  const replaceTaxonomy = useMemo(() => buildExerciseFilterGroups(catalog), [catalog]);
+  const replaceMainGroups = useMemo(() => ['Todos', ...replaceTaxonomy.map(group => group.name)], [replaceTaxonomy]);
+  const replaceActiveMainGroup = replaceTaxonomy.find(group => group.name === replaceActiveTag
+    || group.subgroups.some(subgroup => subgroup.name === replaceActiveTag))?.name || 'Todos';
+  const replaceSubGroups = replaceTaxonomy.find(group => group.name === replaceActiveMainGroup)
+    ?.subgroups.map(subgroup => subgroup.name) || [];
+  const setReplaceActiveTag = (tag: string) => {
+    if (tag === 'Todos' || tag === 'Sugestões') {
+      replacement.resetFilters();
+      setReplaceSearchQuery('');
+    } else replacement.setFilters({ ...replacement.filters, muscle: tag });
+  };
   const filteredReplaceLibrary = useMemo(() => {
-    if (!exerciseLibrary) return [];
-    
-    const currentEx = exerciseLibrary.find(ex => ex.id === exercise.exercise_id);
-    const getBiomechanics = (ex: Exercise) => ex.biomechanics || getExerciseBiomechanics(ex);
-    
-    // Calculate match score for replacement candidates
-    const getReplacementScore = (candidate: Exercise) => {
-      if (!currentEx) {
-        // Fallback to legacy muscle_group match
-        const sameMuscle = (candidate.muscle_group || '').toLowerCase() === (details?.muscle_group || '').toLowerCase();
-        return sameMuscle ? 10 : 0;
-      }
-      
-      const curBio = getBiomechanics(currentEx);
-      const candBio = getBiomechanics(candidate);
-      
-      let score = 0;
-      
-      // Pattern match: Isolation vs Compound
-      if (curBio.movement_pattern && candBio.movement_pattern && curBio.movement_pattern === candBio.movement_pattern) {
-        score += 5;
-      }
-      
-      // Primary group match
-      if (curBio.primary_group && candBio.primary_group && curBio.primary_group === candBio.primary_group) {
-        score += 10;
-      }
-      
-      // Agonist muscle overlap
-      const curAgonists = curBio.agonist_muscles || [];
-      const candAgonists = candBio.agonist_muscles || [];
-      curAgonists.forEach(am => {
-        if (candAgonists.includes(am)) {
-          score += 6;
-        }
-      });
-
-      // Synergist overlap
-      const curSynergists = curBio.synergist_muscles || [];
-      const candSynergists = candBio.synergist_muscles || [];
-      curSynergists.forEach(sm => {
-        if (candSynergists.includes(sm)) {
-          score += 2;
-        }
-      });
-      
-      // Equipment overlap
-      const curEquip = curBio.equipment_needed || [];
-      const candEquip = candBio.equipment_needed || [];
-      curEquip.forEach(eq => {
-        if (candEquip.includes(eq)) {
-          score += 1;
-        }
-      });
-      
-      return score;
-    };
-
-    // Filter library candidates excluding the current exercise itself
-    let candidates = exerciseLibrary.filter(ex => ex.id !== exercise.exercise_id && ex.is_active !== false);
-
-    // Apply active filter tag
-    if (replaceActiveTag === 'Sugestões') {
-      // Show suggestions ranked by biomechanics score
-    } else if (replaceActiveTag !== 'Todos') {
-      candidates = candidates.filter(ex => exerciseMatchesMuscleFilter(ex, replaceActiveTag));
-    }
-
-    // Apply text query filtering if present
-    if (replaceSearchQuery.trim()) {
-      const q = normalizeExerciseFilterText(replaceSearchQuery);
-      candidates = candidates.filter(ex => buildExerciseSearchText(ex).includes(q));
-    }
-
-    // Sort candidates
-    if (replaceActiveTag === 'Sugestões') {
-      return candidates
-        .map((item) => ({ item, score: getReplacementScore(item) }))
-        .sort((a, b) => b.score - a.score || a.item.name.localeCompare(b.item.name, 'pt-BR'))
-        .slice(0, 8);
-    } else {
-      if (replaceActiveTag !== 'Todos') {
-        candidates = candidates.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-      } else {
-        candidates = candidates.sort((a, b) => a.name.localeCompare(b.name));
-      }
-      return candidates.slice(0, 40).map((item) => ({ item, score: undefined }));
-    }
-  }, [replaceSearchQuery, replaceActiveTag, exerciseLibrary, exercise.exercise_id, details?.muscle_group]);
+    if (!isReplacing) return [];
+    return filterReplacementCandidates(catalog, original, replaceSearchQuery, replacement.filters)
+      .map(item => ({ item, score: getReplacementScore(item, original) }));
+  }, [isReplacing, catalog, original, replaceSearchQuery, replacement.filters]);
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -533,7 +437,7 @@ export const ProtocolExerciseCard: React.FC<ProtocolExerciseCardProps> = React.m
             <div className="flex items-center justify-between mb-2">
               <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1">
                 <RefreshCw size={10} className="text-blue-500 animate-spin-slow" />
-                Substituir por... {replaceActiveTag !== 'Sugestões' && replaceActiveTag !== 'Todos' ? `(${replaceActiveTag})` : ''}
+                Substituir por... {replaceActiveTag !== 'Todos' ? `(${replaceActiveTag})` : ''}
               </span>
               <button
                 type="button"
@@ -565,7 +469,7 @@ export const ProtocolExerciseCard: React.FC<ProtocolExerciseCardProps> = React.m
                         : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50 hover:border-slate-300'
                     }`}
                   >
-                    {tag === 'Sugestões' ? '⭐ Sugestões' : tag}
+                    {tag}
                   </button>
                 );
               })}
@@ -609,13 +513,15 @@ export const ProtocolExerciseCard: React.FC<ProtocolExerciseCardProps> = React.m
               <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
-                placeholder={`Pesquisar em ${replaceActiveTag === 'Sugestões' ? 'Sugestões inteligentes' : replaceActiveTag}...`}
+                placeholder={`Pesquisar em ${replaceActiveTag}...`}
                 value={replaceSearchQuery}
                 onChange={(e) => setReplaceSearchQuery(e.target.value)}
                 className="w-full h-8 pl-8 pr-3 rounded-lg bg-white border border-slate-200 text-xs placeholder:text-slate-400 font-semibold focus:outline-none focus:border-blue-500 font-bold"
               />
             </div>
 
+            <ReplacementRefinements filters={replacement.filters} options={replacement.options}
+              onChange={replacement.setFilters} onReset={() => { replacement.resetFilters(); setReplaceSearchQuery(''); }} />
             <div className="space-y-1.5 max-h-[160px] overflow-y-auto">
               {filteredReplaceLibrary.length === 0 ? (
                 <div className="text-center py-4 text-slate-400 text-[10px] font-semibold">
@@ -654,13 +560,13 @@ export const ProtocolExerciseCard: React.FC<ProtocolExerciseCardProps> = React.m
                     {/* Biomechanical match score or standard badge */}
                     {score !== undefined ? (
                       <span className={`text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded shrink-0 ml-2 ${
-                        score >= 18 
+                        score >= 70 
                           ? 'bg-green-500/10 text-green-600'
-                          : score >= 10 
+                          : score >= 40 
                           ? 'bg-blue-500/10 text-blue-600'
                           : 'bg-slate-500/10 text-slate-500'
                       }`}>
-                        {score >= 18 ? '🔥 Perfeito' : score >= 10 ? '✨ Similar' : 'Compatível'}
+                        {score >= 70 ? 'Muito próximo' : score >= 40 ? 'Similar' : 'Outra opção'}
                       </span>
                     ) : null}
                   </button>

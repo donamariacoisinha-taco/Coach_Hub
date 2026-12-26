@@ -61,7 +61,10 @@ import { fetchWithRetry } from "../../lib/utils";
 import { athleteMemoryEngine, playSensoryTone, playHapticFeedback } from "../../services/athleteMemoryEngine";
 import { createGuestWorkout, claimGuestStorageMigrationNoticeDisplay, consumeGuestStorageMigrationNotice, finishGuestWorkout, getGuestWorkout, getOrCreateGuestWorkoutSession, migrateGuestStorage, readGuestWorkoutTemp, saveGuestWorkoutTemp, updateGuestWorkoutExercises, validateGuestWorkoutSession } from "../../lib/guest/guestPersistence";
 import { ExerciseSelectorRow } from "./ExerciseSelectorRow";
-import { sortReplacementCandidates, filterExerciseSelectorCandidates, remapIndexedExerciseState, replaceOrSwapExercise } from "./exerciseSelector";
+import { filterExerciseSelectorCandidates, remapIndexedExerciseState, replaceOrSwapExercise } from "./exerciseSelector";
+import { filterReplacementCandidates } from "../../lib/exercises/replacementFilters";
+import { useReplacementFilters } from "../../hooks/useReplacementFilters";
+import { ReplacementRefinements } from "../../components/ReplacementRefinements";
 import { shouldCloseSheetFromDrag } from "../../lib/ui/sheetGestures";
 import { buildExerciseFilterGroups } from "../../lib/exercises/exerciseFilters";
 
@@ -853,7 +856,21 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   const [newWorkoutName, setNewWorkoutName] = useState("Nova ficha do treino");
   const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedMuscleGroup, setSelectedMuscleGroup] = useState<string>('Tudo');
+  const [addSelectedMuscleGroup, setAddSelectedMuscleGroup] = useState<string>('Tudo');
+  const replacementOriginal = exerciseSelectorMode === 'replace' && replaceIndex !== null ? exercises[replaceIndex] : undefined;
+  const replacement = useReplacementFilters(replacementOriginal, allAvailableExercises, showExercisesList && exerciseSelectorMode === 'replace');
+  const selectedMuscleGroup = exerciseSelectorMode === 'replace' ? replacement.filters.muscle || 'Tudo' : addSelectedMuscleGroup;
+  const setSelectedMuscleGroup = (group: string) => {
+    if (exerciseSelectorMode === 'replace') {
+      if (group === 'Tudo') {
+        replacement.resetFilters();
+        setSearchQuery('');
+      } else replacement.setFilters({ ...replacement.filters, muscle: group });
+    } else setAddSelectedMuscleGroup(group);
+  };
+  useEffect(() => {
+    if (showExercisesList && exerciseSelectorMode) setSearchQuery('');
+  }, [showExercisesList, exerciseSelectorMode, replaceIndex]);
   const [selectedEquipment, setSelectedEquipment] = useState<string>('Todos');
   const [favoritesList, setFavoritesList] = useState<string[]>([]);
   const [favoriteOwnerId, setFavoriteOwnerId] = useState<string | null>(null);
@@ -1561,9 +1578,11 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
   const filteredSelectorExercises = useMemo(() => {
     if (!allAvailableExercises) return [];
-    const results = filterExerciseSelectorCandidates(allAvailableExercises, searchQuery, selectedMuscleGroup);
-    return exerciseSelectorMode === 'replace' ? sortReplacementCandidates(results, favoritesList) : results;
-  }, [allAvailableExercises, searchQuery, selectedMuscleGroup, exerciseSelectorMode, favoritesList]);
+    if (exerciseSelectorMode === 'replace') {
+      return filterReplacementCandidates(allAvailableExercises, replacementOriginal, searchQuery, replacement.filters, favoritesList);
+    }
+    return filterExerciseSelectorCandidates(allAvailableExercises, searchQuery, selectedMuscleGroup);
+  }, [allAvailableExercises, searchQuery, selectedMuscleGroup, exerciseSelectorMode, favoritesList, replacementOriginal, replacement.filters]);
 
   const selectorFilterGroups = useMemo(
     () => buildExerciseFilterGroups(allAvailableExercises),
@@ -1577,13 +1596,13 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   ), [selectorFilterGroups, selectedMuscleGroup]);
 
   useEffect(() => {
-    if (selectedMuscleGroup === 'Tudo') return;
+    if (exerciseSelectorMode === 'replace' || addSelectedMuscleGroup === 'Tudo') return;
     const stillAvailable = selectorFilterGroups.some((group) => (
-      group.name === selectedMuscleGroup
-      || group.subgroups.some((subgroup) => subgroup.name === selectedMuscleGroup)
+      group.name === addSelectedMuscleGroup
+      || group.subgroups.some((subgroup) => subgroup.name === addSelectedMuscleGroup)
     ));
-    if (!stillAvailable) setSelectedMuscleGroup('Tudo');
-  }, [selectorFilterGroups, selectedMuscleGroup]);
+    if (!stillAvailable) setAddSelectedMuscleGroup('Tudo');
+  }, [selectorFilterGroups, addSelectedMuscleGroup, exerciseSelectorMode]);
 
   const [finishing, setFinishing] = useState(false);
   const [pendingSetToComplete, setPendingSetToComplete] = useState<number | null>(null);
@@ -5078,7 +5097,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                 /* ================= PREMIUM EXERCISE SELECTOR ================= */
                 <div className="flex-1 flex flex-col min-h-0">
                   {/* Selector Header */}
-                  <div className="flex items-center gap-3 mb-4 shrink-0">
+                  <div className="flex items-center gap-3 mb-2 shrink-0">
                     <button 
                       onClick={() => setExerciseSelectorMode(null)}
                       className="p-2 -ml-2 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-50 transition-colors"
@@ -5098,7 +5117,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                   </div>
 
                   {/* Selector Search Input */}
-                  <div className="relative mb-4 shrink-0">
+                  <div className="relative mb-2 shrink-0">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                     <input 
                       type="text"
@@ -5118,7 +5137,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                   </div>
 
                   {/* Canonical category/subcategory filters derived from available exercises. */}
-                  <div className="space-y-2 pb-3 mb-4 shrink-0">
+                  <div className="space-y-1.5 pb-1 mb-1 shrink-0">
                     <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
                       {['Tudo', ...selectorFilterGroups.map((group) => group.name)].map((cat) => {
                         const isActive = cat === 'Tudo'
@@ -5165,6 +5184,14 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                     )}
                   </div>
 
+                  {exerciseSelectorMode === 'replace' && (
+                    <div className="shrink-0 mb-2">
+                      <ReplacementRefinements filters={replacement.filters} options={replacement.options}
+                        onChange={replacement.setFilters}
+                        onReset={() => { replacement.resetFilters(); setSearchQuery(''); }} />
+                    </div>
+                  )}
+
                   {/* Keep suggestions in the add flow, not in the replacement sheet. */}
                   {exerciseSelectorMode === 'add' && <div className="space-y-2 mb-4 shrink-0">
                     {getSmartSelectorContext().map((adv, idx) => (
@@ -5201,7 +5228,10 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                       </div>
                     ) : filteredSelectorExercises.length === 0 ? (
                       <div className="text-center py-10">
-                        <p className="text-xs font-semibold text-slate-400">Nenhum exercício científico correspondente.</p>
+                        <p className="text-xs font-semibold text-slate-400">Nenhum exercício correspondente a estes filtros.</p>
+                        {exerciseSelectorMode === 'replace' && <button type="button"
+                          onClick={() => { replacement.resetFilters(); setSearchQuery(''); }}
+                          className="min-h-[44px] font-semibold text-xs text-indigo-600">Limpar filtros e pesquisar na biblioteca</button>}
                       </div>
                     ) : (
                       filteredSelectorExercises.map((ex) => (

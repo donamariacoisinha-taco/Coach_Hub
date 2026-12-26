@@ -1,14 +1,14 @@
 
 import React from 'react';
 import { motion, AnimatePresence, useDragControls } from 'motion/react';
-import { X, Search, Sparkles, Check } from 'lucide-react';
+import { X, Search } from 'lucide-react';
 import { Exercise } from '../types';
 import { useExerciseFilters } from '../hooks/useExerciseFilters';
 import { FilterChips } from './FilterChips';
 import { SubFilterChips } from './SubFilterChips';
 import { ExerciseListItem } from './ExerciseListItem';
-import { useExercisePreview } from '../context/ExercisePreviewContext';
 import { shouldCloseSheetFromDrag } from '../lib/ui/sheetGestures';
+import { ReplacementRefinements } from './ReplacementRefinements';
 
 interface ExerciseReplaceScreenProps {
   isOpen: boolean;
@@ -29,7 +29,6 @@ export const ExerciseReplaceScreen: React.FC<ExerciseReplaceScreenProps> = ({
   currentExercise,
   favoriteIds = new Set<string>()
 }) => {
-  const { openExercisePreview } = useExercisePreview();
   const sheetDragControls = useDragControls();
   const {
     search,
@@ -39,10 +38,11 @@ export const ExerciseReplaceScreen: React.FC<ExerciseReplaceScreenProps> = ({
     selectedCut,
     setSelectedCut,
     filteredExercises,
-    suggestions,
     availableMuscles,
-    availableCuts
-  } = useExerciseFilters(availableExercises, currentExercise, favoriteIds);
+    availableCuts,
+    replacement,
+    resetAll,
+  } = useExerciseFilters(availableExercises, replacingIndex !== null ? currentExercise : undefined, favoriteIds, isOpen);
 
   const [selectedItems, setSelectedItems] = React.useState<Exercise[]>([]);
 
@@ -106,11 +106,12 @@ export const ExerciseReplaceScreen: React.FC<ExerciseReplaceScreenProps> = ({
               <div className="w-12 h-1.5 bg-slate-200 rounded-full" />
             </div>
             
-            <header className="px-8 pt-4 pb-4 flex justify-between items-center bg-[#F7F8FA]">
-              <div className="flex flex-col">
-                <h3 className="text-2xl font-black tracking-tighter text-slate-900 uppercase">
+            <header className="px-6 pt-1 pb-2 flex justify-between items-center bg-[#F7F8FA] shrink-0">
+              <div className="flex flex-col min-w-0 pr-3">
+                <h3 className="text-xl font-black tracking-tighter text-slate-900 uppercase">
                   {replacingIndex !== null ? 'Substituir' : 'Biblioteca'}
                 </h3>
+                {replacingIndex !== null && currentExercise && <p className="text-xs text-slate-600 truncate mt-1">Substituindo: {currentExercise.exercise_name || currentExercise.name}</p>}
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">
                   {filteredExercises.length} opções disponíveis {replacingIndex === null && selectedItems.length > 0 && `• ${selectedItems.length} selecionados`}
                 </p>
@@ -124,19 +125,19 @@ export const ExerciseReplaceScreen: React.FC<ExerciseReplaceScreenProps> = ({
             </header>
 
             {/* SEARCH & FILTERS STICKY AREA */}
-            <div className="bg-[#F7F8FA] z-20 space-y-4 pb-4">
+            <div className="bg-[#F7F8FA] z-20 space-y-2 pb-3 shrink-0">
               <div className="px-8">
                 <div className="relative">
                   <Search size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-300" />
                   <input 
                     type="text" 
-                    autoFocus
+                    autoFocus={replacingIndex === null}
                     autoComplete="off"
                     name="exercise-library-search"
                     placeholder="BUSCAR EXERCÍCIO..." 
                     value={search}
                     onChange={e => setSearch(e.target.value)}
-                    className="w-full pl-14 pr-6 h-14 bg-white border border-slate-100 rounded-full text-slate-900 font-bold text-sm outline-none focus:border-slate-900 transition-all uppercase tracking-widest placeholder:text-slate-200 shadow-sm"
+                    className="w-full pl-14 pr-6 h-12 bg-white border border-slate-100 rounded-full text-slate-900 font-bold text-sm outline-none focus:border-slate-900 transition-all uppercase tracking-widest placeholder:text-slate-200 shadow-sm"
                   />
                 </div>
               </div>
@@ -144,7 +145,7 @@ export const ExerciseReplaceScreen: React.FC<ExerciseReplaceScreenProps> = ({
               <div className="space-y-2">
                 <FilterChips 
                    muscles={availableMuscles}
-                   selectedMuscle={selectedMuscle} 
+                   selectedMuscle={selectedMuscle || 'Tudo'} 
                    onSelect={handleMuscleSelect} 
                 />
                 <SubFilterChips 
@@ -153,6 +154,12 @@ export const ExerciseReplaceScreen: React.FC<ExerciseReplaceScreenProps> = ({
                   onSelect={setSelectedCut} 
                 />
               </div>
+              {replacingIndex !== null && (
+                <div className="px-6">
+                  <ReplacementRefinements filters={replacement.filters} options={replacement.options}
+                    onChange={replacement.setFilters} onReset={resetAll} />
+                </div>
+              )}
             </div>
 
             {/* CONTENT AREA */}
@@ -161,56 +168,6 @@ export const ExerciseReplaceScreen: React.FC<ExerciseReplaceScreenProps> = ({
               style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
             >
               
-              {/* SUGGESTIONS SECTION */}
-              {suggestions.length > 0 && !search && !selectedMuscle && (
-                <div className="px-8 pt-8 pb-4">
-                  <div className="flex items-center gap-2 mb-4">
-                    <Sparkles size={14} className="text-blue-500" />
-                    <span className="text-[10px] font-black text-slate-900 uppercase tracking-widest">Sugeridos para você</span>
-                  </div>
-                  <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2">
-                    {suggestions.map((ex) => {
-                      const isSelected = selectedItems.some(item => item.id === ex.id);
-                      return (
-                        <button 
-                          key={ex.id}
-                          onClick={() => handleItemClick(ex)}
-                          className={`shrink-0 w-44 rounded-3xl p-5 text-left space-y-4 active:scale-95 transition-all border-2 shadow-sm relative ${
-                            isSelected 
-                              ? 'border-[#7BA7FF]/65 bg-[#F4F8FF]' 
-                              : 'bg-slate-50 border-transparent hover:border-blue-100'
-                          }`}
-                        >
-                          <div 
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openExercisePreview(
-                                ex.name || "",
-                                ex.image_url || 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=100&h=100&auto=format&fit=crop',
-                                ex.muscle_group || ""
-                              );
-                            }}
-                            className="w-[72px] h-12 bg-white rounded-2xl flex items-center justify-center p-2 shadow-sm cursor-zoom-in hover:scale-[1.05] active:scale-95 transition-all"
-                          >
-                            <img src={ex.image_url} className="w-full h-full object-contain mix-blend-multiply" referrerPolicy="no-referrer" />
-                          </div>
-                          <div>
-                            <h5 className="text-[12px] font-bold text-slate-900 leading-tight line-clamp-2">{ex.name}</h5>
-                            <p className="text-[9px] font-black text-blue-600 uppercase tracking-widest mt-1">{ex.muscle_group}</p>
-                          </div>
-
-                          {replacingIndex === null && isSelected && (
-                            <div className="absolute top-3 right-3 bg-[#7BA7FF] text-white w-5 h-5 rounded-full flex items-center justify-center shadow-md">
-                              <Check size={11} strokeWidth={3} />
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
               {/* MAIN LIST */}
               <div className="pt-4">
                 {filteredExercises.length > 0 ? (
@@ -234,6 +191,7 @@ export const ExerciseReplaceScreen: React.FC<ExerciseReplaceScreenProps> = ({
                       <Search size={32} />
                     </div>
                     <p className="text-slate-400 text-sm font-medium">Nenhum exercício encontrado para esses filtros.</p>
+                    <button type="button" onClick={resetAll} className="min-h-[44px] rounded-xl px-3 text-indigo-600 font-semibold text-sm">Limpar filtros e pesquisar na biblioteca</button>
                   </div>
                 )}
               </div>
