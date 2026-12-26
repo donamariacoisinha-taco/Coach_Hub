@@ -138,6 +138,6 @@ export function Hiit15Media({ phase, running, catalog }: { phase: HiitPhase; run
         </button>
       </div>}
     </div>
-    <figcaption className="shrink-0 px-2 py-1.5 text-center text-xs font-medium leading-tight text-slate-600">{caption}</figcaption>
+    <figcaption className="shrink-0 px-2 py-1 text-center text-[11px] font-medium leading-tight text-slate-600">{caption}</figcaption>
   </figure>;
 }

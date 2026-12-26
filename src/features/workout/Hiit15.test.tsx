@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(), goBack: vi.fn(),
-  getExercises: vi.fn(async () => [{ id: 'library-1', name: 'Cardio da biblioteca', muscle_group: 'Cardio', muscle_group_id: 'cardio', movement_pattern: 'cardio', training_goal: 'endurance', type: 'bodyweight', instructions: 'Movimento controlado', is_active: true, difficulty_level: 'intermediate' }]),
+  getExercises: vi.fn(async () => [{ id: 'library-1', name: 'Cardio da biblioteca', image_url: 'https://example.test/cardio-reference.webp', muscle_group: 'Cardio', muscle_group_id: 'cardio', movement_pattern: 'cardio', training_goal: 'endurance', type: 'bodyweight', instructions: 'Movimento controlado', is_active: true, difficulty_level: 'intermediate' }]),
   getFavorites: vi.fn(async () => ['library-1']),
   openSelector: vi.fn(),
 }));
@@ -17,9 +17,12 @@ vi.mock('../../components/ExerciseReplaceScreen', () => ({
     return <div role="dialog" aria-label="Substituir estação">{props.availableExercises.map((ex: any) => <button key={ex.id} onClick={() => props.onSelect(ex)}>{ex.name}</button>)}</div>;
   }
 }));
-vi.mock('./Hiit15Media', () => ({
-  Hiit15Media: (props: { phase: { id: string }; running: boolean }) => <span data-testid="mock-hiit-media" data-phase-id={props.phase.id} data-running={String(props.running)}>Demonstração teste</span>,
-}));
+vi.mock('./Hiit15Media', async () => {
+  const actual = await vi.importActual<typeof import('./Hiit15Media')>('./Hiit15Media');
+  return { ...actual,
+    Hiit15Media: (props: { phase: { id: string }; running: boolean }) => <span data-testid="mock-hiit-media" data-phase-id={props.phase.id} data-running={String(props.running)}>Demonstração teste</span>,
+  };
+});
 import Hiit15, { Hiit15CatalogCard, Hiit15History } from './Hiit15';
 import { readHiitHistory, readHiitPreference } from '../../domain/workout/hiit15';
 
@@ -31,6 +34,35 @@ describe('Acesso ao HIIT 15', () => {
     expect(screen.getByRole('heading', { name: 'HIIT 15 — Cardio Intenso' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Ver programa' }));
     expect(mocks.navigate).toHaveBeenCalledWith('hiit15');
+  });
+  it('compacta a ficha com tempo global, miniaturas corretas e iniciar fora da área rolável', async () => {
+    render(<Hiit15 />);
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    const content = screen.getByTestId('hiit-scroll-content');
+    const dock = screen.getByTestId('hiit-action-dock');
+    const list = screen.getByTestId('hiit-station-list');
+    expect(content.contains(dock)).toBe(false);
+    expect(dock.contains(screen.getByRole('button', { name: 'Iniciar · 15:00' }))).toBe(true);
+    expect(within(dock).getByText(/Dor no peito, sensação de desmaio/)).toBeTruthy();
+    expect(within(list).getAllByRole('listitem')).toHaveLength(5);
+    expect(within(list).queryByText(/segundos de esforço|30s esforço/)).toBeNull();
+    expect(screen.getByTestId('hiit-global-work-rest').textContent).toContain('30s esforço · 30s recuperação');
+    expect(within(list).getByRole('img', { name: 'Demonstração: Burpee' }).getAttribute('src')).toBe('/hiit15-media/burpees.webp');
+    const details = within(list).getByRole('button', { name: 'Detalhes de Burpee' });
+    fireEvent.click(details);
+    expect(details.getAttribute('aria-expanded')).toBe('true');
+    expect(document.getElementById(details.getAttribute('aria-controls')!)?.hidden).toBe(false);
+    fireEvent.click(details);
+    expect(details.getAttribute('aria-expanded')).toBe('false');
+    expect(document.getElementById(details.getAttribute('aria-controls')!)?.hidden).toBe(true);
+    fireEvent.click(within(list).getByRole('button', { name: 'Substituir Burpee' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cardio da biblioteca' }));
+    expect(within(list).getByRole('img', { name: 'Demonstração: Cardio da biblioteca' }).getAttribute('src')).toBe('https://example.test/cardio-reference.webp');
+    const actualImage = within(list).getByRole('img', { name: 'Demonstração: Cardio da biblioteca' });
+    fireEvent.error(actualImage);
+    expect(within(list).getByRole('img', { name: 'Sem imagem: Cardio da biblioteca' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Alta 40/ }));
+    expect(screen.getByTestId('hiit-global-work-rest').textContent).toContain('40s esforço · 20s recuperação');
   });
   it('oferece todos os níveis e abre a biblioteca com o movimento original', async () => {
     render(<Hiit15 />);
@@ -78,7 +110,12 @@ describe('Acesso ao HIIT 15', () => {
     expect(screen.getByRole('progressbar', { name: 'Progresso do treino' })).toBeTruthy();
     expect(screen.getByRole('timer', { name: 'Tempo restante' })).toBeTruthy();
     expect(screen.getByText('Orientações de segurança')).toBeTruthy();
-    expect(screen.getByText(/Dor no peito, sensação de desmaio/)).toBeTruthy();
+    const dock = screen.getByTestId('hiit-action-dock');
+    const content = screen.getByTestId('hiit-scroll-content');
+    expect(content.contains(dock)).toBe(false);
+    expect(within(dock).getByText(/Dor no peito, sensação de desmaio/)).toBeTruthy();
+    expect(within(dock).getByRole('button', { name: 'Pausar' })).toBeTruthy();
+    expect(within(dock).getByRole('button', { name: 'Pular fase' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Pausar' }));
     expect(screen.getByTestId('mock-hiit-media').getAttribute('data-running')).toBe('false');
     fireEvent.click(screen.getByRole('button', { name: 'Retomar' }));
