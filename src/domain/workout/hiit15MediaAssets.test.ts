@@ -9,9 +9,10 @@ const manifest = JSON.parse(readFileSync(resolve(root, 'manifest.json'), 'utf8')
 const names = ['high-knees','burpees','lateral-jumps','mountain-climbers','squat-jumps','march','step-burpee','lateral-step','standing-climber','squat','gentle-march','mobility','breathing'];
 const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 
-describe('Mídia ilustrada original HIIT 15', () => {
+describe('Vídeos 3D originais HIIT 15', () => {
   it('inclui os 13 movimentos distintos com MP4 e WebP de referência sem alterar os recursos do Híbrido 15', () => {
     expect(manifest.clips.map(clip => clip.file)).toEqual(names.map(name => name + '.mp4'));
+    expect(manifest.source).toContain('3D');
     expect(manifest.source).toContain('no audio');
     expect(manifest.fps).toBe(24);
     expect(manifest.width).toBe(640);
@@ -27,6 +28,6 @@ describe('Mídia ilustrada original HIIT 15', () => {
       expect(poster.toString('ascii', 8, 12)).toBe('WEBP');
       expect(clip.frames / manifest.fps).toBeCloseTo(clip.durationSeconds, 2);
     }
-    expect(manifest.clips.reduce((sum, clip) => sum + clip.videoBytes + clip.posterBytes, 0)).toBeLessThan(750_000);
+    expect(manifest.clips.reduce((sum, clip) => sum + clip.videoBytes + clip.posterBytes, 0)).toBeLessThan(1_500_000);
   });
 });
