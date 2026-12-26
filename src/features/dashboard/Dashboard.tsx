@@ -781,6 +781,10 @@ const Dashboard: React.FC<{ initialFolderId?: string | null }> = ({ initialFolde
           <span className="min-w-0"><span className="block text-sm font-bold text-slate-900">HIIT 15 — Cardio Intenso</span><span className="block text-xs text-slate-600">15 min · 3 intensidades · Ficha editável</span></span>
           <span className="shrink-0 text-xs font-semibold text-blue-700">Ver programa</span>
         </button>
+        <button type="button" onClick={() => navigate('funcional15')} className="mb-4 flex w-full min-w-0 items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-white px-4 py-3 text-left shadow-sm focus-visible:outline-2 focus-visible:outline-blue-600">
+          <span className="min-w-0"><span className="block text-sm font-bold text-slate-900">Funcional 15 — Corpo inteiro</span><span className="block text-xs text-slate-600">15 min de circuito · 25 min total · 3 intensidades</span></span>
+          <span className="shrink-0 text-xs font-semibold text-blue-700">Ver programa</span>
+        </button>
         <nav aria-label="Acessos rápidos" className="mb-6 grid grid-cols-4 gap-2">
           {([
             { id: 'protocols', label: 'Protocolos', Icon: Layers3 },

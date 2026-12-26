@@ -30,6 +30,7 @@ const loadOnboarding = () => import('./features/onboarding/SmartOnboarding');
 const loadDashboard = () => import('./features/dashboard/Dashboard');
 const loadHybrid15 = () => import('./features/workout/Hybrid15');
 const loadHiit15 = () => import('./features/workout/Hiit15');
+const loadFuncional15 = () => import('./features/workout/Funcional15');
 const loadWorkoutPlayer = () => import('./features/workout/WorkoutPlayer');
 const loadWorkoutEditor = () => import('./components/WorkoutEditor');
 const loadWorkoutPreparation = () => import('./components/WorkoutPreparation');
@@ -43,6 +44,7 @@ const SmartOnboarding = lazy(loadOnboarding);
 const Dashboard = lazy(loadDashboard);
 const Hybrid15 = lazy(loadHybrid15);
 const Hiit15 = lazy(loadHiit15);
+const Funcional15 = lazy(loadFuncional15);
 const WorkoutPlayer = lazy(loadWorkoutPlayer);
 const WorkoutEditor = lazy(loadWorkoutEditor);
 const WorkoutPreparation = lazy(() => loadWorkoutPreparation().then(module => ({ default: module.WorkoutPreparation })));
@@ -52,7 +54,7 @@ const ProfileViewV2 = lazy(loadProfile);
 const ExerciseLibrary = lazy(loadExerciseLibrary);
 const MinhaDieta = lazy(() => loadDiet().then(module => ({ default: module.MinhaDieta })));
 
-const PROTECTED_VIEWS: View[] = ['dashboard', 'workout', 'editor', 'history', 'admin', 'profile', 'library', 'dieta', 'preparation', 'hybrid15', 'hiit15'];
+const PROTECTED_VIEWS: View[] = ['dashboard', 'workout', 'editor', 'history', 'admin', 'profile', 'library', 'dieta', 'preparation', 'hybrid15', 'hiit15', 'funcional15'];
 const RouteLoadingFallback: React.FC = () => (
   <div
     className="flex min-h-[50vh] flex-col items-center justify-center p-8 text-center"
@@ -73,6 +75,7 @@ const getPathFromState = (view: View, params: any) => {
     case 'dashboard': return '/dashboard';
     case 'hybrid15': return '/hybrid15';
     case 'hiit15': return '/hiit15';
+    case 'funcional15': return '/funcional15';
     case 'workout': return params.id ? `/workout/${params.id}` : '/workout';
     case 'preparation': return params.id ? `/preparation/${params.id}` : '/preparation';
     case 'editor': return params.id ? `/editor/${params.id}` : '/editor';
@@ -93,7 +96,7 @@ const getStateFromUrl = (): NavigationState => {
   if (parts.length === 0) return { view: 'landing', params: {} };
   const view = parts[0] as View;
   const id = parts[1];
-  const validViews: View[] = ['auth', 'onboarding', 'dashboard', 'workout', 'preparation', 'editor', 'history', 'admin', 'profile', 'library', 'dieta', 'hybrid15', 'hiit15'];
+  const validViews: View[] = ['auth', 'onboarding', 'dashboard', 'workout', 'preparation', 'editor', 'history', 'admin', 'profile', 'library', 'dieta', 'hybrid15', 'hiit15', 'funcional15'];
   if (validViews.includes(view)) return { view, params: id ? { id } : {} };
   return { view: 'landing', params: {} };
 };
@@ -259,7 +262,7 @@ const App: React.FC = () => {
         setLoading(false);
         // Keep this protected deep link in place so its normal login can return to the requested program.
         const requestedView = getStateFromUrl().view;
-        if (requestedView !== 'hybrid15' && requestedView !== 'hiit15' && PROTECTED_VIEWS.includes(requestedView)) {
+        if (requestedView !== 'hybrid15' && requestedView !== 'hiit15' && requestedView !== 'funcional15' && PROTECTED_VIEWS.includes(requestedView)) {
           navigate('landing');
         }
       }
@@ -371,7 +374,7 @@ const App: React.FC = () => {
     );
   }
 
-  const isImmersive = ['workout', 'hybrid15', 'hiit15', 'preparation', 'onboarding', 'editor', 'landing', 'auth'].includes(navState.view);
+  const isImmersive = ['workout', 'hybrid15', 'hiit15', 'funcional15', 'preparation', 'onboarding', 'editor', 'landing', 'auth'].includes(navState.view);
 
   const streakValue = profile?.workout_streak || 0;
   const readiness = Math.min(98, 78 + Math.min(streakValue * 2, 12));
@@ -518,8 +521,8 @@ const App: React.FC = () => {
                 transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                 className={navState.view === 'workout' ? 'h-full min-h-0 overflow-hidden' : 'min-h-full'}
               >
-                {(navState.view === 'hybrid15' || navState.view === 'hiit15') && !session ? (
-                  <Auth stayOnRoute programName={navState.view === 'hiit15' ? 'HIIT 15' : undefined} onBack={() => navigate('landing')} />
+                {(navState.view === 'hybrid15' || navState.view === 'hiit15' || navState.view === 'funcional15') && !session ? (
+                  <Auth stayOnRoute programName={navState.view === 'funcional15' ? 'Funcional 15' : navState.view === 'hiit15' ? 'HIIT 15' : undefined} onBack={() => navigate('landing')} />
                 ) : PROTECTED_VIEWS.includes(navState.view) && !session ? (
                   <div className="flex-1 flex flex-col items-center justify-center p-8 text-center min-h-[50vh]">
                     <div className="w-8 h-8 border-4 border-[#7BA7FF] border-t-transparent rounded-full animate-spin mb-4" />
@@ -534,6 +537,7 @@ const App: React.FC = () => {
                     {navState.view === 'workout' && <WorkoutPlayer workoutId={navState.params.id} />}
                     {navState.view === 'hybrid15' && <Hybrid15 key={session?.user?.id || 'no-session'} />}
                     {navState.view === 'hiit15' && <Hiit15 key={session?.user?.id || 'no-session'} />}
+                    {navState.view === 'funcional15' && <Funcional15 key={session?.user?.id || 'no-session'} />}
                     {navState.view === 'preparation' && <WorkoutPreparation workoutId={navState.params.id} />}
                     {navState.view === 'editor' && <WorkoutEditor workoutId={navState.params.id} />}
                     {navState.view === 'history' && <HistoryView />}
