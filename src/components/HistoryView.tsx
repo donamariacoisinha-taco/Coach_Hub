@@ -1,6 +1,7 @@
 
 import { Hybrid15History } from '../features/workout/Hybrid15';
 import { Hiit15History } from '../features/workout/Hiit15';
+import { Funcional15History } from '../features/workout/Funcional15';
 import React, { useEffect, useRef, useState } from 'react';
 import { WorkoutHistory } from '../types';
 import { authApi } from '../lib/api/authApi';
@@ -248,7 +249,7 @@ const HistoryView: React.FC = () => {
       </header>
 
       <div className="px-6">
-        {activeTab === 'timed' ? <><Hybrid15History /><Hiit15History /></> : activeTab === 'journey' || activeTab === 'charts' ? (
+        {activeTab === 'timed' ? <><Hybrid15History /><Hiit15History /><Funcional15History /></> : activeTab === 'journey' || activeTab === 'charts' ? (
           <ScreenState status={historyState.status} skeleton={<WorkoutSkeleton />} onRetry={fetchHistory}
             emptyState={<div className="p-6 bg-white rounded-2xl border border-slate-200"><h3 className="font-semibold">Sua evolução começa com seus registros</h3><p className="text-sm text-slate-500 mt-2">Registre um treino para acompanhar seus resultados aqui.</p><button className="mt-4 text-blue-600 font-semibold" onClick={() => navigate('dashboard')}>Ir para meus treinos</button></div>}>
             <EvolutionPanel history={historyState.data || []} revision={evolutionRevision}
