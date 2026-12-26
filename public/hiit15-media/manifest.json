@@ -1,5 +1,6 @@
 {
-  "source": "Original Kyron motion diagrams, no audio or external assets",
+  "source": "Original Kyron 3D instructional character, no audio or external assets",
+  "renderer": "Blender Workbench 4.3.2",
   "fps": 24,
   "width": 640,
   "height": 360,
@@ -9,130 +10,130 @@
       "poster": "high-knees.webp",
       "frames": 48,
       "durationSeconds": 2.0,
-      "videoBytes": 25179,
-      "posterBytes": 4314,
-      "videoSha256": "865e42fe7b02a0715987f7db37706acc8839273e4581606fb2e61f7b8930eb66",
-      "posterSha256": "3da469eedc988f15f2c0b6bf2c68c12566f890564250c0c8e35688f330a2db7a"
+      "videoBytes": 38248,
+      "posterBytes": 3844,
+      "videoSha256": "5e59c52d54224c4b87fb32755abc92ae40537f871c24975355628ff039f39609",
+      "posterSha256": "9703a42e44874b4f7a49564faac8031e1650937d09670e72f544cd0e7ebfe648"
     },
     {
       "file": "burpees.mp4",
       "poster": "burpees.webp",
       "frames": 115,
       "durationSeconds": 4.792,
-      "videoBytes": 49143,
-      "posterBytes": 4348,
-      "videoSha256": "6a38ac811b4d32173d18c39daa2e2d5647f14598e651dc0239e04e9a0656f0ab",
-      "posterSha256": "bf65c2e6fc34d897377f7e631ac01e13bdd1cc32a9fd51d6fd79f6ac6ca26a2c"
+      "videoBytes": 93158,
+      "posterBytes": 3694,
+      "videoSha256": "80aca208d195d0a98bbe60dc2a4f8574ec4ac1f2a18c9bcb62a6989f03b2139a",
+      "posterSha256": "a473838a1aa8617a4ab61279664c38427a16d4b65d645908b6d535936e07bb54"
     },
     {
       "file": "lateral-jumps.mp4",
       "poster": "lateral-jumps.webp",
       "frames": 48,
       "durationSeconds": 2.0,
-      "videoBytes": 21081,
-      "posterBytes": 4458,
-      "videoSha256": "ab1a3352098fdeb985bf3d1ad53c87c50f03dc043df47a1d61fda9a79a6f117a",
-      "posterSha256": "6f35a0fff7162488e96425a23ebedb6e5a81936fd88fa6a89267ec9442444df5"
+      "videoBytes": 35000,
+      "posterBytes": 4312,
+      "videoSha256": "aee7ba1604d6139090111b303518742a02f492f7ba62ad88b7474878764ecfe4",
+      "posterSha256": "38611485cf3df7f6f5b223b346f363cd68700dd16b132b2d0ed8b3deae150054"
     },
     {
       "file": "mountain-climbers.mp4",
       "poster": "mountain-climbers.webp",
       "frames": 48,
       "durationSeconds": 2.0,
-      "videoBytes": 33083,
-      "posterBytes": 6508,
-      "videoSha256": "5e6ca26098ab38b489245478533194138c0ade8cd397df0cf9ef608eaaee3cad",
-      "posterSha256": "17fb994a117f8981833ab40fe3c9f4ccdb56fcb2ba0458df50eef3ba9e42dc59"
+      "videoBytes": 53882,
+      "posterBytes": 7250,
+      "videoSha256": "baa9ddbd9fbacbca98982754ec1baaefec59acb52c6ff703a59dbe8a17322bd1",
+      "posterSha256": "66208005a8cc6e8073241f4b575a0a566f36454b6f7e59fd35351b806ea52d1c"
     },
     {
       "file": "squat-jumps.mp4",
       "poster": "squat-jumps.webp",
       "frames": 60,
       "durationSeconds": 2.5,
-      "videoBytes": 28430,
-      "posterBytes": 4316,
-      "videoSha256": "a08ab3dc1dcdb68aa706953024a852343f617b40f0112d678667116efbb53430",
-      "posterSha256": "01ac0edb55bf941cce59ca84fb103885b4a9b738b15fd616cee90e3f5324fdae"
+      "videoBytes": 55977,
+      "posterBytes": 3702,
+      "videoSha256": "efd1054c5c702519d8b52194a16c38999dc8c73b2bd61dd92398aaf2f63a76ff",
+      "posterSha256": "723d84985ef433b1f07f17aec2af4a8ab507246bf95331075487c8d0fdfb896f"
     },
     {
       "file": "march.mp4",
       "poster": "march.webp",
       "frames": 58,
       "durationSeconds": 2.417,
-      "videoBytes": 22295,
-      "posterBytes": 4218,
-      "videoSha256": "fac764dc048ccbe36af0a21d28b12222224f2838b5ebbece2efffc9859d9fa25",
-      "posterSha256": "08fe155e1c24c1e2165d1060b1743d3d2c3bd1eb7bb177ef29bb3692f7cfa621"
+      "videoBytes": 39506,
+      "posterBytes": 4054,
+      "videoSha256": "9c7970381535b8fa08ac19fecdcfe2b653c253b71cfb1e4aa23cc991f0309bc4",
+      "posterSha256": "eab0122d303cc1bce111c7a0ad97eeeb3f58f6f2c191deca79c18360981fc038"
     },
     {
       "file": "step-burpee.mp4",
       "poster": "step-burpee.webp",
       "frames": 132,
       "durationSeconds": 5.5,
-      "videoBytes": 54404,
-      "posterBytes": 4578,
-      "videoSha256": "f1b710b904c5ca916b1e1037831875b7e29d475c477118fd8f13d069d3bee962",
-      "posterSha256": "1b46a1f932e7ae89bf84c7c8ce667791c8a6d8f1439526e9f200461c9e01754e"
+      "videoBytes": 84911,
+      "posterBytes": 3728,
+      "videoSha256": "98b0b6f7af5ceab18351764f32f1f1ef89002b72ccbca105db70c13e4e0da64e",
+      "posterSha256": "75f22bd317cc7661c935e8c3679db5273912e869e48253387b5837eaa66d70c9"
     },
     {
       "file": "lateral-step.mp4",
       "poster": "lateral-step.webp",
       "frames": 84,
       "durationSeconds": 3.5,
-      "videoBytes": 39510,
-      "posterBytes": 5692,
-      "videoSha256": "4595debf27253e22773ff0c052f66adc6d30aff3f32154deb680e30d6401b1c3",
-      "posterSha256": "af3ec4767c40aac91b45f2c13ce193cd9d67dd5cf185d0cd4d7599289b67690f"
+      "videoBytes": 54145,
+      "posterBytes": 4574,
+      "videoSha256": "7a8afe899d26c0db1e0a2dfabff3226a5efcc34a85f18fc0af5aecad4a7d82da",
+      "posterSha256": "7deba502d73117dbc71381020946a09739ae59b55e02f44ec019f28457d4ba78"
     },
     {
       "file": "standing-climber.mp4",
       "poster": "standing-climber.webp",
       "frames": 77,
       "durationSeconds": 3.208,
-      "videoBytes": 31992,
-      "posterBytes": 4116,
-      "videoSha256": "62c0505f3c67fbec6a426ef186c846827d10b88eb188adbd50d4fffcd436f9bb",
-      "posterSha256": "1d03f5c0bc586e812150feb6e0d897bcf2387fc521e3ce09e91833624972b839"
+      "videoBytes": 50447,
+      "posterBytes": 4134,
+      "videoSha256": "0d566a506d2288f091f131cc0abe21f0bc22f472d5f1b522bad092c771f3aea9",
+      "posterSha256": "c986aed25226c76f97e0b222613fbded838a3277c4a9ee6bba95039a114f361d"
     },
     {
       "file": "squat.mp4",
       "poster": "squat.webp",
       "frames": 77,
       "durationSeconds": 3.208,
-      "videoBytes": 27391,
-      "posterBytes": 4310,
-      "videoSha256": "349d91908497aaaea15cb2c802d06e572393643ae3b14fb2bdc96243aba0c7b9",
-      "posterSha256": "ba290dc8b9a56f48fcb23b179d524c5c23092e9b7392fc4009dc5d9abe401877"
+      "videoBytes": 48035,
+      "posterBytes": 3678,
+      "videoSha256": "922c36a8d263c371328d7d77499a0b3e3569b584547450301452f697e682abe1",
+      "posterSha256": "551a544b467c14c8d4b4bc5e81d0742be4c6093fe0f30a870cfcb23660ce82bb"
     },
     {
       "file": "gentle-march.mp4",
       "poster": "gentle-march.webp",
       "frames": 77,
       "durationSeconds": 3.208,
-      "videoBytes": 24013,
-      "posterBytes": 4376,
-      "videoSha256": "462597e75db715c246b63ebc8e143067627be14252b536be5bf7d97f459c18cd",
-      "posterSha256": "ead9a0f52b524f60b2329125ad72264ed2f5015b9df40247abc2b186793efad1"
+      "videoBytes": 44721,
+      "posterBytes": 4226,
+      "videoSha256": "27cdf236ccc7aa24ab4948f879b3c7a5464ca48b05b434911eb25deda7d92fed",
+      "posterSha256": "97f8358c343eb920645ec7dcc128996e559dcb6ba21253a15a82d145a563b976"
     },
     {
       "file": "mobility.mp4",
       "poster": "mobility.webp",
       "frames": 96,
       "durationSeconds": 4.0,
-      "videoBytes": 27495,
-      "posterBytes": 4788,
-      "videoSha256": "435c693abf3360c1e80e597962148f93944c34f657871e2d09ccb6b460aa6442",
-      "posterSha256": "6c51b0c87d1e9f5efeb6a8401690f54981008efc86a92244998364fd497ff4cb"
+      "videoBytes": 52993,
+      "posterBytes": 4646,
+      "videoSha256": "49c3576a6e629fd7954c23f37af84f3534714130a2ec55c3e040965ec45b021d",
+      "posterSha256": "212e7ea0e7ac1137b71ca4100f55d71bb6a437397122555528f93315caf729dc"
     },
     {
       "file": "breathing.mp4",
       "poster": "breathing.webp",
       "frames": 120,
       "durationSeconds": 5.0,
-      "videoBytes": 22800,
-      "posterBytes": 4374,
-      "videoSha256": "065b9e7562ca215cb2d359a4230083663b6ba8e791dfa427970ac024550fed5a",
-      "posterSha256": "1bf2ab52ec14250900d7330ebbbc3ea78732bf769e38e0dee40447e8156862a5"
+      "videoBytes": 47754,
+      "posterBytes": 4548,
+      "videoSha256": "e2e5608abde327dc8d18659a454ba55a511739939850583c68a239cd8d762f04",
+      "posterSha256": "a1714a9aa286d1247f21c4b0d91a653d0ed6bd9ed87da6036656ce6629a34c7a"
     }
   ]
 }

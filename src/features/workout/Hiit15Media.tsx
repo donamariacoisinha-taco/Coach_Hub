@@ -5,10 +5,11 @@ import { enrichHiitExercise, type HiitPhase } from '../../domain/workout/hiit15'
 type Demo = { url: string; kind: 'video' | 'image'; source: 'catalog' | 'approved' | 'illustrated' | 'poster'; poster?: string; repeat?: boolean; };
 const illustratedRoot = '/hiit15-media/';
 const approvedRoot = '/hybrid15-media/';
-const clipPoster = (id: string) => illustratedRoot + id + '.webp';
-const approved = (file: string, diagram: string): Demo => ({ kind: 'video', source: 'approved', url: approvedRoot + file, poster: clipPoster(diagram), repeat: false });
+const mediaVersion = '?v=3d-20261226';
+const clipPoster = (id: string) => illustratedRoot + id + '.webp' + mediaVersion;
+const approved = (file: string, diagram: string): Demo => ({ kind: 'video', source: 'approved', url: approvedRoot + file, poster: clipPoster(diagram), repeat: true });
 const illustration = (id: string): Demo[] => [
-  { kind: 'video', source: 'illustrated', url: illustratedRoot + id + '.mp4', poster: clipPoster(id), repeat: true },
+  { kind: 'video', source: 'illustrated', url: illustratedRoot + id + '.mp4' + mediaVersion, poster: clipPoster(id), repeat: true },
   { kind: 'image', source: 'poster', url: clipPoster(id) },
 ];
 const exactMovements: Record<string, { names: readonly string[]; approved?: string }> = {
@@ -43,18 +44,22 @@ export function hiitMediaCandidates(phase: HiitPhase, catalog: readonly Exercise
     const id = movement.id.startsWith('hiit15:') ? movement.id.slice(7) : Object.keys(exactMovements).find(key => exactMovements[key].names.some(name => normalized(name) === normalized(movement.name)));
     const exact = id ? exactMovements[id] : undefined;
     const images = [movement.image_url, movement.thumbnail_url].filter(allowedUrl);
-    if (nativeVideo(movement.video_url)) result.push({ url: movement.video_url, kind: 'video', source: 'catalog', poster: images[0] || (exact && id ? clipPoster(id) : undefined), repeat: false });
-    if (exact?.approved && id) result.push(approved(exact.approved, id));
+    if (nativeVideo(movement.video_url)) result.push({ url: movement.video_url, kind: 'video', source: 'catalog', poster: images[0] || (exact && id ? clipPoster(id) : undefined), repeat: true });
     const localDemo = exact && id ? illustration(id) : [];
     result.push(...localDemo.filter(item => item.kind === 'video'));
+    if (exact?.approved && id) result.push(approved(exact.approved, id));
     for (const url of images) result.push({ url, kind: 'image', source: 'catalog' });
     result.push(...localDemo.filter(item => item.kind === 'image'));
   } else {
     const phaseDemo = phase.kind === 'rest' || phase.kind === 'round-break'
       ? { diagram: 'gentle-march', approved: 'marcha-no-lugar-40s.mp4' }
       : phaseDemos[phase.id];
-    if (phaseDemo?.approved) result.push(approved(phaseDemo.approved, phaseDemo.diagram));
-    if (phaseDemo) result.push(...illustration(phaseDemo.diagram));
+    if (phaseDemo) {
+      const localDemo = illustration(phaseDemo.diagram);
+      result.push(...localDemo.filter(item => item.kind === 'video'));
+      if (phaseDemo.approved) result.push(approved(phaseDemo.approved, phaseDemo.diagram));
+      result.push(...localDemo.filter(item => item.kind === 'image'));
+    }
   }
   return result.filter((item, index) => result.findIndex(other => other.url === item.url) === index);
 }
@@ -98,13 +103,14 @@ export function Hiit15Media({ phase, running, catalog }: { phase: HiitPhase; run
     const video = ref.current;
     if (!video || !isVideo) return;
     if (!running || !motionAllowed) { video.pause(); return; }
-    if (video.ended || ended) return;
+    if ((video.ended || ended) && media?.repeat) { video.currentTime = 0; setEnded(false); }
+    else if (video.ended || ended) return;
     let active = true;
     // Treat autoplay as optional, never as a clock dependency.
     const play = video.play();
     if (play && typeof play.catch === 'function') play.catch(() => { if (active) setBlocked(true); });
     return () => { active = false; };
-  }, [source, isVideo, running, motionAllowed, ended]);
+  }, [source, isVideo, media?.repeat, running, motionAllowed, ended]);
   const fail = (url: string) => setFailed(current => new Set([...current, url]));
   function playAgain() {
     if (!running) return;
@@ -115,9 +121,19 @@ export function Hiit15Media({ phase, running, catalog }: { phase: HiitPhase; run
     const play = video.play();
     if (play && typeof play.catch === 'function') play.catch(() => setBlocked(true));
   }
+  function finishClip() {
+    const video = ref.current;
+    if (video && media?.repeat && running && motionAllowed) {
+      video.currentTime = 0;
+      const play = video.play();
+      if (play && typeof play.catch === 'function') play.catch(() => setBlocked(true));
+      return;
+    }
+    setEnded(true);
+  }
   const caption = !media ? 'Demonstração não disponível para este exercício' :
-    media.source === 'illustrated' ? 'Vídeo ilustrado · repetição demonstrativa' :
-    media.source === 'poster' ? 'Ilustração da execução' :
+    media.source === 'illustrated' ? 'Vídeo 3D · demonstração contínua' :
+    media.source === 'poster' ? 'Imagem 3D da execução' :
     media.kind === 'image' ? 'Imagem de referência' :
     'Vídeo de referência · siga seu ritmo';
   const showPlay = running && isVideo && (!motionAllowed || ended || blocked);
@@ -126,7 +142,7 @@ export function Hiit15Media({ phase, running, catalog }: { phase: HiitPhase; run
       {media?.kind === 'video' && <video key={source} ref={ref} className="h-full w-full object-contain" src={source}
         poster={media.poster} muted playsInline preload={motionAllowed ? 'auto' : 'metadata'}
         loop={media.repeat === true} aria-label={'Demonstração: ' + phase.name}
-        onError={() => fail(media.url)} onEnded={() => setEnded(true)} onPlaying={() => setBlocked(false)} />}
+        onError={() => fail(media.url)} onEnded={finishClip} onPlaying={() => setBlocked(false)} />}
       {media?.kind === 'image' && <img key={source} src={source} className="h-full w-full object-contain"
         alt={'Demonstração: ' + phase.name} referrerPolicy="no-referrer" onError={() => fail(media.url)} />}
       {!media && <div className="flex h-full items-center justify-center px-4 text-center text-sm leading-relaxed text-slate-600">
@@ -138,6 +154,6 @@ export function Hiit15Media({ phase, running, catalog }: { phase: HiitPhase; run
         </button>
       </div>}
     </div>
-    <figcaption className="shrink-0 px-2 py-1.5 text-center text-xs font-medium leading-tight text-slate-600">{caption}</figcaption>
+    <figcaption className="shrink-0 px-2 py-1 text-center text-[11px] font-medium leading-tight text-slate-600">{caption}</figcaption>
   </figure>;
 }
