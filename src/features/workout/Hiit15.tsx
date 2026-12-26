@@ -1,8 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Pause, Play, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useNavigation } from '../../navigation/navigation';
 import { useAuthStore } from '../../store/authStore';
 import { exerciseApi } from '../../lib/api/exerciseApi';
 import { ExerciseReplaceScreen } from '../../components/ExerciseReplaceScreen';
+import { Hiit15Media } from './Hiit15Media';
 import type { Exercise } from '../../types';
 import { hybridDuration, hybridProgress, initialHybridClock, moveHybridClock, pauseHybridClock, resumeHybridClock, tickHybridClock, HYBRID_PHASE_LABEL } from '../../domain/workout/hybrid15';
 import { defaultHiitPreference, enrichHiitExercise, estimateHiitCalories, HIIT_ALTERNATIVES, HIIT_DESCRIPTION, HIIT_LEVELS, HIIT_STANDARD, HIIT_TITLE, hiitPlan, readHiitHistory, readHiitPreference, saveHiitPreference, saveHiitSession, type HiitExercise, type HiitPreference, type HiitSession } from '../../domain/workout/hiit15';
@@ -43,20 +45,6 @@ export function Hiit15History() {
   </section>;
 }
 
-function MovementMedia({ movement }: { movement: HiitExercise }) {
-  const [videoFailed, setVideoFailed] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
-  const video = movement.video_url;
-  const image = movement.image_url || movement.thumbnail_url;
-  // Existing Exercise catalog may contain video pages or direct media. Only native playback URLs
-  // are displayed here; the clock never waits for an optional demonstration clip.
-  if (video && !videoFailed && /^(?:https?:\/\/|\/)/i.test(video) && /\.(?:mp4|webm|mov)(?:[?#]|$)/i.test(video))
-    return <figure className="overflow-hidden rounded-2xl bg-slate-100"><video aria-label={'Demonstração: ' + movement.name} className="max-h-52 w-full object-contain" src={video} controls muted playsInline preload="metadata" onError={() => setVideoFailed(true)} /><figcaption className="px-3 py-2 text-xs text-slate-600">Vídeo de referência (opcional); o cronômetro continua independente.</figcaption></figure>;
-  if (image && !imageFailed && /^(?:https?:\/\/|\/)/i.test(image))
-    return <figure className="overflow-hidden rounded-2xl bg-slate-100"><img src={image} alt={'Referência visual: ' + movement.name} className="max-h-48 w-full object-contain" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} /></figure>;
-  return <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">Sem vídeo validado neste exercício. Siga as instruções de técnica.</p>;
-}
-
 export default function Hiit15() {
   const { navigate, goBack } = useNavigation();
   const user = useAuthStore(s => s.session?.user?.id as string | undefined);
@@ -75,6 +63,7 @@ export default function Hiit15() {
   const [weight, setWeight] = useState('');
   const [error, setError] = useState('');
   const [runningPhases, setRunningPhases] = useState<ReturnType<typeof hiitPlan>>([]);
+  const playerTop = useRef<HTMLElement>(null);
   const selected = HIIT_LEVELS.find(l => l.id === preference.level) ?? HIIT_LEVELS[0];
   const stations = useMemo(() => preference.stations.map(e => enrichHiitExercise(e, catalog)), [preference.stations, catalog]);
   const available = useMemo(() => {
@@ -113,6 +102,10 @@ export default function Hiit15() {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [screen]);
+  useEffect(() => {
+    // The setup page is tall; starting at its bottom must never open the workout scrolled past the timer.
+    if (screen === 'player') playerTop.current?.scrollIntoView?.({ block: 'start', behavior: 'auto' });
+  }, [screen]);
   const start = () => {
     if (!user) { setError('Entre ou continue como convidado para iniciar.'); return; }
     const plan = hiitPlan(preference.level, stations);
@@ -121,6 +114,10 @@ export default function Hiit15() {
   };
   const phase = runningPhases[clock.index];
   const nextPhase = runningPhases[clock.index + 1];
+  const running = clock.endAt !== null;
+  const elapsed = Math.floor(hybridProgress(clock, runningPhases));
+  const phaseLabel = phase?.kind === 'rest' ? 'Recuperação ativa' : phase ? HYBRID_PHASE_LABEL[phase.kind] : '';
+  const phaseTone = phase?.kind === 'work' ? 'bg-amber-50 text-amber-900' : phase?.kind === 'rest' || phase?.kind === 'cooldown' ? 'bg-emerald-50 text-emerald-900' : 'bg-blue-50 text-blue-800';
   const done = !endedEarly && clock.completedWork.length === 10 && clock.index === runningPhases.length;
   const save = () => {
     if (!user || !sessionId || effort === '') return;
@@ -129,9 +126,9 @@ export default function Hiit15() {
       setScreen('saved'); setError('');
     } catch { setError('Não foi possível salvar a sessão neste aparelho. Tente novamente.'); }
   };
-  return <main className="mx-auto min-w-0 max-w-2xl space-y-4 px-4 pb-12 pt-6 sm:px-6">
+  return <main ref={playerTop} className={'mx-auto min-w-0 ' + (screen === 'player' ? 'max-w-4xl space-y-2.5 px-3 pb-2 pt-3 sm:px-6 sm:pt-5' : 'max-w-2xl space-y-4 px-4 pb-12 pt-6 sm:px-6')}>
     <header className="flex items-start justify-between gap-3">
-      <div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-widest text-blue-700">Cardio cronometrado</p><h1 className="text-2xl font-bold tracking-tight text-slate-900">{HIIT_TITLE}</h1></div>
+      <div className="min-w-0">{screen !== 'player' && <p className="text-[10px] font-black uppercase tracking-widest text-blue-700">Cardio cronometrado</p>}<h1 className={(screen === 'player' ? 'text-[1.15rem] sm:text-xl' : 'text-2xl') + ' font-bold tracking-tight text-slate-900'}>{HIIT_TITLE}</h1></div>
       {screen === 'setup' && <button className={secondary} onClick={goBack}>Voltar</button>}
     </header>
     {screen === 'setup' && <>
@@ -169,26 +166,64 @@ export default function Hiit15() {
       }} />}
     </>}
     {screen === 'player' && phase && <>
-      <section className={card + ' space-y-4'}>
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><span className="font-bold text-blue-700">{phase.kind === 'rest' ? 'Recuperação ativa' : HYBRID_PHASE_LABEL[phase.kind]}</span><span className="text-slate-600">{phase.round && ('Volta ' + phase.round + '/2 · Estação ' + phase.station + '/5')}</span></div>
-        <div role="progressbar" aria-label="Progresso do treino" aria-valuemin={0} aria-valuemax={900} aria-valuenow={Math.floor(hybridProgress(clock, runningPhases))} className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-500" style={{ width: hybridProgress(clock, runningPhases) / hybridDuration(runningPhases) * 100 + '%' }} /></div>
-        <p className="text-xs text-slate-500">{format(Math.floor(hybridProgress(clock, runningPhases)))} / 15:00 · {clock.completedWork.length}/10 estações</p>
-        <p className="text-center text-6xl font-black tabular-nums tracking-tight text-slate-900 sm:text-7xl" aria-label="Tempo restante">{format(Math.ceil(clock.remainingMs / 1000))}</p>
-        <div aria-live="polite" className="space-y-2"><h2 className="text-2xl font-bold text-slate-900">{phase.name}</h2><p className="text-sm leading-relaxed text-slate-700">{phase.instruction}</p>
-          {phase.movement?.technical_tips && <p className="text-sm text-slate-600"><b>Técnica: </b>{phase.movement.technical_tips}</p>}
-          {phase.movement?.equipment && <p className="text-xs text-slate-600">Equipamento: {phase.movement.equipment}</p>}
-          <p className="text-xs text-slate-500">Próximo: {nextPhase?.name || 'Registro da sessão'}</p>
+      <section aria-label="Fase atual do treino" className="overflow-hidden rounded-[1.5rem] border border-slate-200/80 bg-white shadow-[0_6px_24px_rgba(15,23,42,0.045)]">
+        <div className="px-3.5 pb-2 pt-3 sm:px-5 sm:pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className={'inline-flex rounded-full px-2.5 py-1 font-semibold ' + phaseTone}>{phaseLabel}</span>
+            <span className="font-medium text-slate-600">{phase.round ? 'Volta ' + phase.round + '/2 · Estação ' + phase.station + '/5' : selected.label + ' · 15 min'}</span>
+          </div>
+          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Progresso do treino" aria-valuemin={0} aria-valuemax={900} aria-valuenow={elapsed} aria-valuetext={format(elapsed) + ' de 15 minutos'}>
+            <div className="h-full rounded-full bg-blue-600" style={{ width: Math.min(100, hybridProgress(clock, runningPhases) / hybridDuration(runningPhases) * 100) + '%' }} />
+          </div>
+          <h2 aria-live="polite" aria-atomic="true" className="mt-2.5 break-words text-lg font-bold leading-tight tracking-tight text-slate-950 sm:text-xl">{phase.name}</h2>
         </div>
-        {phase.movement && <div key={phase.id}><MovementMedia movement={phase.movement} /></div>}
+        <div className="grid items-center gap-2 px-3.5 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] md:gap-5">
+          <div className="flex min-w-0 items-center justify-between gap-3 pb-1 md:flex-col md:items-start md:justify-center md:gap-3 md:pb-0">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold leading-tight text-slate-600">Tempo da fase</p>
+              <p role="timer" aria-live="off" aria-label="Tempo restante" className="text-[3rem] font-bold leading-[1.06] tracking-[-0.06em] text-slate-950 tabular-nums sm:text-[3.5rem]">{format(Math.ceil(clock.remainingMs / 1000))}</p>
+            </div>
+            <div className="min-w-0 text-right md:text-left">
+              <p className="text-[11px] font-medium text-slate-600">Treino total</p>
+              <p className="whitespace-nowrap text-sm font-semibold tabular-nums text-slate-800">{format(elapsed)} <span className="font-normal text-slate-500">/ 15:00</span></p>
+              <p className="text-[11px] leading-tight text-slate-600">{clock.completedWork.length}/10 estações</p>
+              {!running && <span className="mt-1 inline-block rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700" role="status">Pausado</span>}
+            </div>
+          </div>
+          <div key={phase.id} data-testid="hiit-demonstration-stage" data-phase-kind={phase.kind} className="relative isolate h-[clamp(155px,26dvh,235px)] min-w-0 overflow-hidden rounded-2xl border border-slate-200/75 bg-slate-50 sm:h-[clamp(190px,32dvh,285px)]">
+            <Hiit15Media phase={phase} running={running} catalog={catalog} />
+          </div>
+        </div>
+        <div className="space-y-1.5 px-3.5 pb-3 pt-2.5 sm:px-5 sm:pb-4 sm:pt-3">
+          <p className="text-[13px] font-medium leading-snug text-slate-700 sm:text-sm">{phase.instruction}</p>
+          {(phase.movement?.technical_tips || phase.movement?.equipment) && <details className="group text-xs text-slate-700">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-semibold text-blue-800 [&::-webkit-details-marker]:hidden">Técnica e equipamento <ChevronRight aria-hidden="true" className="size-3.5 group-open:rotate-90" /></summary>
+            {phase.movement?.technical_tips && <p className="pb-1 leading-relaxed">{phase.movement.technical_tips}</p>}
+            {phase.movement?.equipment && <p className="pb-1">Equipamento: {phase.movement.equipment}</p>}
+          </details>}
+        </div>
       </section>
-      <div className="grid grid-cols-3 gap-2">
-        <button className={secondary} disabled={clock.index === 0 || confirmEnd} onClick={() => setClock(c => moveHybridClock(c, runningPhases, -1, performance.now()))}>Voltar fase</button>
-        <button className={primary} disabled={confirmEnd} onClick={() => setClock(c => c.endAt === null ? resumeHybridClock(c, runningPhases, performance.now()) : pauseHybridClock(c, runningPhases, performance.now()))}>{clock.endAt === null ? 'Retomar' : 'Pausar'}</button>
-        <button className={secondary} disabled={confirmEnd} onClick={() => setClock(c => moveHybridClock(c, runningPhases, 1, performance.now()))}>Pular fase</button>
+      <section aria-label="Próxima fase" className="flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200/75 bg-white px-3 py-2">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700"><ArrowRight aria-hidden="true" className="size-4" /></div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Próximo</p>
+          <p className="break-words text-sm font-semibold leading-tight text-slate-900">{nextPhase?.name || 'Registro da sessão'}</p>
+        </div>
+        {nextPhase && <span className="shrink-0 text-xs font-semibold tabular-nums text-slate-600">{format(nextPhase.seconds)}</span>}
+      </section>
+      <details className="group rounded-xl border border-amber-200/70 bg-amber-50/60 px-3 text-[12px] leading-snug text-amber-950">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden"><ShieldCheck aria-hidden="true" className="size-4 shrink-0" /><span className="flex-1">Orientações de segurança</span><ChevronRight aria-hidden="true" className="size-4 shrink-0 group-open:rotate-90" /></summary>
+        <p className="pb-3 leading-relaxed">{safety}</p>
+      </details>
+      <p className="px-1 text-[11px] leading-snug text-slate-600">Dor no peito, sensação de desmaio, tontura ou falta de ar desproporcional? Pare e procure avaliação.</p>
+      <div role="group" aria-label="Controles do treino" className="sticky bottom-0 z-20 -mx-1 space-y-1 rounded-t-2xl bg-[#F8FAFC]/95 p-1 pt-1.5 backdrop-blur-md [padding-bottom:max(0.25rem,env(safe-area-inset-bottom))]">
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] gap-1.5">
+          <button type="button" className={secondary + ' flex min-h-12 items-center justify-center gap-1 !px-1 !text-xs active:scale-[0.98] motion-reduce:transform-none'} disabled={clock.index === 0 || confirmEnd} onClick={() => setClock(c => moveHybridClock(c, runningPhases, -1, performance.now()))}><ChevronLeft aria-hidden="true" className="size-4 shrink-0" />Voltar fase</button>
+          <button type="button" className={primary + ' flex min-h-12 items-center justify-center gap-1.5 !rounded-xl !px-2 active:scale-[0.98] motion-reduce:transform-none'} disabled={confirmEnd} onClick={() => setClock(c => c.endAt === null ? resumeHybridClock(c, runningPhases, performance.now()) : pauseHybridClock(c, runningPhases, performance.now()))}>{running ? <Pause aria-hidden="true" className="size-[18px]" /> : <Play aria-hidden="true" className="size-[18px]" />}{running ? 'Pausar' : 'Retomar'}</button>
+          <button type="button" className={secondary + ' flex min-h-12 items-center justify-center gap-1 !px-1 !text-xs active:scale-[0.98] motion-reduce:transform-none'} disabled={confirmEnd} onClick={() => setClock(c => moveHybridClock(c, runningPhases, 1, performance.now()))}>Pular fase<ChevronRight aria-hidden="true" className="size-4 shrink-0" /></button>
+        </div>
+        {confirmEnd ? <section role="group" aria-label="Confirmar encerramento" className="rounded-xl border border-slate-200 bg-white px-3 py-2"><p className="mb-1.5 text-sm font-semibold text-slate-900">Encerrar a sessão parcial?</p><div className="grid grid-cols-2 gap-2"><button type="button" className={secondary + ' !min-h-11'} onClick={() => setConfirmEnd(false)}>Continuar pausado</button><button type="button" className={primary + ' !min-h-11 !bg-red-700'} onClick={() => { setEndedEarly(true); setConfirmEnd(false); setScreen('summary'); }}>Encerrar</button></div></section> : <button type="button" className="min-h-11 w-full rounded-xl text-sm font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-700 active:bg-red-100" onClick={() => { setClock(c => pauseHybridClock(c, runningPhases, performance.now())); setConfirmEnd(true); }}>Encerrar treino</button>}
       </div>
-      {clock.endAt === null && !confirmEnd && <p className="text-center text-sm text-slate-600">Pausado. Retome quando estiver pronto.</p>}
-      {confirmEnd ? <section className={card + ' space-y-3'}><p className="font-semibold">Encerrar a sessão parcial?</p><div className="grid grid-cols-2 gap-2"><button className={secondary} onClick={() => setConfirmEnd(false)}>Continuar pausado</button><button className={primary} onClick={() => { setEndedEarly(true); setConfirmEnd(false); setScreen('summary'); }}>Encerrar</button></div></section> : <button className={secondary + ' w-full !text-red-700'} onClick={() => { setClock(c => pauseHybridClock(c, runningPhases, performance.now())); setConfirmEnd(true); }}>Encerrar treino</button>}
-      <p className={caution}>{safety}</p>
     </>}
     {screen === 'summary' && <section className={card + ' space-y-4'}>
       <h2 className="text-xl font-bold text-slate-900">{done ? 'Treino concluído' : 'Sessão parcial'}</h2>

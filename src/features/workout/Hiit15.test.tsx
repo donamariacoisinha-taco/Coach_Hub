@@ -17,6 +17,9 @@ vi.mock('../../components/ExerciseReplaceScreen', () => ({
     return <div role="dialog" aria-label="Substituir estação">{props.availableExercises.map((ex: any) => <button key={ex.id} onClick={() => props.onSelect(ex)}>{ex.name}</button>)}</div>;
   }
 }));
+vi.mock('./Hiit15Media', () => ({
+  Hiit15Media: (props: { phase: { id: string }; running: boolean }) => <span data-testid="mock-hiit-media" data-phase-id={props.phase.id} data-running={String(props.running)}>Demonstração teste</span>,
+}));
 import Hiit15, { Hiit15CatalogCard, Hiit15History } from './Hiit15';
 import { readHiitHistory, readHiitPreference } from '../../domain/workout/hiit15';
 
@@ -62,6 +65,36 @@ describe('Acesso ao HIIT 15', () => {
     expect(mocks.navigate).toHaveBeenCalledWith('history', { tab: 'timed' });
     cleanup(); render(<Hiit15History />);
     expect(screen.getByText(/Parcial/)).toBeTruthy();
+  });
+  it('exibe a demonstração em todas as fases, mantém a segurança e pausa a mídia junto do relógio', async () => {
+    render(<Hiit15 />);
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar · 15:00' }));
+    const check = (kind: string, id: string) => {
+      expect(screen.getByTestId('hiit-demonstration-stage').getAttribute('data-phase-kind')).toBe(kind);
+      expect(screen.getByTestId('mock-hiit-media').getAttribute('data-phase-id')).toBe(id);
+    };
+    check('warmup', 'warm-1');
+    expect(screen.getByRole('progressbar', { name: 'Progresso do treino' })).toBeTruthy();
+    expect(screen.getByRole('timer', { name: 'Tempo restante' })).toBeTruthy();
+    expect(screen.getByText('Orientações de segurança')).toBeTruthy();
+    expect(screen.getByText(/Dor no peito, sensação de desmaio/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Pausar' }));
+    expect(screen.getByTestId('mock-hiit-media').getAttribute('data-running')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Retomar' }));
+    expect(screen.getByTestId('mock-hiit-media').getAttribute('data-running')).toBe('true');
+    const skip = () => fireEvent.click(screen.getByRole('button', { name: 'Pular fase' }));
+    skip(); check('warmup', 'warm-2');
+    skip(); check('warmup', 'warm-3');
+    skip(); check('work', 'r1-s1-work');
+    skip(); check('rest', 'r1-s1-rest');
+    for (let i = 0; i < 19; i++) skip();
+    check('cooldown', 'cool-1');
+    skip(); check('cooldown', 'cool-2');
+    fireEvent.click(screen.getByRole('button', { name: 'Encerrar treino' }));
+    expect(screen.getByTestId('mock-hiit-media').getAttribute('data-running')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar pausado' }));
+    expect(screen.getByRole('button', { name: 'Retomar' })).toBeTruthy();
   });
   it('mantém a ficha após retorno e permite restaurar o padrão', async () => {
     const { unmount } = render(<Hiit15 />);

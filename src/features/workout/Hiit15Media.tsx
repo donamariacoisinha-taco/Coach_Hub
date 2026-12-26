@@ -1,0 +1,143 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type { Exercise } from '../../types';
+import { enrichHiitExercise, type HiitPhase } from '../../domain/workout/hiit15';
+
+type Demo = { url: string; kind: 'video' | 'image'; source: 'catalog' | 'approved' | 'illustrated' | 'poster'; poster?: string; repeat?: boolean; };
+const illustratedRoot = '/hiit15-media/';
+const approvedRoot = '/hybrid15-media/';
+const clipPoster = (id: string) => illustratedRoot + id + '.webp';
+const approved = (file: string, diagram: string): Demo => ({ kind: 'video', source: 'approved', url: approvedRoot + file, poster: clipPoster(diagram), repeat: false });
+const illustration = (id: string): Demo[] => [
+  { kind: 'video', source: 'illustrated', url: illustratedRoot + id + '.mp4', poster: clipPoster(id), repeat: true },
+  { kind: 'image', source: 'poster', url: clipPoster(id) },
+];
+const exactMovements: Record<string, { names: readonly string[]; approved?: string }> = {
+  'high-knees': { names: ['Corrida com joelhos elevados', 'Corrida estacionária com joelhos altos', 'High knees'] },
+  'burpees': { names: ['Burpee', 'Burpees'] },
+  'lateral-jumps': { names: ['Saltos laterais', 'Salto lateral'] },
+  'mountain-climbers': { names: ['Mountain climber', 'Mountain climbers', 'Escalador'] },
+  'squat-jumps': { names: ['Agachamento com salto', 'Jump squat'] },
+  'march': { names: ['Marcha rápida com joelhos elevados'], approved: 'marcha-rapida-40s.mp4' },
+  'step-burpee': { names: ['Burpee sem salto'] },
+  'lateral-step': { names: ['Passos laterais rápidos'], approved: 'passo-lateral-40s.mp4' },
+  'standing-climber': { names: ['Mountain climber em pé'] },
+  'squat': { names: ['Agachamento livre sem salto', 'Agachamento com peso corporal'] },
+};
+const phaseDemos: Record<string, { diagram: string; approved?: string }> = {
+  'warm-1': { diagram: 'gentle-march', approved: 'marcha-no-lugar-40s.mp4' },
+  'warm-2': { diagram: 'mobility', approved: 'mobilidade-40s.mp4' },
+  'warm-3': { diagram: 'march', approved: 'marcha-rapida-40s.mp4' },
+  'cool-1': { diagram: 'gentle-march', approved: 'marcha-no-lugar-40s.mp4' },
+  'cool-2': { diagram: 'breathing' },
+};
+const normalized = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const allowedUrl = (url: unknown): url is string => typeof url === 'string' && /^(?:https?:\/\/[^\s/]+|\/(?!\/))/.test(url) && !/\s/.test(url);
+const nativeVideo = (url: unknown): url is string => allowedUrl(url) && /\.(?:mp4|webm|mov)(?:[?#]|$)/i.test(url);
+
+/** Only stable built-in IDs or exact known name aliases receive a local movement demo.
+ * Never approximate arbitrary custom replacements with unrelated exercise visuals. */
+export function hiitMediaCandidates(phase: HiitPhase, catalog: readonly Exercise[]): Demo[] {
+  const result: Demo[] = [];
+  if (phase.movement) {
+    const movement = enrichHiitExercise(phase.movement, catalog);
+    const id = movement.id.startsWith('hiit15:') ? movement.id.slice(7) : Object.keys(exactMovements).find(key => exactMovements[key].names.some(name => normalized(name) === normalized(movement.name)));
+    const exact = id ? exactMovements[id] : undefined;
+    const images = [movement.image_url, movement.thumbnail_url].filter(allowedUrl);
+    if (nativeVideo(movement.video_url)) result.push({ url: movement.video_url, kind: 'video', source: 'catalog', poster: images[0] || (exact && id ? clipPoster(id) : undefined), repeat: false });
+    if (exact?.approved && id) result.push(approved(exact.approved, id));
+    const localDemo = exact && id ? illustration(id) : [];
+    result.push(...localDemo.filter(item => item.kind === 'video'));
+    for (const url of images) result.push({ url, kind: 'image', source: 'catalog' });
+    result.push(...localDemo.filter(item => item.kind === 'image'));
+  } else {
+    const phaseDemo = phase.kind === 'rest' || phase.kind === 'round-break'
+      ? { diagram: 'gentle-march', approved: 'marcha-no-lugar-40s.mp4' }
+      : phaseDemos[phase.id];
+    if (phaseDemo?.approved) result.push(approved(phaseDemo.approved, phaseDemo.diagram));
+    if (phaseDemo) result.push(...illustration(phaseDemo.diagram));
+  }
+  return result.filter((item, index) => result.findIndex(other => other.url === item.url) === index);
+}
+
+function useReducedMotion() {
+  const query = '(prefers-reduced-motion: reduce)';
+  const [reduced, setReduced] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia(query);
+    const update = () => setReduced(media.matches);
+    update();
+    if (typeof media.addEventListener === 'function') {
+      media.addEventListener('change', update);
+      return () => media.removeEventListener('change', update);
+    }
+    if (typeof media.addListener === 'function') {
+      media.addListener(update);
+      return () => media.removeListener(update);
+    }
+  }, []);
+  return reduced;
+}
+
+export function Hiit15Media({ phase, running, catalog }: { phase: HiitPhase; running: boolean; catalog: readonly Exercise[] }) {
+  const candidates = useMemo(() => hiitMediaCandidates(phase, catalog), [phase, catalog]);
+  const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
+  const media = candidates.find(item => !failed.has(item.url));
+  const reduced = useReducedMotion();
+  const [explicitMotion, setExplicitMotion] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const ref = useRef<HTMLVideoElement>(null);
+  const motionAllowed = !reduced || explicitMotion;
+  const source = media?.url;
+  const isVideo = media?.kind === 'video';
+  useEffect(() => {
+    setEnded(false); setBlocked(false);
+  }, [source]);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video || !isVideo) return;
+    if (!running || !motionAllowed) { video.pause(); return; }
+    if (video.ended || ended) return;
+    let active = true;
+    // Treat autoplay as optional, never as a clock dependency.
+    const play = video.play();
+    if (play && typeof play.catch === 'function') play.catch(() => { if (active) setBlocked(true); });
+    return () => { active = false; };
+  }, [source, isVideo, running, motionAllowed, ended]);
+  const fail = (url: string) => setFailed(current => new Set([...current, url]));
+  function playAgain() {
+    if (!running) return;
+    setExplicitMotion(true); setBlocked(false); setEnded(false);
+    const video = ref.current;
+    if (!video) return;
+    if (video.ended || ended) video.currentTime = 0;
+    const play = video.play();
+    if (play && typeof play.catch === 'function') play.catch(() => setBlocked(true));
+  }
+  const caption = !media ? 'Demonstração não disponível para este exercício' :
+    media.source === 'illustrated' ? 'Vídeo ilustrado · repetição demonstrativa' :
+    media.source === 'poster' ? 'Ilustração da execução' :
+    media.kind === 'image' ? 'Imagem de referência' :
+    'Vídeo de referência · siga seu ritmo';
+  const showPlay = running && isVideo && (!motionAllowed || ended || blocked);
+  return <figure className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-50">
+    <div className="relative min-h-0 flex-1 overflow-hidden">
+      {media?.kind === 'video' && <video key={source} ref={ref} className="h-full w-full object-contain" src={source}
+        poster={media.poster} muted playsInline preload={motionAllowed ? 'auto' : 'metadata'}
+        loop={media.repeat === true} aria-label={'Demonstração: ' + phase.name}
+        onError={() => fail(media.url)} onEnded={() => setEnded(true)} onPlaying={() => setBlocked(false)} />}
+      {media?.kind === 'image' && <img key={source} src={source} className="h-full w-full object-contain"
+        alt={'Demonstração: ' + phase.name} referrerPolicy="no-referrer" onError={() => fail(media.url)} />}
+      {!media && <div className="flex h-full items-center justify-center px-4 text-center text-sm leading-relaxed text-slate-600">
+        <div><svg aria-hidden="true" className="mx-auto mb-2 h-8 w-8 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Siga a descrição do movimento e as orientações de técnica.</div>
+      </div>}
+      {showPlay && <div className="absolute inset-0 grid place-items-center bg-slate-900/10">
+        <button type="button" onClick={playAgain} className="min-h-11 min-w-11 rounded-full bg-white/95 px-4 text-sm font-semibold text-slate-800 shadow-sm focus-visible:outline-2 focus-visible:outline-blue-600">
+          {ended ? 'Rever demonstração' : 'Reproduzir demonstração'}
+        </button>
+      </div>}
+    </div>
+    <figcaption className="shrink-0 px-2 py-1.5 text-center text-xs font-medium leading-tight text-slate-600">{caption}</figcaption>
+  </figure>;
+}
