@@ -87,6 +87,14 @@ describe('replacement filters', () => {
       .toBe('near');
   });
 
+  it('does not prioritize a same-family variant that changes the known objective when filters are cleared', () => {
+    const mismatchedGoal = exercise('power', 'Supino inclinado explosivo', {
+      subgroup: 'Peitoral superior', movement_pattern: 'push', training_goal: 'power',
+    });
+    const results = filterReplacementCandidates([...catalog, mismatchedGoal], original, '', EMPTY_REPLACEMENT_FILTERS, ['power']);
+    expect(results[0].id).toBe('near');
+  });
+
   it('recognizes aquatic running as low impact and does not label it high intensity from its name alone', () => {
     const water = exercise('water', 'Corrida na água', { muscle_group: 'Cardio' });
     expect(getReplacementTraits(water).impact).toBe('Baixo impacto');

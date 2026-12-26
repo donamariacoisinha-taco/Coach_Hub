@@ -187,7 +187,7 @@ const prepareReplacementScore = (original: Candidate | undefined | null) => {
   return (candidate: Candidate, b: ReplacementFilters): number => {
     const sameMuscle = Boolean(a.muscle && a.muscle === b.muscle);
     const samePattern = Boolean(a.pattern && a.pattern === b.pattern);
-    const sameFamily = sameMuscle && samePattern && aFamily && aFamily === movementFamily(candidate);
+    const sameFamily = sameMuscle && samePattern && (!a.goal || a.goal === b.goal) && aFamily && aFamily === movementFamily(candidate);
     const sameCut = aCut && aCut === fold(getExerciseFilterSubgroup({ ...candidate, name: exerciseName(candidate) } as Exercise));
     const bAgonists = aAgonists.length ? new Set((candidate.biomechanics?.agonist_muscles || []).map(fold)) : null;
     return (sameMuscle ? 40 : 0)
