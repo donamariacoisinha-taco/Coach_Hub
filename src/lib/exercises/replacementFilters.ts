@@ -60,8 +60,14 @@ const IMPACTS: Array<[string, string[]]> = [
   ['Alto impacto', ['high impact', 'alto impacto', 'high', 'alto']],
 ];
 
+// The dictionaries are static. Build their lookup tables once, not inside
+// each candidate evaluation.
+const labelTables = new Map([PATTERNS, GOALS, INTENSITIES, IMPACTS].map((dictionary) => [
+  dictionary,
+  new Map(dictionary.flatMap(([name, aliases]) => [name, ...aliases].map((alias) => [fold(alias), name] as const))),
+] as const));
 const label = (value: unknown, dictionary: Array<[string, string[]]>): string =>
-  dictionary.find(([name, aliases]) => [name, ...aliases].some((alias) => fold(alias) === fold(value)))?.[0] || '';
+  labelTables.get(dictionary)?.get(fold(value)) || '';
 
 const exerciseName = (ex: Candidate): string => String(ex.name || ex.exercise_name || '');
 const candidateId = (ex: Candidate | undefined | null): string => String(ex?.exercise_id || ex?.id || '');
@@ -69,11 +75,13 @@ const candidateId = (ex: Candidate | undefined | null): string => String(ex?.exe
 export const resolveReplacementOriginal = (current: Candidate | undefined | null, candidates: readonly Candidate[]): Candidate | undefined => {
   if (!current) return undefined;
   const id = candidateId(current);
+  const currentName = fold(exerciseName(current));
   const matching = candidates.find((candidate) => id && candidate.id === id)
-    || candidates.find((candidate) => fold(exerciseName(current)) && fold(exerciseName(candidate)) === fold(exerciseName(current)));
+    || (currentName ? candidates.find((candidate) => fold(exerciseName(candidate)) === currentName) : undefined);
   // Catalog fields are authoritative, but preserve a draft station's explicit
   // metadata where its matched entry has no value.
-  return { ...current, ...(matching || {}), ...(matching?.id ? { exercise_id: matching.id } : {}), name: exerciseName(matching || current) };
+  const catalogFields = matching ? Object.fromEntries(Object.entries(matching).filter(([, value]) => value != null && value !== '')) : {};
+  return { ...current, ...catalogFields, ...(matching?.id ? { exercise_id: matching.id } : {}), name: exerciseName(matching || current) };
 };
 
 const knownPattern = (exercise: Candidate, group: string): string => {
@@ -110,7 +118,7 @@ export const getReplacementTraits = (exercise: Candidate): ReplacementFilters =>
   const named = fold(exerciseName(exercise));
   const tagLabel = (dictionary: Array<[string, string[]]>) => tags.map((tag: unknown) => label(tag, dictionary)).find(Boolean) || '';
   const vigorousName = /\b(burpees?|jumping jacks?|polichinelos?|corrida|high knees|mountain climbers?|saltos?|pular corda|saltar corda)\b/.test(named);
-  const lowImpactName = /\b(caminhada|marcha|bicicleta|bike|eliptico|sem salto|sem impacto|baixo impacto)\b/.test(named);
+  const lowImpactName = /\b(caminhada|marcha|bicicleta|bike|eliptico|sem salto|sem impacto|baixo impacto|corrida na agua|corrida aquatica|hidroginastica|water running|aqua jogging)\b/.test(named);
   const intensity = cardiovascular
     ? label(exercise.intensity || exercise.intensity_level, INTENSITIES)
       || tagLabel(INTENSITIES)
@@ -139,22 +147,62 @@ export const getReplacementFilterOptions = (candidates: readonly Candidate[]): R
   };
 };
 
-export const getReplacementScore = (candidate: Candidate, original: Candidate | undefined | null): number => {
-  if (!original) return 0;
-  const a = getReplacementTraits(original);
-  const b = getReplacementTraits(candidate);
-  const aCut = getExerciseFilterSubgroup({ ...original, name: exerciseName(original) } as Exercise);
-  const bCut = getExerciseFilterSubgroup({ ...candidate, name: exerciseName(candidate) } as Exercise);
-  const aAgonists = (original.biomechanics?.agonist_muscles || []).map(fold);
-  const bAgonists = new Set((candidate.biomechanics?.agonist_muscles || []).map(fold));
-  return (a.muscle && a.muscle === b.muscle ? 40 : 0)
-    + (a.pattern && a.pattern === b.pattern ? 30 : 0)
-    + (a.goal && a.goal === b.goal ? 20 : 0)
-    + (a.intensity && a.intensity === b.intensity ? 8 : 0)
-    + (a.impact && a.impact === b.impact ? 6 : 0)
-    + (aCut && bCut && fold(aCut) === fold(bCut) ? 10 : 0)
-    + Math.min(12, aAgonists.filter((term) => term && bAgonists.has(term)).length * 4);
+// A short allowlist of anchored, meaningful movement families. Do not use
+// arbitrary shared words (e.g. "com", "cardio", "rápida" or an equipment
+// name): they do not establish biomechanical equivalence.
+const MOVEMENT_FAMILIES: Array<[string, RegExp]> = [
+  ['burpee', /^(?:(?:meio|half) )?burpees?\b/],
+  ['mountain-climber', /^(?:mountain climbers?|escaladores?|escalador)\b/],
+  ['jumping-jack', /^(?:polichinelos?|jumping jacks?)\b/],
+  ['high-knees', /^(?:high knees|corrida (?:com |de )?joelhos? (?:altos?|elevados?)|joelhos? altos?)\b/],
+  ['rope', /^(?:pular corda|saltar corda|salto com corda|jump rope)\b/],
+  ['run', /^(?:corrida|running|run)\b/],
+  ['march', /^(?:marcha|marching)\b/],
+  ['squat', /^(?:agachamentos?|squats?)\b/],
+  ['lunge', /^(?:afundos?|avancos?|lunges?)\b/],
+  ['press-chest', /^(?:supinos?|bench press)\b/],
+  ['row', /^(?:remadas?|rows?)\b/],
+  ['lat-pull', /^(?:puxadas?|pulldowns?|lat pulldown)\b/],
+  ['push-up', /^(?:flexao de bracos?|push ups?)\b/],
+  ['fly', /^(?:crucifixos?|flyes?)\b/],
+  ['curl', /^(?:roscas?|biceps curls?)\b/],
+  ['lateral-raise', /^(?:elevacao lateral|lateral raise)\b/],
+  ['leg-curl', /^(?:(?:mesa|cadeira) flexora|leg curl)\b/],
+  ['leg-extension', /^(?:cadeira extensora|leg extension)\b/],
+  ['deadlift', /^(?:levantamento terra|deadlift|terra romeno|stiff|rdl)\b/],
+];
+const movementFamily = (candidate: Candidate): string => {
+  const name = fold(exerciseName(candidate));
+  return MOVEMENT_FAMILIES.find(([, pattern]) => pattern.test(name))?.[0] || '';
 };
+
+// Original traits and muscle data are prepared once per search. Candidate
+// traits are passed through from the filter so ranking never recomputes them.
+const prepareReplacementScore = (original: Candidate | undefined | null) => {
+  if (!original) return (_candidate: Candidate, _traits: ReplacementFilters) => 0;
+  const a = getReplacementTraits(original);
+  const aCut = fold(getExerciseFilterSubgroup({ ...original, name: exerciseName(original) } as Exercise));
+  const aAgonists = (original.biomechanics?.agonist_muscles || []).map(fold).filter(Boolean);
+  const aFamily = movementFamily(original);
+  return (candidate: Candidate, b: ReplacementFilters): number => {
+    const sameMuscle = Boolean(a.muscle && a.muscle === b.muscle);
+    const samePattern = Boolean(a.pattern && a.pattern === b.pattern);
+    const sameFamily = sameMuscle && samePattern && aFamily && aFamily === movementFamily(candidate);
+    const sameCut = aCut && aCut === fold(getExerciseFilterSubgroup({ ...candidate, name: exerciseName(candidate) } as Exercise));
+    const bAgonists = aAgonists.length ? new Set((candidate.biomechanics?.agonist_muscles || []).map(fold)) : null;
+    return (sameMuscle ? 40 : 0)
+      + (samePattern ? 30 : 0)
+      + (a.goal && a.goal === b.goal ? 20 : 0)
+      + (a.intensity && a.intensity === b.intensity ? 8 : 0)
+      + (a.impact && a.impact === b.impact ? 6 : 0)
+      + (sameCut ? 10 : 0)
+      + (sameFamily ? 24 : 0)
+      + (bAgonists ? Math.min(12, aAgonists.filter((term) => bAgonists.has(term)).length * 4) : 0);
+  };
+};
+
+export const getReplacementScore = (candidate: Candidate, original: Candidate | undefined | null): number =>
+  prepareReplacementScore(original)(candidate, getReplacementTraits(candidate));
 
 export const filterReplacementCandidates = <T extends Candidate>(
   candidates: readonly T[],
@@ -167,19 +215,24 @@ export const filterReplacementCandidates = <T extends Candidate>(
   const currentId = candidateId(original);
   const terms = fold(search).split(' ').filter(Boolean);
   const favorites = new Set(favoriteIds);
-  const replacementOptions = candidates.filter((candidate) => {
-    if (candidate.is_active === false || (currentId && candidate.id === currentId)) return false;
+  const scoreCandidate = prepareReplacementScore(original);
+  const replacementOptions: Array<{ item: T; index: number; score: number }> = [];
+  candidates.forEach((candidate, index) => {
+    if (candidate.is_active === false || (currentId && candidate.id === currentId)) return;
     const exercise = candidate as Exercise;
+    if (filters.muscle && !exerciseMatchesMuscleFilter(exercise, filters.muscle)) return;
+    if (terms.length) {
+      const searchText = buildExerciseSearchText(exercise);
+      if (!terms.every((term) => searchText.includes(term))) return;
+    }
     const traits = getReplacementTraits(candidate);
-    if (filters.muscle && !exerciseMatchesMuscleFilter(exercise, filters.muscle)) return false;
-    if (filters.pattern && traits.pattern !== filters.pattern) return false;
-    if (filters.goal && traits.goal !== filters.goal) return false;
-    if (filters.intensity && traits.intensity !== filters.intensity) return false;
-    if (filters.impact && traits.impact !== filters.impact) return false;
-    return terms.every((term) => buildExerciseSearchText(exercise).includes(term));
+    if (filters.pattern && traits.pattern !== filters.pattern) return;
+    if (filters.goal && traits.goal !== filters.goal) return;
+    if (filters.intensity && traits.intensity !== filters.intensity) return;
+    if (filters.impact && traits.impact !== filters.impact) return;
+    replacementOptions.push({ item: candidate, index, score: scoreCandidate(candidate, traits) });
   });
   return replacementOptions
-    .map((item, index) => ({ item, index, score: getReplacementScore(item, original) }))
     .sort((a, b) => b.score - a.score
       || Number(favorites.has(b.item.id || '')) - Number(favorites.has(a.item.id || ''))
       || collator.compare(exerciseName(a.item), exerciseName(b.item))

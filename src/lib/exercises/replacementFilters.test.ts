@@ -63,4 +63,41 @@ describe('replacement filters', () => {
     const current = { id: 'synthetic', name: original.name, muscle_group: 'Peito' };
     expect(filterReplacementCandidates(catalog, current, '', EMPTY_REPLACEMENT_FILTERS).map(x => x.id)).not.toContain('original');
   });
+
+  it('ranks specific burpee variants before generic cardio even when the unrelated option is a favorite', () => {
+    const burpee = exercise('burpee', 'Burpee', { muscle_group: 'Cardio' });
+    const lateral = exercise('burpee-lateral', 'Burpee com salto lateral', { muscle_group: 'Cardio' });
+    const box = exercise('burpee-box', 'Burpee com salto na caixa', { muscle_group: 'Cardio' });
+    const run = exercise('run', 'Corrida com salto lateral', { muscle_group: 'Cardio' });
+    const generic = exercise('jump', 'Polichinelo com salto', { muscle_group: 'Cardio' });
+    const sameWord = exercise('warm-up', 'Aquecimento para burpee com salto', { muscle_group: 'Cardio' });
+    const catalog = [burpee, run, generic, sameWord, lateral, box];
+    const current = { exercise_id: burpee.id, replacement_context: 'cardio', impact: 'alto impacto' };
+    const defaults = getReplacementDefaults(current, catalog);
+    expect(defaults.impact).toBe('Alto impacto');
+    expect(filterReplacementCandidates(catalog, current, '', defaults, ['run', 'jump']).map(x => x.id).slice(0, 2))
+      .toEqual(['burpee-lateral', 'burpee-box']);
+  });
+
+  it('does not let a generic shared name bypass the underlying muscle and motion pillars', () => {
+    const differentMuscle = exercise('other', 'Supino adaptado', {
+      muscle_group: 'Ombros', movement_pattern: 'pull', training_goal: 'strength',
+    });
+    expect(filterReplacementCandidates([...catalog, differentMuscle], original, '', EMPTY_REPLACEMENT_FILTERS, ['other'])[0].id)
+      .toBe('near');
+  });
+
+  it('recognizes aquatic running as low impact and does not label it high intensity from its name alone', () => {
+    const water = exercise('water', 'Corrida na água', { muscle_group: 'Cardio' });
+    expect(getReplacementTraits(water).impact).toBe('Baixo impacto');
+    expect(getReplacementTraits(water).intensity).toBe('');
+    expect(getReplacementTraits({ ...water, intensity: 'alta' }).intensity).toBe('Alta');
+  });
+
+  it('keeps explicit station metadata when matching catalog fields are absent', () => {
+    const sparse = { ...exercise('sparse', 'Burpee', { muscle_group: 'Cardio' }), impact: null, intensity: null };
+    const station = { exercise_id: 'sparse', replacement_context: 'cardio', impact: 'baixo impacto', intensity: 'moderada' };
+    expect(getReplacementDefaults(station, [sparse]).impact).toBe('Baixo impacto');
+    expect(getReplacementDefaults(station, [sparse]).intensity).toBe('Moderada');
+  });
 });
