@@ -61,5 +61,5 @@ function MovementMedia({ phase, running, catalog }: { phase: FuncionalPhase; run
 export function Funcional15Media({ phase, running, catalog }: { phase: FuncionalPhase; running: boolean; catalog: readonly Exercise[] }) {
   // The pre-existing march and warm-up clips are exactly those movements.
   if (!phase.movement) return <Hiit15Media phase={phase} running={running} catalog={catalog} />;
-  return <MovementMedia key={phase.id} phase={phase} running={running} catalog={catalog} />;
+  return <MovementMedia phase={phase} running={running} catalog={catalog} />;
 }
