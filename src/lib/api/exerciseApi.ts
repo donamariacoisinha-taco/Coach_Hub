@@ -13,6 +13,7 @@ import {
   normalizeExerciseFilterText,
 } from '../exercises/exerciseFilters';
 import { isMissingRelationError, isRelationMissing, markRelationMissing, shareInflight } from './missingRelation';
+import { fetchExerciseCatalogPages } from './exerciseCatalogPagination';
 
 const CACHE_KEY = 'rubi_exercises_offline_cache';
 
@@ -134,6 +135,22 @@ function enrichAndRankExercises(data: any[], qualityMap: Map<string, { score: nu
   return normalizedExercises as Exercise[];
 }
 
+// Fetch every page in stable order; Supabase/PostgREST commonly limits a single response to 1000 rows.
+const LEGACY_EXERCISE_COLUMNS = 'id, name, muscle_group, image_url, is_active, description, instructions, equipment, performance_score, quality_status';
+async function fetchExerciseCatalogRows() {
+  const all = async (columns: string) => fetchExerciseCatalogPages<any>(async (from, to) => (
+    await supabase.from('exercises').select(columns).order('name').order('id').range(from, to)
+  ));
+  try {
+    return await all('*');
+  } catch (error) {
+    const message = (error as { message?: string } | null)?.message || '';
+    if (!message.includes('column') || !message.includes('schema cache')) throw error;
+    // Restart pagination from zero with the existing schema fallback, never mix partial pages.
+    return all(LEGACY_EXERCISE_COLUMNS);
+  }
+}
+
 let exerciseCatalogInflight: Promise<Exercise[]> | null = null;
 let exerciseCatalogCached: { at: number; data: Exercise[] } | null = null;
 let muscleGroupInflight: Promise<MuscleGroup[]> | null = null;
@@ -154,20 +171,7 @@ export const exerciseApi = {
   async loadExercises() {
     try {
       return await fetchWithRetry(async () => {
-        let response = await supabase.from('exercises').select('*').order('name');
-        
-        if (response.error) {
-          const isSchemaError = response.error.message?.includes('column') && response.error.message?.includes('schema cache');
-          if (isSchemaError) {
-            console.warn('[DB] Fallback de cache do schema acionado no select principal:', response.error.message);
-            response = await supabase.from('exercises')
-              .select('id, name, muscle_group, image_url, is_active, description, instructions, equipment, performance_score, quality_status')
-              .order('name');
-          }
-          if (response.error) throw response.error;
-        }
-
-        const data = response.data;
+        const data = await fetchExerciseCatalogRows();
         if (!data || data.length === 0) {
           throw new Error('Consulta de exercicios vazia no banco');
         }
@@ -201,22 +205,7 @@ export const exerciseApi = {
   async getPublicExercises() {
     try {
       return await fetchWithRetry(async () => {
-        let response = await supabase.from('exercises')
-          .select('*')
-          .order('name');
-
-        if (response.error) {
-          const isSchemaError = response.error.message?.includes('column') && response.error.message?.includes('schema cache');
-          if (isSchemaError) {
-            console.warn('[DB] Fallback de cache do schema no select publico:', response.error.message);
-            response = await supabase.from('exercises')
-              .select('id, name, muscle_group, image_url, is_active, description, instructions, equipment, performance_score, quality_status')
-              .order('name');
-          }
-          if (response.error) throw response.error;
-        }
-
-        const data = response.data || [];
+        const data = await fetchExerciseCatalogRows();
         // Filter in JS to accept is_active = true or is_active = null/undefined (not false)
         const activeData = data.filter((ex: any) => ex.is_active !== false);
 

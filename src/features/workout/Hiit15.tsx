@@ -179,7 +179,7 @@ export default function Hiit15() {
           {phase.movement?.equipment && <p className="text-xs text-slate-600">Equipamento: {phase.movement.equipment}</p>}
           <p className="text-xs text-slate-500">Próximo: {nextPhase?.name || 'Registro da sessão'}</p>
         </div>
-        {phase.movement && <MovementMedia key={phase.id} movement={phase.movement} />}
+        {phase.movement && <div key={phase.id}><MovementMedia movement={phase.movement} /></div>}
       </section>
       <div className="grid grid-cols-3 gap-2">
         <button className={secondary} disabled={clock.index === 0 || confirmEnd} onClick={() => setClock(c => moveHybridClock(c, runningPhases, -1, performance.now()))}>Voltar fase</button>
