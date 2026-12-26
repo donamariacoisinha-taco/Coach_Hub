@@ -21,8 +21,10 @@ export const SubFilterChips: React.FC<SubFilterChipsProps> = ({ cuts, selectedCu
           {cuts.map((cut) => (
             <button
               key={cut}
+              type="button"
+              aria-pressed={selectedCut === cut}
               onClick={() => onSelect(selectedCut === cut ? null : cut)}
-              className={`shrink-0 px-4 h-8 rounded-full text-[9px] font-bold uppercase tracking-widest transition-all border ${
+              className={`shrink-0 px-3 h-11 rounded-full text-[9px] font-bold uppercase tracking-widest transition-all border ${
                 selectedCut === cut
                   ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-600/20'
                   : 'bg-slate-100 text-slate-500 border-transparent active:bg-slate-200'

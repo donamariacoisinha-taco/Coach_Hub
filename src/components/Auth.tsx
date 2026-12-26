@@ -9,9 +9,10 @@ interface AuthProps {
   onBack?: () => void;
   /** Keep the existing protected deep link while the App observes the authenticated session. */
   stayOnRoute?: boolean;
+  programName?: string;
 }
 
-const Auth: React.FC<AuthProps> = ({ onBack, stayOnRoute = false }) => {
+const Auth: React.FC<AuthProps> = ({ onBack, stayOnRoute = false, programName }) => {
   const { navigate } = useNavigation();
   const { showError, showSuccess } = useErrorHandler();
   const [loading, setLoading] = useState(false);
@@ -150,7 +151,7 @@ const Auth: React.FC<AuthProps> = ({ onBack, stayOnRoute = false }) => {
              ? text.recoveryHint
              : isSignUp 
                ? text.createHint
-               : stayOnRoute ? (language === 'EN' ? 'Sign in or continue as a guest to open Hybrid 15.' : 'Entre ou continue como convidado para abrir o Híbrido 15.') : text.loginHint}
+               : stayOnRoute ? (language === 'EN' ? ('Sign in or continue as a guest to open ' + (programName || 'Hybrid 15') + '.') : ('Entre ou continue como convidado para abrir o ' + (programName || 'Híbrido 15') + '.')) : text.loginHint}
         </p>
       </div>
 

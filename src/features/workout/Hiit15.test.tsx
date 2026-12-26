@@ -1,0 +1,78 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+const mocks = vi.hoisted(() => ({
+  navigate: vi.fn(), goBack: vi.fn(),
+  getExercises: vi.fn(async () => [{ id: 'library-1', name: 'Cardio da biblioteca', muscle_group: 'Cardio', muscle_group_id: 'cardio', movement_pattern: 'cardio', training_goal: 'endurance', type: 'bodyweight', instructions: 'Movimento controlado', is_active: true, difficulty_level: 'intermediate' }]),
+  getFavorites: vi.fn(async () => ['library-1']),
+  openSelector: vi.fn(),
+}));
+vi.mock('../../navigation/navigation', () => ({ useNavigation: () => ({ navigate: mocks.navigate, goBack: mocks.goBack }) }));
+vi.mock('../../store/authStore', () => ({ useAuthStore: (selector: (state: any) => unknown) => selector({ session: { user: { id: 'test-user' } } }) }));
+vi.mock('../../lib/api/exerciseApi', () => ({ exerciseApi: { getExercises: mocks.getExercises, getFavorites: mocks.getFavorites } }));
+vi.mock('../../components/ExerciseReplaceScreen', () => ({
+  ExerciseReplaceScreen: (props: any) => {
+    mocks.openSelector(props);
+    return <div role="dialog" aria-label="Substituir estação">{props.availableExercises.map((ex: any) => <button key={ex.id} onClick={() => props.onSelect(ex)}>{ex.name}</button>)}</div>;
+  }
+}));
+import Hiit15, { Hiit15CatalogCard, Hiit15History } from './Hiit15';
+import { readHiitHistory, readHiitPreference } from '../../domain/workout/hiit15';
+
+describe('Acesso ao HIIT 15', () => {
+  beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); });
+  afterEach(() => { cleanup(); });
+  it('mostra o card e abre a rota hiit15', () => {
+    render(<Hiit15CatalogCard />);
+    expect(screen.getByRole('heading', { name: 'HIIT 15 — Cardio Intenso' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver programa' }));
+    expect(mocks.navigate).toHaveBeenCalledWith('hiit15');
+  });
+  it('oferece todos os níveis e abre a biblioteca com o movimento original', async () => {
+    render(<Hiit15 />);
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: /Muito alta/ }));
+    expect(screen.getByRole('button', { name: /Muito alta/ }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Iniciar · 15:00' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Substituir Burpee' }));
+    const props = mocks.openSelector.mock.calls.at(-1)?.[0] as any;
+    expect(props.replacingIndex).toBe(1);
+    expect(props.currentExercise).toMatchObject({ name: 'Burpee', muscle_group: 'Cardio', movement_pattern: 'cardio', training_goal: 'endurance', replacement_context: 'cardio' });
+    expect(props.favoriteIds.has('library-1')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Cardio da biblioteca' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Substituir Cardio da biblioteca' })).toBeTruthy();
+    expect(readHiitPreference(localStorage, 'test-user').stations[1].id).toBe('library-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar · 15:00' }));
+    expect(screen.getByRole('heading', { name: 'Marcha progressiva' })).toBeTruthy();
+    for (let i = 0; i < 5; i++) fireEvent.click(screen.getByRole('button', { name: 'Pular fase' }));
+    expect(screen.getByRole('heading', { name: 'Cardio da biblioteca' })).toBeTruthy();
+    expect(screen.getByLabelText('Tempo restante').textContent).toBe('0:45');
+    expect(screen.getByText('Movimento controlado')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Pausar' }));
+    expect(screen.getByRole('button', { name: 'Retomar' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Encerrar treino' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Encerrar' }));
+    fireEvent.change(screen.getByLabelText('Esforço percebido (1–10)'), { target: { value: '8' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar sessão' }));
+    expect(screen.getByRole('heading', { name: 'Sessão registrada' })).toBeTruthy();
+    expect(readHiitHistory(localStorage, 'test-user')[0]).toMatchObject({ status: 'partial', level: 'veryHigh', completedStations: 0 });
+    fireEvent.click(screen.getByRole('button', { name: 'Ver histórico' }));
+    expect(mocks.navigate).toHaveBeenCalledWith('history', { tab: 'timed' });
+    cleanup(); render(<Hiit15History />);
+    expect(screen.getByText(/Parcial/)).toBeTruthy();
+  });
+  it('mantém a ficha após retorno e permite restaurar o padrão', async () => {
+    const { unmount } = render(<Hiit15 />);
+    fireEvent.click(screen.getByRole('button', { name: /Alta 40/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Substituir Burpee' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Burpee sem salto' }));
+    unmount(); render(<Hiit15 />);
+    expect(screen.getByRole('button', { name: 'Substituir Burpee sem salto' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Alta 40/ }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Restaurar padrão' }));
+    expect(screen.getByRole('button', { name: 'Substituir Burpee' })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+  });
+});

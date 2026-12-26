@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 import { UserProfile } from '../types';
 
-export type View = 'landing' | 'auth' | 'onboarding' | 'dashboard' | 'workout' | 'preparation' | 'editor' | 'history' | 'admin' | 'profile' | 'library' | 'dieta' | 'hybrid15';
+export type View = 'landing' | 'auth' | 'onboarding' | 'dashboard' | 'workout' | 'preparation' | 'editor' | 'history' | 'admin' | 'profile' | 'library' | 'dieta' | 'hybrid15' | 'hiit15';
 export type Theme = 'classic' | 'light' | 'aggressive' | 'bloom' | 'neon-strike';
 
 export interface NavigationState { view: View; params: any; }
