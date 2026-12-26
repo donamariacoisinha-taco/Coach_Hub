@@ -30,12 +30,21 @@ describe('Demonstrações do HIIT 15', () => {
     expect(squat[0].url).toBe('/hiit15-media/squat-jumps.mp4');
     expect(hiitMediaCandidates(phaseFor(HIIT_ALTERNATIVES[4]), [])[0].url).toBe('/hiit15-media/squat.mp4');
   });
-  it('prioriza vídeo exato do catálogo, depois imagem e demonstração local', () => {
+  it('prioriza vídeo exato do catálogo, depois vídeo ilustrado e imagens', () => {
     const base = HIIT_STANDARD[1];
     const item = { ...base, id: 'catalog-burpee', video_url: 'https://media.example.com/burpee.mp4', image_url: 'https://media.example.com/burpee.webp' };
     const candidates = hiitMediaCandidates(phaseFor(base), [item]);
-    expect(candidates.map(x => x.source)).toEqual(['catalog','catalog','illustrated','poster']);
+    expect(candidates.map(x => x.source)).toEqual(['catalog','illustrated','catalog','poster']);
     expect(candidates[0].url).toBe(item.video_url);
+  });
+  it('prefere o vídeo ilustrado exato à imagem estática, mas preserva a imagem de exercícios personalizados', () => {
+    const base = HIIT_STANDARD[1];
+    const catalogImage = { ...base, id: 'burpee-image-only', image_url: 'https://media.example.com/burpee.webp' };
+    const exact = hiitMediaCandidates(phaseFor(base), [catalogImage]);
+    expect(exact.map(x => x.source)).toEqual(['illustrated','catalog','poster']);
+    expect(exact[0].url).toBe('/hiit15-media/burpees.mp4');
+    const custom = { ...base, id: 'custom-image-only', name: 'Burpee com caixa e salto lateral', image_url: 'https://media.example.com/box-lateral-burpee.webp' };
+    expect(hiitMediaCandidates(phaseFor(custom), [])).toEqual([{ url: custom.image_url, kind: 'image', source: 'catalog' }]);
   });
   it('nunca associa arbitrariamente exercício similar por substring e não aceita URL insegura', () => {
     const custom = { ...HIIT_STANDARD[1], id: 'custom', name: 'Burpee com caixa e salto lateral', video_url: 'javascript:fake.mp4', image_url: '//unknown.invalid/fake.png' };

@@ -45,8 +45,10 @@ export function hiitMediaCandidates(phase: HiitPhase, catalog: readonly Exercise
     const images = [movement.image_url, movement.thumbnail_url].filter(allowedUrl);
     if (nativeVideo(movement.video_url)) result.push({ url: movement.video_url, kind: 'video', source: 'catalog', poster: images[0] || (exact && id ? clipPoster(id) : undefined), repeat: false });
     if (exact?.approved && id) result.push(approved(exact.approved, id));
+    const localDemo = exact && id ? illustration(id) : [];
+    result.push(...localDemo.filter(item => item.kind === 'video'));
     for (const url of images) result.push({ url, kind: 'image', source: 'catalog' });
-    if (exact && id) result.push(...illustration(id));
+    result.push(...localDemo.filter(item => item.kind === 'image'));
   } else {
     const phaseDemo = phase.kind === 'rest' || phase.kind === 'round-break'
       ? { diagram: 'gentle-march', approved: 'marcha-no-lugar-40s.mp4' }
