@@ -6,10 +6,12 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(), goBack: vi.fn(),
   getExercises: vi.fn(async () => [{ id: 'library-1', name: 'Cardio da biblioteca', image_url: 'https://example.test/cardio-reference.webp', muscle_group: 'Cardio', muscle_group_id: 'cardio', movement_pattern: 'cardio', training_goal: 'endurance', type: 'bodyweight', instructions: 'Movimento controlado', is_active: true, difficulty_level: 'intermediate' }]),
   getFavorites: vi.fn(async () => ['library-1']),
+  getProfile: vi.fn(async (): Promise<any> => null),
   openSelector: vi.fn(),
 }));
 vi.mock('../../navigation/navigation', () => ({ useNavigation: () => ({ navigate: mocks.navigate, goBack: mocks.goBack }) }));
 vi.mock('../../store/authStore', () => ({ useAuthStore: (selector: (state: any) => unknown) => selector({ session: { user: { id: 'test-user' } } }) }));
+vi.mock('../../lib/api/profileApi', () => ({ profileApi: { getProfile: mocks.getProfile } }));
 vi.mock('../../lib/api/exerciseApi', () => ({ exerciseApi: { getExercises: mocks.getExercises, getFavorites: mocks.getFavorites } }));
 vi.mock('../../components/ExerciseReplaceScreen', () => ({
   ExerciseReplaceScreen: (props: any) => {
@@ -27,7 +29,7 @@ import Hiit15, { Hiit15CatalogCard, Hiit15History } from './Hiit15';
 import { readHiitHistory, readHiitPreference } from '../../domain/workout/hiit15';
 
 describe('Acesso ao HIIT 15', () => {
-  beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); });
+  beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); mocks.getProfile.mockResolvedValue(null); });
   afterEach(() => { cleanup(); });
   it('mostra o card e abre a rota hiit15', () => {
     render(<Hiit15CatalogCard />);
@@ -113,6 +115,7 @@ describe('Acesso ao HIIT 15', () => {
     const dock = screen.getByTestId('hiit-action-dock');
     const content = screen.getByTestId('hiit-scroll-content');
     expect(content.contains(dock)).toBe(false);
+    expect(content.contains(screen.getByTestId('hiit-timer-panel'))).toBe(false);
     expect(within(dock).getByText(/Dor no peito, sensação de desmaio/)).toBeTruthy();
     expect(within(dock).getByRole('button', { name: 'Pausar' })).toBeTruthy();
     expect(within(dock).getByRole('button', { name: 'Pular fase' })).toBeTruthy();
@@ -132,6 +135,32 @@ describe('Acesso ao HIIT 15', () => {
     expect(screen.getByTestId('mock-hiit-media').getAttribute('data-running')).toBe('false');
     fireEvent.click(screen.getByRole('button', { name: 'Continuar pausado' }));
     expect(screen.getByRole('button', { name: 'Retomar' })).toBeTruthy();
+  });
+  it('aproveita peso, idade, altura e sexo do perfil sem gravar alterações', async () => {
+    mocks.getProfile.mockResolvedValue({weight:89,age:49,height:1.81,sex:'masculino'});
+    render(<Hiit15 />);
+    await waitFor(() => expect(screen.getByLabelText('Seu peso (kg) para ativar o contador')).toHaveProperty('value','89'));
+    expect(screen.getByLabelText('Altura (cm)')).toHaveProperty('value','181');
+    expect(screen.getByLabelText(/Sexo biológico/)).toHaveProperty('value','male');
+    expect(screen.getByText('Estimativa personalizada de repouso')).toBeTruthy();
+  });
+  it('abre no tema claro, alterna escuro sem reiniciar e exibe estimativa ativa após informar peso', async () => {
+    render(<Hiit15 />);
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    fireEvent.change(screen.getByLabelText('Seu peso (kg) para ativar o contador'), {target: {value: '89'}});
+    fireEvent.change(screen.getByLabelText('Idade (anos)'), {target: {value: '49'}});
+    fireEvent.change(screen.getByLabelText('Altura (cm)'), {target: {value: '181'}});
+    fireEvent.change(screen.getByLabelText(/Sexo biológico/), {target: {value: 'male'}});
+    expect(screen.getByText('Estimativa personalizada de repouso')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', {name:'Iniciar · 15:00'}));
+    expect(screen.getByTestId('hiit-main').getAttribute('data-player-theme')).toBe('light');
+    expect(screen.getByTestId('hiit-live-kcal').textContent).toContain('0–0');
+    fireEvent.click(screen.getByRole('button', {name:'Ativar tema escuro'}));
+    expect(screen.getByTestId('hiit-main').getAttribute('data-player-theme')).toBe('dark');
+    expect(screen.getByTestId('mock-hiit-media').getAttribute('data-phase-id')).toBe('warm-1');
+    fireEvent.click(screen.getByRole('button', {name:'Ativar tema claro'}));
+    expect(screen.getByTestId('hiit-main').getAttribute('data-player-theme')).toBe('light');
+    expect(screen.getByRole('button', {name:'Pausar'})).toBeTruthy();
   });
   it('esclarece a posição programada e permite voltar à ficha sem gravar sessão após confirmação', async () => {
     render(<Hiit15 />);
