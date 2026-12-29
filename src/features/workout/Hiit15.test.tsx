@@ -133,6 +133,27 @@ describe('Acesso ao HIIT 15', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuar pausado' }));
     expect(screen.getByRole('button', { name: 'Retomar' })).toBeTruthy();
   });
+  it('esclarece a posição programada e permite voltar à ficha sem gravar sessão após confirmação', async () => {
+    render(<Hiit15 />);
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar · 15:00' }));
+    expect(screen.getByText('Posição no treino')).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: 'Progresso do treino' }).getAttribute('aria-valuetext')).toContain('programados');
+    fireEvent.click(screen.getByRole('button', { name: 'Pular fase' }));
+    expect(screen.getByText('0/10 concluídas')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Encerrar treino' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Encerrar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar à ficha sem salvar' }));
+    expect(screen.getByRole('group', { name: 'Confirmar descarte' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('heading', { name: 'Sessão parcial' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar à ficha sem salvar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar sessão' }));
+    expect(screen.getByRole('button', { name: 'Iniciar · 15:00' })).toBeTruthy();
+    expect(readHiitHistory(localStorage, 'test-user')).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar · 15:00' }));
+    expect(screen.getByText('0/10 concluídas')).toBeTruthy();
+  });
   it('mantém a ficha após retorno e permite restaurar o padrão', async () => {
     const { unmount } = render(<Hiit15 />);
     fireEvent.click(screen.getByRole('button', { name: /Alta 40/ }));
