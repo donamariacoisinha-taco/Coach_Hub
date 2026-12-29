@@ -2,7 +2,43 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Exercise } from '../../types';
 import { enrichHiitExercise, type HiitPhase } from '../../domain/workout/hiit15';
 
-type Demo = { url: string; kind: 'video' | 'image'; source: 'catalog' | 'approved' | 'illustrated' | 'poster'; poster?: string; repeat?: boolean; };
+type Demo = { url: string; kind: 'video' | 'image'; source: 'catalog' | 'approved' | 'illustrated' | 'poster' | 'real'; poster?: string; repeat?: boolean; credit?: { creator: string; url: string; provider: string }; };
+const realClips: Record<string, { creator: string; url: string; provider: string }> = {
+  "high-knees": {
+    "creator": "Pavel Danilyuk",
+    "url": "https://www.pexels.com/video/man-exercising-high-knees-6326808/",
+    "provider": "Pexels"
+  },
+  "burpees": {
+    "creator": "Pavel Danilyuk",
+    "url": "https://www.pexels.com/video/a-man-doing-burpees-8858142/",
+    "provider": "Pexels"
+  },
+  "lateral-jumps": {
+    "creator": "Capt. Matthew Holfinger",
+    "url": "https://www.dvidshub.net/video/549347/lateral-squat-jump",
+    "provider": "DVIDS"
+  },
+  "mountain-climbers": {
+    "creator": "Polina Tankilevitch",
+    "url": "https://www.pexels.com/video/woman-doing-mountain-climbers-exercise-6525469/",
+    "provider": "Pexels"
+  },
+  "squat-jumps": {
+    "creator": "Capt. Matthew Holfinger",
+    "url": "https://www.dvidshub.net/video/549351/prisoner-squat-jump",
+    "provider": "DVIDS"
+  },
+  "squat": {
+    "creator": "Polina Tankilevitch",
+    "url": "https://www.pexels.com/video/young-woman-exercising-6525519/",
+    "provider": "Pexels"
+  }
+};
+const real = (id: string): Demo[] => realClips[id] ? [{
+  kind: 'video', source: 'real', url: '/hiit15-real/' + id + '-v1.mp4',
+  poster: '/hiit15-real/' + id + '-v1.webp', repeat: true, credit: realClips[id],
+}] : [];
 const illustratedRoot = '/hiit15-media/';
 const approvedRoot = '/hybrid15-media/';
 const mediaVersion = '?v=3d-20261226';
@@ -44,10 +80,14 @@ export function hiitMediaCandidates(phase: HiitPhase, catalog: readonly Exercise
     const id = movement.id.startsWith('hiit15:') ? movement.id.slice(7) : Object.keys(exactMovements).find(key => exactMovements[key].names.some(name => normalized(name) === normalized(movement.name)));
     const exact = id ? exactMovements[id] : undefined;
     const images = [movement.image_url, movement.thumbnail_url].filter(allowedUrl);
+    const realDemo = exact && id ? real(id) : [];
+    // The reviewed clip is authoritative for the prescribed built-in movement; custom catalog videos retain precedence.
+    if (movement.id.startsWith('hiit15:')) result.push(...realDemo);
     if (nativeVideo(movement.video_url)) result.push({ url: movement.video_url, kind: 'video', source: 'catalog', poster: images[0] || (exact && id ? clipPoster(id) : undefined), repeat: true });
+    if (!movement.id.startsWith('hiit15:')) result.push(...realDemo);
     const localDemo = exact && id ? illustration(id) : [];
-    result.push(...localDemo.filter(item => item.kind === 'video'));
     if (exact?.approved && id) result.push(approved(exact.approved, id));
+    result.push(...localDemo.filter(item => item.kind === 'video'));
     for (const url of images) result.push({ url, kind: 'image', source: 'catalog' });
     result.push(...localDemo.filter(item => item.kind === 'image'));
   } else {
@@ -56,8 +96,8 @@ export function hiitMediaCandidates(phase: HiitPhase, catalog: readonly Exercise
       : phaseDemos[phase.id];
     if (phaseDemo) {
       const localDemo = illustration(phaseDemo.diagram);
-      result.push(...localDemo.filter(item => item.kind === 'video'));
       if (phaseDemo.approved) result.push(approved(phaseDemo.approved, phaseDemo.diagram));
+      result.push(...localDemo.filter(item => item.kind === 'video'));
       result.push(...localDemo.filter(item => item.kind === 'image'));
     }
   }
@@ -132,12 +172,14 @@ export function Hiit15Media({ phase, running, catalog }: { phase: HiitPhase; run
     setEnded(true);
   }
   const caption = !media ? 'Demonstração não disponível para este exercício' :
+    media.source === 'real' ? 'Vídeo real · siga seu ritmo' :
+    media.source === 'approved' ? 'Demonstração ilustrativa · siga seu ritmo' :
     media.source === 'illustrated' ? 'Vídeo 3D · demonstração contínua' :
     media.source === 'poster' ? 'Imagem 3D da execução' :
     media.kind === 'image' ? 'Imagem de referência' :
     'Vídeo de referência · siga seu ritmo';
   const showPlay = running && isVideo && (!motionAllowed || ended || blocked);
-  return <figure className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-50">
+  return <figure className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[1.65rem] border border-slate-200/80 bg-slate-50">
     <div className="relative min-h-0 flex-1 overflow-hidden">
       {media?.kind === 'video' && <video key={source} ref={ref} className="h-full w-full object-contain" src={source}
         poster={media.poster} muted playsInline preload={motionAllowed ? 'auto' : 'metadata'}
@@ -154,6 +196,6 @@ export function Hiit15Media({ phase, running, catalog }: { phase: HiitPhase; run
         </button>
       </div>}
     </div>
-    <figcaption className="shrink-0 px-2 py-1 text-center text-[11px] font-medium leading-tight text-slate-600">{caption}</figcaption>
+    <figcaption className="shrink-0 bg-white px-3 py-1.5 text-center text-[11px] font-medium leading-tight text-slate-600">{caption}{media?.credit && <><span className="mx-1">·</span><a className="underline underline-offset-2" href={media.credit.url} target="_blank" rel="noreferrer">{media.credit.creator} / {media.credit.provider}</a>{media.credit.provider === 'DVIDS' && <span className="block mt-0.5 text-[10px]">The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.</span>}</>}</figcaption>
   </figure>;
 }
