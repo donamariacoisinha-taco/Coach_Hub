@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Pause, Play, ArrowRight, ShieldCheck, Moon, Sun, Image as ImageIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, ShieldCheck, Moon, Sun, SkipBack, SkipForward, Image as ImageIcon } from 'lucide-react';
 import { useNavigation } from '../../navigation/navigation';
 import { useAuthStore } from '../../store/authStore';
 import { exerciseApi } from '../../lib/api/exerciseApi';
@@ -27,6 +27,11 @@ function SafetyDetails({ dark = false }: { dark?: boolean }) {
     <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden"><ShieldCheck aria-hidden="true" className="size-4 shrink-0" /><span className="flex-1">Orientações de segurança</span><ChevronRight aria-hidden="true" className="size-4 shrink-0 group-open:rotate-90" /></summary>
     <p className="pb-3">{safety}</p>
   </details>;
+}
+
+function MetricRing({ fraction, dark, recovery = false }: { fraction: number; dark: boolean; recovery?: boolean }) {
+  const safe = Math.max(0,Math.min(1,fraction));
+  return <svg aria-hidden="true" viewBox="0 0 36 36" className="hidden size-7 shrink-0 min-[360px]:block sm:size-9" fill="none"><circle cx="18" cy="18" r="14" stroke={dark ? '#243248' : '#dce5ef'} strokeWidth="4"/><circle cx="18" cy="18" r="14" stroke={recovery ? (dark ? '#75DEBB' : '#087F78') : (dark ? '#79B8FF' : '#0066E5')} strokeWidth="4" strokeLinecap="round" strokeDasharray={(2*Math.PI*14*safe) + ' ' + (2*Math.PI*14)} transform="rotate(-90 18 18)"/></svg>;
 }
 
 function StationThumbnail({ movement, catalog, index }: { movement: HiitExercise; catalog: readonly Exercise[]; index: number }) {
@@ -120,6 +125,7 @@ export default function Hiit15() {
   const playerSurface = darkPlayer ? 'bg-[#152133]' : 'bg-white';
   const playerAccent = darkPlayer ? 'text-[#79B8FF]' : 'text-[#0066E5]';
   const playerRecovery = darkPlayer ? 'text-[#75DEBB]' : 'text-[#087F78]';
+  const metricCard = 'min-w-0 rounded-[1.15rem] border px-2 py-2 sm:px-3 sm:py-3 ' + (darkPlayer ? 'border-[#253953] bg-[#152133]' : 'border-[#D8E2EF] bg-white');
   const glassControl = 'hiit-glass-control ' + playerText;
   const changePreference = (next: HiitPreference) => {
     setPreference(next); setError('');
@@ -131,7 +137,7 @@ export default function Hiit15() {
       sessionOwner.current = undefined;
       const next = user ? readHiitPreference(localStorage, user) : defaultHiitPreference();
       setPreference(next); setScreen('setup'); setSessionId(''); setConfirmEnd(false); setConfirmDiscard(false);
-      setEndedEarly(false); setEffort(''); setError(''); setRunningPhases([]);
+      setEndedEarly(false); setEffort(''); setError(''); setRunningPhases([]); setFavorites([]); setReplacing(null); setExpandedStation(null);
       setPlayerState({clock:initialHybridClock(hiitPlan(next.level,next.stations)),energy:zeroHiitEnergy()});
     }
     energyEdits.current = {weight:false,age:false,height:false,sex:false};
@@ -161,6 +167,7 @@ export default function Hiit15() {
     return () => { active = false; };
   }, [user]);
   const updateClock = (operation: (current: HybridClock, now: number) => HybridClock) => {
+    if (sessionOwner.current !== user) return;
     const now = performance.now();
     setPlayerState(previous => ({ clock: operation(previous.clock, now), energy: accrueHiitEnergy(previous.energy, previous.clock, runningPhases, now, preference.level) }));
   };
@@ -213,29 +220,29 @@ export default function Hiit15() {
     } catch { setError('Não foi possível salvar a sessão neste aparelho. Tente novamente.'); }
   };
   return <main data-testid="hiit-main" data-player-theme={screen === 'player' ? playerTheme : undefined} className={'mx-auto min-w-0 ' + (immersive ? (screen === 'player' ? 'max-w-5xl' : 'max-w-2xl') + ' flex h-full max-h-[100dvh] min-h-0 flex-col overflow-hidden ' + (darkPlayer ? 'bg-[#09111E]' : 'bg-[#F7F8FA]') : 'max-w-2xl space-y-4 px-4 pb-12 pt-6 sm:px-6')} style={immersive ? { height: '100dvh' } : undefined}>
-    <header className={'flex items-center justify-between gap-1.5 ' + (immersive ? 'shrink-0 px-3 py-2 sm:px-6 sm:py-3' : '')}>
-      <div className="min-w-0 flex-1"><h1 className={(screen === 'player' ? 'text-[23px] leading-tight sm:text-2xl ' + playerText : (immersive ? 'text-lg leading-tight sm:text-xl' : 'text-2xl') + ' text-slate-900') + ' font-bold tracking-tight'}>{screen === 'player' ? 'HIIT 15' : HIIT_TITLE}</h1>{screen === 'player' && <p className={'text-[11px] font-medium ' + playerMuted}>Cardio intenso</p>}</div>
+    <header className={'flex items-center justify-between gap-1.5 ' + (immersive ? 'shrink-0 px-4 py-2 sm:px-6 sm:py-3' : '')}>
+      <div className="min-w-0 flex-1">{screen === 'player' && <p className={'text-[10px] font-bold uppercase tracking-wide ' + playerMuted}>Kyron / HIIT 15</p>}<h1 className={(screen === 'player' ? 'text-[clamp(1.15rem,5.3vw,1.6rem)] leading-tight ' + playerText : (immersive ? 'text-lg leading-tight sm:text-xl' : 'text-2xl') + ' text-slate-900') + ' font-bold tracking-tight'}>{screen === 'player' ? 'Cardio intenso' : HIIT_TITLE}</h1></div>
       {screen === 'player' && <><button type="button" aria-label={darkPlayer ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-pressed={darkPlayer} title={darkPlayer ? 'Tema claro' : 'Tema escuro'} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 ' + glassControl} onClick={() => setPlayerTheme(theme => theme === 'light' ? 'dark' : 'light')}>{darkPlayer ? <Sun aria-hidden="true" className="size-5" /> : <Moon aria-hidden="true" className="size-5" />}</button>
       <button type="button" aria-label="Encerrar treino" className={'hiit-glass-end min-h-11 shrink-0 rounded-full px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-red-600 disabled:opacity-50 ' + (darkPlayer ? 'text-[#FF9A9D]' : 'text-[#A82D36]')} disabled={confirmEnd} onClick={() => { updateClock((c, now) => pauseHybridClock(c, runningPhases, now)); setConfirmEnd(true); }}>Encerrar</button></>}
       {screen === 'setup' && <button type="button" aria-label="Voltar" className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl px-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600" onClick={goBack}><ChevronLeft aria-hidden="true" className="size-4" />Voltar</button>}
     </header>
     {screen === 'player' && phase && <section data-testid="hiit-timer-panel" aria-label="Fase atual do treino" className="shrink-0 px-4 pb-2 sm:px-6">
-      <div className={'flex items-center justify-between gap-2 text-[11px] font-semibold ' + playerMuted}>
-        <span>{phase.round ? 'Volta ' + phase.round + '/2 · Estação ' + phase.station + '/5' : selected.label + ' · 15 min'}</span>
-        <span className={'inline-flex items-center gap-1.5 ' + ((phase.kind === 'rest' || phase.kind === 'cooldown') ? playerRecovery : playerAccent)}><span aria-hidden="true" className="size-2 rounded-full bg-current"/>{phase.kind === 'rest' ? 'Recuperação' : phaseLabel}</span>
+      <div className="flex min-w-0 items-start justify-between gap-2">
+        <h2 aria-live="polite" aria-atomic="true" className={'min-w-0 flex-1 break-words text-[clamp(1.2rem,3.6dvh,1.75rem)] font-bold leading-tight tracking-tight ' + playerText}>{phase.name}</h2>
+        <div className={'shrink-0 space-y-0.5 text-right text-[10px] font-bold uppercase leading-tight ' + playerMuted}>
+          <p>{phase.round ? 'Volta ' + phase.round + '/2 · Estação ' + phase.station + '/5' : selected.label + ' · 15 min'}</p>
+          <p className={'inline-flex items-center gap-1 ' + ((phase.kind === 'rest' || phase.kind === 'cooldown') ? playerRecovery : playerAccent)}><span aria-hidden="true" className="size-2 rounded-full bg-current"/>{phase.kind === 'work' ? 'Atividade' : phase.kind === 'rest' ? 'Recuperação' : phaseLabel}</p>
+        </div>
       </div>
-      <h2 aria-live="polite" aria-atomic="true" className={'mt-1 break-words text-center text-[clamp(1.25rem,3.3dvh,1.7rem)] font-bold leading-tight tracking-tight ' + playerText}>{phase.name}</h2>
-      <div className="mt-1 text-center">
-        <p role="timer" aria-live="off" aria-label="Tempo restante" className={'text-[clamp(3.6rem,10dvh,5.125rem)] font-bold leading-[0.88] tracking-[-0.07em] tabular-nums ' + playerText}>{format(Math.ceil(clock.remainingMs / 1000))}</p>
-        <p className={'mt-1 text-[10px] font-semibold uppercase tracking-wider ' + playerMuted}>{running ? 'Tempo restante' : <span role="status">Pausado</span>}</p>
-      </div>
-      <div className={'mt-2 h-1 overflow-hidden rounded-full ' + (darkPlayer ? 'bg-[#243248]' : 'bg-[#E1E7F0]')} role="progressbar" aria-label="Progresso do treino" aria-valuemin={0} aria-valuemax={900} aria-valuenow={elapsed} aria-valuetext={format(elapsed) + ' de 15 minutos programados'}>
-        <div className={'h-full rounded-full ' + (darkPlayer ? 'bg-[#79B8FF]' : 'bg-[#0066E5]')} style={{width: Math.min(100, hybridProgress(clock,runningPhases) / hybridDuration(runningPhases) * 100) + '%'}}/>
-      </div>
-      <div className={'mt-1.5 grid grid-cols-3 divide-x text-center text-[10px] font-medium ' + playerMuted + ' ' + (darkPlayer ? 'divide-[#243248]' : 'divide-[#E1E7F0]')}>
-        <div className="min-w-0"><p>Posição no treino</p><p className={'text-sm font-semibold tabular-nums ' + playerText}>{format(elapsed)} / 15:00</p></div>
-        <div className="min-w-0"><p>Estações</p><p title="Só conta estações executadas até o fim" className={'text-sm font-semibold tabular-nums ' + playerText}>{clock.completedWork.length}/10 concluídas</p></div>
-        <div className="min-w-0"><p>kcal ativas (est.)</p><p data-testid="hiit-live-kcal" className={'text-sm font-semibold tabular-nums ' + playerText}>{liveKcal ? '≈ ' + liveKcal[0] + '–' + liveKcal[1] : '—'}</p></div>
+      <div className="mt-1.5 grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] items-end gap-2">
+        <p role="timer" aria-live="off" aria-label="Tempo restante" className={'text-[clamp(3.25rem,9.3dvh,4.85rem)] font-bold leading-[0.9] tracking-[-0.055em] tabular-nums ' + playerText}>{format(Math.ceil(clock.remainingMs / 1000))}</p>
+        <div className="min-w-0 text-right">
+          <p className={'text-[11px] font-bold uppercase leading-tight ' + playerText}>{running ? 'Tempo restante' : <span role="status">Pausado</span>}</p>
+          <p className={'mt-1 text-[11px] ' + playerMuted}>Fase de {phase.seconds} s</p>
+          <div data-testid="hiit-phase-progress" role="progressbar" aria-label="Tempo restante da fase" aria-valuemin={0} aria-valuemax={phase.seconds} aria-valuenow={Math.ceil(clock.remainingMs / 1000)} aria-valuetext={Math.ceil(clock.remainingMs / 1000) + ' de ' + phase.seconds + ' segundos restantes'} className={'mt-1.5 h-1.5 overflow-hidden rounded-full ' + (darkPlayer ? 'bg-[#243248]' : 'bg-[#DCE5EF]')}>
+            <div className={'h-full rounded-full ' + (phase.kind === 'rest' || phase.kind === 'cooldown' ? (darkPlayer ? 'bg-[#75DEBB]' : 'bg-[#087F78]') : (darkPlayer ? 'bg-[#79B8FF]' : 'bg-[#0066E5]'))} style={{width:Math.max(0,Math.min(100,clock.remainingMs/(phase.seconds*1000)*100)) + '%'}}/>
+          </div>
+        </div>
       </div>
     </section>}
     <div ref={contentScroll} data-testid="hiit-scroll-content" className={immersive ? 'min-h-0 min-w-0 flex-1 space-y-2 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-2 sm:px-6' : 'space-y-4'}>
@@ -283,11 +290,11 @@ export default function Hiit15() {
     </>}
     {screen === 'player' && phase && <>
       <section aria-label="Demonstração e execução" className="grid min-w-0 gap-2 md:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] md:items-start">
-        <div key={phase.id} data-testid="hiit-demonstration-stage" data-phase-kind={phase.kind} className="relative isolate h-[clamp(185px,29dvh,285px)] min-w-0 overflow-hidden rounded-[1.65rem] sm:h-[clamp(255px,40dvh,420px)]">
+        <div key={phase.id} data-testid="hiit-demonstration-stage" data-phase-kind={phase.kind} className="relative isolate h-[clamp(200px,34dvh,300px)] min-w-0 overflow-hidden rounded-[1.65rem] sm:h-[clamp(255px,40dvh,420px)]">
           <Hiit15Media phase={phase} running={running} catalog={catalog} dark={darkPlayer} />
         </div>
-        <section aria-label="Como executar" className={'min-w-0 px-1 py-1 ' + playerMuted}>
-          <p className="text-[12px] leading-snug sm:text-sm">{phase.instruction}</p>
+        <section aria-label="Como executar" className={'min-w-0 px-1 py-0.5 ' + playerMuted}>
+          <p className={'text-[12px] leading-snug sm:text-sm ' + playerText}>{phase.instruction}</p>
           {((phase.movement?.technical_tips && phase.movement.technical_tips !== phase.instruction) || (phase.movement?.equipment && phase.movement.equipment.toLocaleLowerCase('pt-BR') !== 'peso corporal')) && <details key={phase.id} className="group text-xs">
             <summary className={'flex min-h-11 cursor-pointer list-none items-center gap-1 font-semibold [&::-webkit-details-marker]:hidden ' + playerAccent}>Técnica e adaptações <ChevronRight aria-hidden="true" className="size-3.5 group-open:rotate-90" /></summary>
             {phase.movement?.technical_tips && phase.movement.technical_tips !== phase.instruction && <p className="pb-1 leading-relaxed">{phase.movement.technical_tips}</p>}
@@ -295,14 +302,24 @@ export default function Hiit15() {
           </details>}
         </section>
       </section>
+      <section aria-label="Indicadores do treino" data-testid="hiit-metrics" className="grid min-w-0 grid-cols-3 gap-1.5 sm:gap-2">
+        <div className={metricCard} role="progressbar" aria-label="Progresso do treino" aria-valuemin={0} aria-valuemax={900} aria-valuenow={elapsed} aria-valuetext={format(elapsed) + ' de 15 minutos programados'}>
+          <p className={'text-[10px] font-bold leading-tight ' + playerMuted}>Posição no treino</p><div className="flex min-w-0 items-center justify-between gap-1"><p className={'text-[clamp(1rem,4.6vw,1.35rem)] font-bold tabular-nums ' + playerText}>{format(elapsed)}</p><MetricRing dark={darkPlayer} fraction={elapsed/900}/></div><p className={'text-[10px] leading-tight ' + playerMuted}>de 15 min</p>
+        </div>
+        <div className={metricCard}>
+          <p className={'text-[10px] font-bold leading-tight ' + playerMuted}>Kcal ativas (est.)</p><p data-testid="hiit-live-kcal" className={'mt-0.5 whitespace-nowrap text-[clamp(.9rem,4vw,1.15rem)] font-bold tabular-nums ' + playerText}>{liveKcal ? '≈ ' + liveKcal[0] + '–' + liveKcal[1] : '—'}</p><p className={'text-[10px] leading-tight ' + playerMuted}>{liveKcal ? 'aproximação' : 'informe o peso'}</p>
+        </div>
+        <div className={metricCard}>
+          <p className={'text-[10px] font-bold leading-tight ' + playerMuted}>Estações</p><div className="flex min-w-0 items-center justify-between gap-1"><p title="Só conta estações executadas até o fim" data-testid="hiit-completed-stations" className={'text-[clamp(1rem,4.6vw,1.35rem)] font-bold tabular-nums ' + playerText}>{clock.completedWork.length}/10</p><MetricRing dark={darkPlayer} recovery fraction={clock.completedWork.length/10}/></div><p className={'text-[10px] leading-tight ' + playerMuted}>concluídas</p>
+        </div>
+      </section>
       <section aria-label="Próxima fase" className={'flex min-h-11 items-center gap-2 border-t px-1 py-2 ' + playerLine}>
-        <div className={'grid size-9 shrink-0 place-items-center rounded-full ' + glassControl}><ArrowRight aria-hidden="true" className="size-4" /></div>
         <div className="min-w-0 flex-1">
-          <p className={'text-[10px] font-semibold uppercase tracking-wide ' + playerMuted}>A seguir</p>
+          <p className={'text-[10px] font-bold uppercase tracking-wide ' + playerRecovery}>A seguir</p>
           <p className={'break-words text-[17px] font-semibold leading-tight ' + playerText}>{nextPhase?.name || 'Registro da sessão'}</p>
           {nextMovement && nextMovement !== nextPhase && <p className={'break-words text-[11px] ' + playerMuted}>Depois: {nextMovement.name}</p>}
         </div>
-        {nextPhase && <span className={'shrink-0 text-xl font-semibold tabular-nums ' + playerText}>{format(nextPhase.seconds)}</span>}
+        {nextPhase && <span className={'shrink-0 text-[clamp(1.3rem,5vw,1.7rem)] font-bold tabular-nums ' + (nextPhase.kind === 'rest' || nextPhase.kind === 'cooldown' ? playerRecovery : playerText)}>{format(nextPhase.seconds)}</span>}
       </section>
       <SafetyDetails dark={darkPlayer} />
     </>}
@@ -321,9 +338,9 @@ export default function Hiit15() {
       <p className={'mb-1 text-[11px] font-medium leading-tight ' + (screen === 'player' ? (darkPlayer ? 'text-[#D8C4A4]' : 'text-[#80500E]') : 'text-slate-700')}>{urgentSafety}</p>
       {screen === 'setup' ? <button type="button" className={primary + ' w-full'} onClick={start}>Iniciar · 15:00</button> : <>
         <div className="mx-auto grid max-w-md grid-cols-3 items-end gap-2 text-center">
-          <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={clock.index === 0 || confirmEnd} onClick={() => updateClock((c, now) => moveHybridClock(c, runningPhases, -1, now))}><span className={'grid size-[54px] place-items-center rounded-full ' + glassControl}><ChevronLeft aria-hidden="true" className="size-6"/></span>Voltar fase</button>
+          <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={clock.index === 0 || confirmEnd} onClick={() => updateClock((c, now) => moveHybridClock(c, runningPhases, -1, now))}><span className={'grid size-[54px] place-items-center rounded-full ' + glassControl}><SkipBack aria-hidden="true" className="size-6"/></span>Voltar fase</button>
           <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-xs font-bold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerText} disabled={confirmEnd} onClick={() => updateClock((c, now) => c.endAt === null ? resumeHybridClock(c, runningPhases, now) : pauseHybridClock(c, runningPhases, now))}><span className={'hiit-glass-primary grid size-[72px] place-items-center rounded-full ' + (darkPlayer ? 'text-[#092038]' : 'text-white')}>{running ? <Pause aria-hidden="true" className="size-8"/> : <Play aria-hidden="true" className="size-8"/>}</span>{running ? 'Pausar' : 'Retomar'}</button>
-          <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={confirmEnd} onClick={() => updateClock((c, now) => moveHybridClock(c, runningPhases, 1, now))}><span className={'grid size-[54px] place-items-center rounded-full ' + glassControl}><ChevronRight aria-hidden="true" className="size-6"/></span>Pular fase</button>
+          <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={confirmEnd} onClick={() => updateClock((c, now) => moveHybridClock(c, runningPhases, 1, now))}><span className={'grid size-[54px] place-items-center rounded-full ' + glassControl}><SkipForward aria-hidden="true" className="size-6"/></span>Pular fase</button>
         </div>
         {confirmEnd && <section role="group" aria-label="Confirmar encerramento" className={'mt-2 rounded-xl border px-2.5 py-2 ' + playerLine + ' ' + playerSurface}><p className={'mb-1 text-sm font-semibold ' + playerText}>Encerrar a sessão parcial?</p><div className="grid grid-cols-2 gap-2"><button type="button" className={secondary + ' !min-h-11'} onClick={() => setConfirmEnd(false)}>Continuar pausado</button><button type="button" className={primary + ' !min-h-11 !bg-red-700'} onClick={() => { setEndedEarly(true); setConfirmEnd(false); setScreen('summary'); }}>Encerrar</button></div></section>}
       </>}

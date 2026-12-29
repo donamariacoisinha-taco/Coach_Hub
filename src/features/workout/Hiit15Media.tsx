@@ -190,6 +190,7 @@ export function Hiit15Media({ phase, running, catalog, dark = false }: { phase: 
       {!media && <div className={'flex h-full items-center justify-center px-4 text-center text-sm leading-relaxed ' + (dark ? 'text-[#9BAEC9]' : 'text-slate-600')}>
         <div><svg aria-hidden="true" className="mx-auto mb-2 h-8 w-8 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Siga a descrição do movimento e as orientações de técnica.</div>
       </div>}
+      {media?.kind === 'video' && media.repeat && !showPlay && <span aria-hidden="true" className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[#09111E]/90 px-2 py-1 text-[10px] font-bold text-white"><span className="size-1.5 rounded-full bg-emerald-300"/>EM LOOP</span>}
       {showPlay && <div className="absolute inset-0 grid place-items-center bg-slate-900/10">
         <button type="button" onClick={playAgain} className="min-h-11 min-w-11 rounded-full bg-white/95 px-4 text-sm font-semibold text-slate-800 shadow-sm focus-visible:outline-2 focus-visible:outline-blue-600">
           {ended ? 'Rever demonstração' : 'Reproduzir demonstração'}

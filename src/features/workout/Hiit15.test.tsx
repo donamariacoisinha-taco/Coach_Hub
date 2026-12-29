@@ -112,6 +112,8 @@ describe('Acesso ao HIIT 15', () => {
     check('warmup', 'warm-1');
     expect(screen.getByRole('progressbar', { name: 'Progresso do treino' })).toBeTruthy();
     expect(screen.getByRole('timer', { name: 'Tempo restante' })).toBeTruthy();
+    expect(screen.getByRole('progressbar', {name: 'Tempo restante da fase'})).toBeTruthy();
+    expect(screen.getByTestId('hiit-metrics')).toBeTruthy();
     expect(screen.getByText('Orientações de segurança')).toBeTruthy();
     const dock = screen.getByTestId('hiit-action-dock');
     const content = screen.getByTestId('hiit-scroll-content');
@@ -208,7 +210,7 @@ describe('Acesso ao HIIT 15', () => {
     expect(screen.getByText('Posição no treino')).toBeTruthy();
     expect(screen.getByRole('progressbar', { name: 'Progresso do treino' }).getAttribute('aria-valuetext')).toContain('programados');
     fireEvent.click(screen.getByRole('button', { name: 'Pular fase' }));
-    expect(screen.getByText('0/10 concluídas')).toBeTruthy();
+    expect(screen.getByTestId('hiit-completed-stations').textContent).toBe('0/10');
     fireEvent.click(screen.getByRole('button', { name: 'Encerrar treino' }));
     fireEvent.click(screen.getByRole('button', { name: 'Encerrar' }));
     fireEvent.click(screen.getByRole('button', { name: 'Voltar à ficha sem salvar' }));
@@ -220,7 +222,7 @@ describe('Acesso ao HIIT 15', () => {
     expect(screen.getByRole('button', { name: 'Iniciar · 15:00' })).toBeTruthy();
     expect(readHiitHistory(localStorage, 'test-user')).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Iniciar · 15:00' }));
-    expect(screen.getByText('0/10 concluídas')).toBeTruthy();
+    expect(screen.getByTestId('hiit-completed-stations').textContent).toBe('0/10');
   });
   it('mantém a ficha após retorno e permite restaurar o padrão', async () => {
     const { unmount } = render(<Hiit15 />);

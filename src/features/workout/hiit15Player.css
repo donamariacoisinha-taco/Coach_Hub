@@ -41,3 +41,11 @@
   [data-player-theme] .hiit-glass-primary {background:var(--hiit-primary);box-shadow:none;}
 }
 @media (prefers-reduced-motion:reduce) { [data-player-theme] button {transition:none;} }
+
+/* Small screens keep the timer and action dock mounted and unscrolled; content stays scrollable. */
+@media (max-height:560px) and (orientation:landscape) {
+  [data-player-theme] [data-testid="hiit-timer-panel"] {padding-bottom:.25rem;}
+  [data-player-theme] [role="timer"] {font-size:2.7rem;}
+  [data-player-theme] .hiit-glass-primary {width:3.3rem;height:3.3rem;}
+  [data-player-theme] [data-testid="hiit-action-dock"] .hiit-glass-control {width:2.75rem;height:2.75rem;}
+}
