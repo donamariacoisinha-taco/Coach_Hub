@@ -3,49 +3,111 @@ import type { Exercise } from '../../types';
 import { enrichHiitExercise, type HiitPhase } from '../../domain/workout/hiit15';
 
 type Demo = { url: string; kind: 'video' | 'image'; source: 'catalog' | 'approved' | 'illustrated' | 'poster' | 'real'; poster?: string; repeat?: boolean; credit?: { creator: string; url: string; provider: string }; };
-const realClips: Record<string, { creator: string; url: string; provider: string }> = {
+const realClips: Record<string, { creator: string; url: string; provider: string; version: 'v1' | 'v2' }> = {
   "high-knees": {
-    "creator": "Pavel Danilyuk",
-    "url": "https://www.pexels.com/video/man-exercising-high-knees-6326808/",
-    "provider": "Pexels"
+    "creator": "Yaroslav Shuraev",
+    "url": "https://www.pexels.com/video/women-stationary-jogging-with-high-knees-8691726/",
+    "provider": "Pexels",
+    "version": "v2"
   },
   "burpees": {
     "creator": "Pavel Danilyuk",
     "url": "https://www.pexels.com/video/a-man-doing-burpees-8858142/",
-    "provider": "Pexels"
+    "provider": "Pexels",
+    "version": "v2"
   },
   "lateral-jumps": {
     "creator": "Capt. Matthew Holfinger",
     "url": "https://www.dvidshub.net/video/549347/lateral-squat-jump",
-    "provider": "DVIDS"
+    "provider": "DVIDS",
+    "version": "v2"
   },
   "mountain-climbers": {
     "creator": "Polina Tankilevitch",
     "url": "https://www.pexels.com/video/woman-doing-mountain-climbers-exercise-6525469/",
-    "provider": "Pexels"
+    "provider": "Pexels",
+    "version": "v1"
   },
   "squat-jumps": {
     "creator": "Capt. Matthew Holfinger",
     "url": "https://www.dvidshub.net/video/549351/prisoner-squat-jump",
-    "provider": "DVIDS"
+    "provider": "DVIDS",
+    "version": "v2"
+  },
+  "squat": {
+    "creator": "Polina Tankilevitch",
+    "url": "https://www.pexels.com/video/women-working-out-6525498/",
+    "provider": "Pexels",
+    "version": "v2"
+  },
+  "march": {
+    "creator": "Polina Tankilevitch",
+    "url": "https://www.pexels.com/video/women-working-out-together-6525484/",
+    "provider": "Pexels",
+    "version": "v2"
+  },
+  "gentle-march": {
+    "creator": "Polina Tankilevitch",
+    "url": "https://www.pexels.com/video/women-working-out-together-6525484/",
+    "provider": "Pexels",
+    "version": "v2"
+  },
+  "mobility": {
+    "creator": "Polina Tankilevitch",
+    "url": "https://www.pexels.com/video/women-working-out-together-6525500/",
+    "provider": "Pexels",
+    "version": "v2"
+  },
+  "breathing": {
+    "creator": "Roman Odintsov",
+    "url": "https://www.pexels.com/video/man-and-woman-standing-while-doing-a-breathing-exercise-6579201/",
+    "provider": "Pexels",
+    "version": "v2"
+  }
+};
+const previousRealClips: typeof realClips = {
+  "high-knees": {
+    "creator": "Pavel Danilyuk",
+    "url": "https://www.pexels.com/video/man-exercising-high-knees-6326808/",
+    "provider": "Pexels",
+    "version": "v1"
+  },
+  "burpees": {
+    "creator": "Pavel Danilyuk",
+    "url": "https://www.pexels.com/video/a-man-doing-burpees-8858142/",
+    "provider": "Pexels",
+    "version": "v1"
+  },
+  "lateral-jumps": {
+    "creator": "Capt. Matthew Holfinger",
+    "url": "https://www.dvidshub.net/video/549347/lateral-squat-jump",
+    "provider": "DVIDS",
+    "version": "v1"
+  },
+  "squat-jumps": {
+    "creator": "Capt. Matthew Holfinger",
+    "url": "https://www.dvidshub.net/video/549351/prisoner-squat-jump",
+    "provider": "DVIDS",
+    "version": "v1"
   },
   "squat": {
     "creator": "Polina Tankilevitch",
     "url": "https://www.pexels.com/video/young-woman-exercising-6525519/",
-    "provider": "Pexels"
+    "provider": "Pexels",
+    "version": "v1"
   }
 };
-const real = (id: string): Demo[] => realClips[id] ? [{
-  kind: 'video', source: 'real', url: '/hiit15-real/' + id + '-v1.mp4',
-  poster: '/hiit15-real/' + id + '-v1.webp', repeat: true, credit: realClips[id],
-}] : [];
+const real = (id: string): Demo[] => [realClips[id],previousRealClips[id]].filter(Boolean).map(credit=>({
+  kind: 'video', source: 'real', url: '/hiit15-real/' + id + '-' + credit.version + '.mp4',
+  poster: '/hiit15-real/' + id + '-' + credit.version + '.webp', repeat: true, credit,
+}));
 const illustratedRoot = '/hiit15-media/';
 const approvedRoot = '/hybrid15-media/';
 const mediaVersion = '?v=3d-20261226';
 const clipPoster = (id: string) => illustratedRoot + id + '.webp' + mediaVersion;
-const approved = (file: string, diagram: string): Demo => ({ kind: 'video', source: 'approved', url: approvedRoot + file, poster: clipPoster(diagram), repeat: true });
+const approved = (file: string): Demo => ({ kind: 'video', source: 'approved', url: approvedRoot + file, poster: '/hiit15-real/approved-' + file.replace('-40s.mp4','.webp'), repeat: true });
 const illustration = (id: string): Demo[] => [
-  { kind: 'video', source: 'illustrated', url: illustratedRoot + id + '.mp4' + mediaVersion, poster: clipPoster(id), repeat: true },
+  { kind: 'video', source: 'illustrated', url: illustratedRoot + id + '.mp4' + mediaVersion, repeat: true },
   { kind: 'image', source: 'poster', url: clipPoster(id) },
 ];
 const exactMovements: Record<string, { names: readonly string[]; approved?: string }> = {
@@ -83,10 +145,10 @@ export function hiitMediaCandidates(phase: HiitPhase, catalog: readonly Exercise
     const realDemo = exact && id ? real(id) : [];
     // The reviewed clip is authoritative for the prescribed built-in movement; custom catalog videos retain precedence.
     if (movement.id.startsWith('hiit15:')) result.push(...realDemo);
-    if (nativeVideo(movement.video_url)) result.push({ url: movement.video_url, kind: 'video', source: 'catalog', poster: images[0] || (exact && id ? clipPoster(id) : undefined), repeat: true });
+    if (nativeVideo(movement.video_url)) result.push({ url: movement.video_url, kind: 'video', source: 'catalog', repeat: true });
     if (!movement.id.startsWith('hiit15:')) result.push(...realDemo);
     const localDemo = exact && id ? illustration(id) : [];
-    if (exact?.approved && id) result.push(approved(exact.approved, id));
+    if (exact?.approved && id) result.push(approved(exact.approved));
     result.push(...localDemo.filter(item => item.kind === 'video'));
     for (const url of images) result.push({ url, kind: 'image', source: 'catalog' });
     result.push(...localDemo.filter(item => item.kind === 'image'));
@@ -96,7 +158,8 @@ export function hiitMediaCandidates(phase: HiitPhase, catalog: readonly Exercise
       : phaseDemos[phase.id];
     if (phaseDemo) {
       const localDemo = illustration(phaseDemo.diagram);
-      if (phaseDemo.approved) result.push(approved(phaseDemo.approved, phaseDemo.diagram));
+      result.push(...real(phaseDemo.diagram));
+      if (phaseDemo.approved) result.push(approved(phaseDemo.approved));
       result.push(...localDemo.filter(item => item.kind === 'video'));
       result.push(...localDemo.filter(item => item.kind === 'image'));
     }
@@ -132,6 +195,7 @@ export function Hiit15Media({ phase, running, catalog, dark = false }: { phase: 
   const [explicitMotion, setExplicitMotion] = useState(false);
   const [ended, setEnded] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  const [loadedSource, setLoadedSource] = useState<string>();
   const ref = useRef<HTMLVideoElement>(null);
   const motionAllowed = !reduced || explicitMotion;
   const source = media?.url;
@@ -171,8 +235,9 @@ export function Hiit15Media({ phase, running, catalog, dark = false }: { phase: 
     }
     setEnded(true);
   }
+  const isAwaitingFrame = isVideo && !media?.poster && loadedSource !== source;
   const caption = !media ? 'Demonstração não disponível para este exercício' :
-    media.source === 'real' ? 'Vídeo real · siga seu ritmo' :
+    media.source === 'real' ? (phase.id === 'warm-2' ? 'Vídeo real · exemplos de mobilidade' : 'Vídeo real · siga seu ritmo') :
     media.source === 'approved' ? 'Demonstração ilustrativa · siga seu ritmo' :
     media.source === 'illustrated' ? 'Vídeo 3D · demonstração contínua' :
     media.source === 'poster' ? 'Imagem 3D da execução' :
@@ -181,16 +246,17 @@ export function Hiit15Media({ phase, running, catalog, dark = false }: { phase: 
   const showPlay = running && isVideo && (!motionAllowed || ended || blocked);
   return <figure className={'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[1.65rem] border ' + (dark ? 'border-[#243248] bg-[#0E1A2C]' : 'border-[#E1E7F0] bg-[#EDF2F8]')}>
     <div className="relative min-h-0 flex-1 overflow-hidden">
-      {media?.kind === 'video' && <video key={source} ref={ref} className="h-full w-full object-contain" src={source}
+      {media?.kind === 'video' && <video key={source} ref={ref} className="h-full w-full object-contain object-center" src={source}
         poster={media.poster} muted playsInline preload={motionAllowed ? 'auto' : 'metadata'}
         loop={media.repeat === true} aria-label={'Demonstração: ' + phase.name}
-        onError={() => fail(media.url)} onEnded={finishClip} onPlaying={() => setBlocked(false)} />}
+        onLoadedData={() => setLoadedSource(source)} onError={() => fail(media.url)} onEnded={finishClip} onPlaying={() => setBlocked(false)} />}
       {media?.kind === 'image' && <img key={source} src={source} className="h-full w-full object-contain"
         alt={'Demonstração: ' + phase.name} referrerPolicy="no-referrer" onError={() => fail(media.url)} />}
       {!media && <div className={'flex h-full items-center justify-center px-4 text-center text-sm leading-relaxed ' + (dark ? 'text-[#9BAEC9]' : 'text-slate-600')}>
         <div><svg aria-hidden="true" className="mx-auto mb-2 h-8 w-8 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Siga a descrição do movimento e as orientações de técnica.</div>
       </div>}
-      {media?.kind === 'video' && media.repeat && !showPlay && <span aria-hidden="true" className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[#09111E]/90 px-2 py-1 text-[10px] font-bold text-white"><span className="size-1.5 rounded-full bg-emerald-300"/>EM LOOP</span>}
+      {isAwaitingFrame && <div data-testid="hiit-media-loading" aria-hidden="true" className={'pointer-events-none absolute inset-0 grid place-items-center text-xs font-medium ' + (dark ? 'bg-[#0E1A2C] text-[#9BAEC9]' : 'bg-[#EDF2F8] text-slate-600')}>Carregando demonstração…</div>}
+      {media?.kind === 'video' && media.repeat && !showPlay && !isAwaitingFrame && <span aria-hidden="true" className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[#09111E]/90 px-2 py-1 text-[10px] font-bold text-white"><span className="size-1.5 rounded-full bg-emerald-300"/>EM LOOP</span>}
       {showPlay && <div className="absolute inset-0 grid place-items-center bg-slate-900/10">
         <button type="button" onClick={playAgain} className="min-h-11 min-w-11 rounded-full bg-white/95 px-4 text-sm font-semibold text-slate-800 shadow-sm focus-visible:outline-2 focus-visible:outline-blue-600">
           {ended ? 'Rever demonstração' : 'Reproduzir demonstração'}

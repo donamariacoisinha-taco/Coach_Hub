@@ -14,7 +14,7 @@ describe('Demonstrações do HIIT 15', () => {
   it('possui vídeo original ou aprovado e imagem de segurança para todas as 25 fases e alternativas', () => {
     for (const phase of hiitPlan('high')) {
       const media = hiitMediaCandidates(phase, []);
-      expect(media[0]).toMatchObject({ kind: 'video', repeat: true });
+      expect(media[0]).toMatchObject({ kind: 'video', source:'real', repeat: true });
       expect(media.filter(item => item.kind === 'video').every(item => item.repeat)).toBe(true);
       expect(media.some(item => item.source === 'poster')).toBe(true);
     }
@@ -26,25 +26,25 @@ describe('Demonstrações do HIIT 15', () => {
   });
   it('não confunde marcha rápida com corrida de joelhos altos nem agachamento livre com salto', () => {
     const high = hiitMediaCandidates(phaseFor(HIIT_STANDARD[0]), []);
-    expect(high[0].url).toBe('/hiit15-real/high-knees-v1.mp4');
+    expect(high[0].url).toBe('/hiit15-real/high-knees-v2.mp4');
     const squat = hiitMediaCandidates(phaseFor(HIIT_STANDARD[4]), []);
-    expect(squat[0].url).toBe('/hiit15-real/squat-jumps-v1.mp4');
-    expect(hiitMediaCandidates(phaseFor(HIIT_ALTERNATIVES[4]), [])[0].url).toBe('/hiit15-real/squat-v1.mp4');
+    expect(squat[0].url).toBe('/hiit15-real/squat-jumps-v2.mp4');
+    expect(hiitMediaCandidates(phaseFor(HIIT_ALTERNATIVES[4]), [])[0].url).toBe('/hiit15-real/squat-v2.mp4');
   });
   it('prioriza o vídeo real revisado da ficha, preservando vídeo e imagem exatos do catálogo', () => {
     const base = HIIT_STANDARD[1];
     const item = { ...base, id: 'catalog-burpee', video_url: 'https://media.example.com/burpee.mp4', image_url: 'https://media.example.com/burpee.webp' };
     const candidates = hiitMediaCandidates(phaseFor(base), [item]);
-    expect(candidates.map(x => x.source)).toEqual(['real','catalog','illustrated','catalog','poster']);
-    expect(candidates[1].url).toBe(item.video_url);
+    expect(candidates.map(x => x.source)).toEqual(['real','real','catalog','illustrated','catalog','poster']);
+    expect(candidates[2].url).toBe(item.video_url);
     expect(candidates[0].repeat).toBe(true);
   });
   it('prefere o vídeo real exato à imagem estática, mas preserva a imagem de exercícios personalizados', () => {
     const base = HIIT_STANDARD[1];
     const catalogImage = { ...base, id: 'burpee-image-only', image_url: 'https://media.example.com/burpee.webp' };
     const exact = hiitMediaCandidates(phaseFor(base), [catalogImage]);
-    expect(exact.map(x => x.source)).toEqual(['real','illustrated','catalog','poster']);
-    expect(exact[0].url).toBe('/hiit15-real/burpees-v1.mp4');
+    expect(exact.map(x => x.source)).toEqual(['real','real','illustrated','catalog','poster']);
+    expect(exact[0].url).toBe('/hiit15-real/burpees-v2.mp4');
     const custom = { ...base, id: 'custom-image-only', name: 'Burpee com caixa e salto lateral', image_url: 'https://media.example.com/box-lateral-burpee.webp' };
     expect(hiitMediaCandidates(phaseFor(custom), [])).toEqual([{ url: custom.image_url, kind: 'image', source: 'catalog' }]);
   });
@@ -53,11 +53,18 @@ describe('Demonstrações do HIIT 15', () => {
     expect(hiitMediaCandidates(phaseFor(custom), [])).toEqual([]);
     expect(hiitMediaCandidates(phaseFor({...custom, name:'Burpee sem salto'}), [])[0].url).toBe('/hiit15-media/step-burpee.mp4?v=3d-20261226');
   });
+  it('as 25 fases da ficha padrão começam com filmagem externa e pôster correspondente',()=>{
+    for(const phase of hiitPlan('moderate')){
+      const media=hiitMediaCandidates(phase,[])[0];
+      expect(media.source).toBe('real'); expect(media.poster).toMatch(/^\/hiit15-real\//);
+      expect(media.poster?.replace(/\.webp$/,'.mp4')).toBe(media.url);
+    }
+  });
   it('cobre as cinco estações padrão com vídeo real, pôster, fonte e fallback ilustrado', () => {
     for (const movement of HIIT_STANDARD) {
       const media = hiitMediaCandidates(phaseFor(movement), []);
       expect(media[0]).toMatchObject({source:'real', kind:'video', repeat:true});
-      expect(media[0].poster).toMatch(/-v1\.webp$/);
+      expect(media[0].poster).toMatch(/-v[12]\.webp$/);
       expect(media[0].credit?.url).toMatch(/^https:\/\//);
       expect(media.some(x=>x.source==='illustrated')).toBe(true);
     }
@@ -70,6 +77,9 @@ describe('Demonstrações do HIIT 15', () => {
     expect(video.loop).toBe(true);
     expect(screen.getByText(/Vídeo real/)).toBeTruthy();
     fireEvent.error(video);
+    const prior=screen.getByLabelText('Demonstração: Burpee');
+    expect(prior.getAttribute('src')).toBe('/hiit15-real/burpees-v1.mp4');
+    fireEvent.error(prior);
     expect(screen.getByLabelText('Demonstração: Burpee').getAttribute('src')).toContain('/hiit15-media/burpees.mp4');
   });
   it('respeita redução de movimento e só reproduz mediante ação explícita durante o treino', () => {
@@ -80,11 +90,12 @@ describe('Demonstrações do HIIT 15', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reproduzir demonstração' }));
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
   });
-  it('repete a demonstração aprovada no aquecimento, pausa/retoma junto ao treino e preserva as alternativas', () => {
+  it('repete a filmagem real no aquecimento e preserva o fallback, pausa/retoma junto ao treino e preserva as alternativas', () => {
     const phase = hiitPlan('moderate')[0];
     const { rerender } = render(<Hiit15Media phase={phase} running={true} catalog={[]} />);
     const media = screen.getByLabelText('Demonstração: Marcha progressiva');
-    expect(media.getAttribute('src')).toBe('/hybrid15-media/marcha-no-lugar-40s.mp4');
+    expect(media.getAttribute('src')).toBe('/hiit15-real/gentle-march-v2.mp4');
+    expect(media.getAttribute('poster')).toBe('/hiit15-real/gentle-march-v2.webp');
     expect((media as HTMLVideoElement).loop).toBe(true);
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
     rerender(<Hiit15Media phase={phase} running={false} catalog={[]} />);
@@ -92,14 +103,22 @@ describe('Demonstrações do HIIT 15', () => {
     const previousPlays = vi.mocked(HTMLMediaElement.prototype.play).mock.calls.length;
     rerender(<Hiit15Media phase={phase} running={true} catalog={[]} />);
     expect(vi.mocked(HTMLMediaElement.prototype.play).mock.calls.length).toBeGreaterThan(previousPlays);
-    expect(screen.getByText(/Demonstração ilustrativa/)).toBeTruthy();
+    expect(screen.getByText(/Vídeo real/)).toBeTruthy();
     fireEvent.ended(media);
     expect((media as HTMLVideoElement).currentTime).toBe(0);
     fireEvent.error(media);
     const fallback = screen.getByLabelText('Demonstração: Marcha progressiva');
-    expect(fallback.getAttribute('src')).toContain('/hiit15-media/gentle-march.mp4');
+    expect(fallback.getAttribute('src')).toContain('/hybrid15-media/marcha-no-lugar-40s.mp4');
+    expect(fallback.getAttribute('poster')).toBe('/hiit15-real/approved-marcha-no-lugar.webp');
     expect((fallback as HTMLVideoElement).loop).toBe(true);
     fireEvent.error(fallback);
+    const illustrated = screen.getByLabelText('Demonstração: Marcha progressiva');
+    expect(illustrated.getAttribute('src')).toContain('/hiit15-media/gentle-march.mp4');
+    expect(illustrated.getAttribute('poster')).toBeNull();
+    expect(screen.getByTestId('hiit-media-loading')).toBeTruthy();
+    fireEvent.loadedData(illustrated);
+    expect(screen.queryByTestId('hiit-media-loading')).toBeNull();
+    fireEvent.error(illustrated);
     expect(screen.getByRole('img', { name: 'Demonstração: Marcha progressiva' }).getAttribute('src')).toContain('gentle-march.webp');
   });
 });
