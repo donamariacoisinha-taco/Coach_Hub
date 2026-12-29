@@ -84,6 +84,7 @@ export default function Hiit15() {
   const [clock, setClock] = useState(() => initialHybridClock(hiitPlan(preference.level, preference.stations)));
   const [sessionId, setSessionId] = useState('');
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [endedEarly, setEndedEarly] = useState(false);
   const [effort, setEffort] = useState<number | ''>('');
   const [weight, setWeight] = useState('');
@@ -131,7 +132,7 @@ export default function Hiit15() {
   const start = () => {
     if (!user) { setError('Entre ou continue como convidado para iniciar.'); return; }
     const plan = hiitPlan(preference.level, stations);
-    setRunningPhases(plan); setEndedEarly(false); setConfirmEnd(false); setEffort(''); setError('');
+    setRunningPhases(plan); setEndedEarly(false); setConfirmEnd(false); setConfirmDiscard(false); setEffort(''); setError('');
     setSessionId(crypto.randomUUID()); setClock(resumeHybridClock(initialHybridClock(plan), plan, performance.now())); setScreen('player');
   };
   const phase = runningPhases[clock.index];
@@ -146,6 +147,10 @@ export default function Hiit15() {
   const phaseTone = phase?.kind === 'work' ? 'bg-amber-50 text-amber-900' : phase?.kind === 'rest' || phase?.kind === 'cooldown' ? 'bg-emerald-50 text-emerald-900' : 'bg-blue-50 text-blue-800';
   const immersive = screen === 'setup' || screen === 'player';
   const done = !endedEarly && clock.completedWork.length === 10 && clock.index === runningPhases.length;
+  const discard = () => {
+    setConfirmDiscard(false); setEndedEarly(false); setEffort(''); setError('');
+    setSessionId(''); setRunningPhases([]); setClock(initialHybridClock(hiitPlan(preference.level, stations))); setScreen('setup');
+  };
   const save = () => {
     if (!user || !sessionId || effort === '') return;
     try {
@@ -206,7 +211,7 @@ export default function Hiit15() {
             <span className={'inline-flex rounded-full px-2.5 py-1 font-semibold ' + phaseTone}>{phase.kind === 'rest' ? 'Recuperação' : phaseLabel}</span>
             <span className="font-medium text-slate-600">{phase.round ? 'Volta ' + phase.round + '/2 · Estação ' + phase.station + '/5' : selected.label + ' · 15 min'}</span>
           </div>
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Progresso do treino" aria-valuemin={0} aria-valuemax={900} aria-valuenow={elapsed} aria-valuetext={format(elapsed) + ' de 15 minutos'}>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Progresso do treino" aria-valuemin={0} aria-valuemax={900} aria-valuenow={elapsed} aria-valuetext={format(elapsed) + ' de 15 minutos programados'}>
             <div className="h-full rounded-full bg-blue-600" style={{ width: Math.min(100, hybridProgress(clock, runningPhases) / hybridDuration(runningPhases) * 100) + '%' }} />
           </div>
           <h2 aria-live="polite" aria-atomic="true" className="mt-1.5 break-words text-xl font-bold leading-tight tracking-tight text-slate-950 sm:text-2xl">{phase.name}</h2>
@@ -216,9 +221,9 @@ export default function Hiit15() {
               <p role="timer" aria-live="off" aria-label="Tempo restante" className="text-[3.5rem] font-semibold leading-[0.92] tracking-[-0.055em] text-slate-950 tabular-nums sm:text-[4.25rem]">{format(Math.ceil(clock.remainingMs / 1000))}</p>
             </div>
             <div className="min-w-0 text-right">
-              <p className="text-[11px] font-medium text-slate-600">Treino total</p>
+              <p className="text-[11px] font-medium text-slate-600">Posição no treino</p>
               <p className="whitespace-nowrap text-sm font-semibold tabular-nums text-slate-800">{format(elapsed)} <span className="font-normal text-slate-500">/ 15:00</span></p>
-              <p className="text-[11px] leading-tight text-slate-600">{clock.completedWork.length}/10 concluídas</p>
+              <p className="text-[11px] leading-tight text-slate-600" title="Só conta estações executadas até o fim">{clock.completedWork.length}/10 concluídas</p>
               {!running && <span className="mt-1 inline-block rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700" role="status">Pausado</span>}
             </div>
           </div>
@@ -252,7 +257,8 @@ export default function Hiit15() {
       <p className="text-sm text-slate-600">{selected.label} · {clock.completedWork.length}/10 estações concluídas.</p>
       <label className="block text-sm font-semibold text-slate-800">Esforço percebido (1–10)<select className="mt-2 block min-h-12 w-full rounded-xl border border-slate-200 p-2" value={effort} onChange={e => setEffort(e.target.value ? Number(e.target.value) : '')}><option value="">Selecione</option>{Array.from({ length: 10 }, (_, i) => i + 1).map(i => <option key={i} value={i}>{i}</option>)}</select></label>
       <p className="text-xs text-slate-600">O registro fica neste aparelho, sem alterar métricas de musculação.</p>
-      <button className={primary + ' w-full'} disabled={effort === '' || !user} onClick={save}>Salvar sessão</button>
+      <button className={primary + ' w-full'} disabled={effort === '' || !user || confirmDiscard} onClick={save}>Salvar sessão</button>
+      {confirmDiscard ? <div role="group" aria-label="Confirmar descarte" className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3"><p className="text-sm text-slate-700">Descartar esta sessão sem salvar? Seu histórico anterior não será alterado.</p><div className="grid grid-cols-2 gap-2"><button type="button" className={secondary} onClick={() => setConfirmDiscard(false)}>Cancelar</button><button type="button" className={primary + ' !bg-red-700'} onClick={discard}>Descartar sessão</button></div></div> : <button type="button" className={secondary + ' w-full'} onClick={() => setConfirmDiscard(true)}>Voltar à ficha sem salvar</button>}
     </section>}
     {screen === 'saved' && <section className={card + ' space-y-4'}><h2 className="text-xl font-bold text-slate-900">Sessão registrada</h2><p className="text-sm text-slate-600">Inclua dias de recuperação entre sessões intensas.</p><button className={primary + ' w-full'} onClick={() => navigate('history', { tab: 'timed' })}>Ver histórico</button><button className={secondary + ' w-full'} onClick={() => navigate('dashboard')}>Voltar ao início</button></section>}
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
