@@ -1,17 +1,18 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
-  navigate: vi.fn(), goBack: vi.fn(),
+  navigate: vi.fn(), goBack: vi.fn(), userId: 'test-user',
+  profile: null as any,
   getExercises: vi.fn(async () => [{ id: 'library-1', name: 'Cardio da biblioteca', image_url: 'https://example.test/cardio-reference.webp', muscle_group: 'Cardio', muscle_group_id: 'cardio', movement_pattern: 'cardio', training_goal: 'endurance', type: 'bodyweight', instructions: 'Movimento controlado', is_active: true, difficulty_level: 'intermediate' }]),
   getFavorites: vi.fn(async () => ['library-1']),
-  getProfile: vi.fn(async (): Promise<any> => null),
+
   openSelector: vi.fn(),
 }));
 vi.mock('../../navigation/navigation', () => ({ useNavigation: () => ({ navigate: mocks.navigate, goBack: mocks.goBack }) }));
-vi.mock('../../store/authStore', () => ({ useAuthStore: (selector: (state: any) => unknown) => selector({ session: { user: { id: 'test-user' } } }) }));
-vi.mock('../../lib/api/profileApi', () => ({ profileApi: { getProfile: mocks.getProfile } }));
+vi.mock('../../store/authStore', () => ({ useAuthStore: (selector: (state: any) => unknown) => selector({ session: { user: { id: mocks.userId } } }) }));
+vi.mock('../../store/userStore', () => ({useUserStore: (selector: (state: any) => unknown) => selector({profile:mocks.profile})}));
 vi.mock('../../lib/api/exerciseApi', () => ({ exerciseApi: { getExercises: mocks.getExercises, getFavorites: mocks.getFavorites } }));
 vi.mock('../../components/ExerciseReplaceScreen', () => ({
   ExerciseReplaceScreen: (props: any) => {
@@ -29,7 +30,7 @@ import Hiit15, { Hiit15CatalogCard, Hiit15History } from './Hiit15';
 import { readHiitHistory, readHiitPreference } from '../../domain/workout/hiit15';
 
 describe('Acesso ao HIIT 15', () => {
-  beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); mocks.getProfile.mockResolvedValue(null); });
+  beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); mocks.userId='test-user'; mocks.profile=null; });
   afterEach(() => { cleanup(); });
   it('mostra o card e abre a rota hiit15', () => {
     render(<Hiit15CatalogCard />);
@@ -136,8 +137,46 @@ describe('Acesso ao HIIT 15', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuar pausado' }));
     expect(screen.getByRole('button', { name: 'Retomar' })).toBeTruthy();
   });
+  it('usa perfil local do convidado sem consultar Supabase', async () => {
+    mocks.userId='guest-user-id';
+    mocks.profile={id:'guest-user-id',weight:80,age:40,height:175,gender:'female'};
+    render(<Hiit15 />);
+    await waitFor(() => expect(screen.getByLabelText('Seu peso (kg) para ativar o contador')).toHaveProperty('value','80'));
+    expect(screen.getByLabelText(/Sexo biológico/)).toHaveProperty('value','female');
+  });
+  it('não transfere dados nem grava sessão entre contas ao trocar de usuário', async () => {
+    const {rerender}=render(<Hiit15/>);
+    await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
+    fireEvent.change(screen.getByLabelText('Seu peso (kg) para ativar o contador'), {target:{value:'80'}});
+    fireEvent.click(screen.getByRole('button',{name:'Iniciar · 15:00'}));
+    mocks.profile={id:'test-user',weight:80}; // stale profile of the previous account must not be reused
+    mocks.userId='other-user';
+    rerender(<Hiit15/>);
+    await waitFor(()=>expect(screen.getByRole('button',{name:'Iniciar · 15:00'})).toBeTruthy());
+    expect(screen.getByLabelText('Seu peso (kg) para ativar o contador')).toHaveProperty('value','');
+    expect(readHiitHistory(localStorage,'other-user')).toEqual([]);
+  });
+  it('conta kcal durante a execução, não durante pausa nem salto de fase', async () => {
+    render(<Hiit15/>);
+    await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
+    fireEvent.change(screen.getByLabelText('Seu peso (kg) para ativar o contador'),{target:{value:'89'}});
+    vi.useFakeTimers({toFake:['setInterval','clearInterval','performance']});
+    try {
+      fireEvent.click(screen.getByRole('button',{name:'Iniciar · 15:00'}));
+      const value=()=>screen.getByTestId('hiit-live-kcal').textContent;
+      expect(value()).toBe('≈ 0–0');
+      act(()=>vi.advanceTimersByTime(20000));
+      const first=value(); expect(first).not.toBe('≈ 0–0');
+      fireEvent.click(screen.getByRole('button',{name:'Pausar'}));
+      const paused=value();
+      act(()=>vi.advanceTimersByTime(30000)); expect(value()).toBe(paused);
+      fireEvent.click(screen.getByRole('button',{name:'Pular fase'})); expect(value()).toBe(paused);
+      fireEvent.click(screen.getByRole('button',{name:'Retomar'}));
+      act(()=>vi.advanceTimersByTime(20000)); expect(value()).not.toBe(paused);
+    } finally {vi.useRealTimers();}
+  });
   it('aproveita peso, idade, altura e sexo do perfil sem gravar alterações', async () => {
-    mocks.getProfile.mockResolvedValue({weight:89,age:49,height:1.81,sex:'masculino'});
+    mocks.profile={id:'test-user',weight:89,age:49,height:1.81,sex:'masculino'};
     render(<Hiit15 />);
     await waitFor(() => expect(screen.getByLabelText('Seu peso (kg) para ativar o contador')).toHaveProperty('value','89'));
     expect(screen.getByLabelText('Altura (cm)')).toHaveProperty('value','181');

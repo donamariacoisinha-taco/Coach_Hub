@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Pause, Play, ArrowRight, ShieldCheck, Moon, 
 import { useNavigation } from '../../navigation/navigation';
 import { useAuthStore } from '../../store/authStore';
 import { exerciseApi } from '../../lib/api/exerciseApi';
-import { profileApi } from '../../lib/api/profileApi';
+import { useUserStore } from '../../store/userStore';
 import './hiit15Player.css';
 import { ExerciseReplaceScreen } from '../../components/ExerciseReplaceScreen';
 import { Hiit15Media, hiitMediaCandidates } from './Hiit15Media';
@@ -76,6 +76,7 @@ export function Hiit15History() {
 export default function Hiit15() {
   const { navigate, goBack } = useNavigation();
   const user = useAuthStore(s => s.session?.user?.id as string | undefined);
+  const profile = useUserStore(s => s.profile);
   const [preference, setPreference] = useState<HiitPreference>(() => user ? readHiitPreference(localStorage, user) : defaultHiitPreference());
   const [catalog, setCatalog] = useState<Exercise[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
@@ -95,8 +96,9 @@ export default function Hiit15() {
   const [age, setAge] = useState('');
   const [height, setHeight] = useState('');
   const [sex, setSex] = useState<EnergyProfile['sex']>();
+  const sessionOwner = useRef<string | undefined>();
+  const previousUser = useRef(user);
   const energyEdits = useRef({weight:false,age:false,height:false,sex:false});
-  const screenRef = useRef(screen); screenRef.current = screen;
   const [error, setError] = useState('');
   const [runningPhases, setRunningPhases] = useState<ReturnType<typeof hiitPlan>>([]);
   const contentScroll = useRef<HTMLDivElement>(null);
@@ -124,26 +126,32 @@ export default function Hiit15() {
     if (user) try { saveHiitPreference(localStorage, user, next); } catch { setError('Não foi possível guardar a ficha neste aparelho. Você ainda pode treinar com esta configuração.'); }
   };
   useEffect(() => {
-    let active = true;
+    if (previousUser.current !== user) {
+      previousUser.current = user;
+      sessionOwner.current = undefined;
+      const next = user ? readHiitPreference(localStorage, user) : defaultHiitPreference();
+      setPreference(next); setScreen('setup'); setSessionId(''); setConfirmEnd(false); setConfirmDiscard(false);
+      setEndedEarly(false); setEffort(''); setError(''); setRunningPhases([]);
+      setPlayerState({clock:initialHybridClock(hiitPlan(next.level,next.stations)),energy:zeroHiitEnergy()});
+    }
     energyEdits.current = {weight:false,age:false,height:false,sex:false};
     setWeight(''); setAge(''); setHeight(''); setSex(undefined);
-    if (!user) return;
-    // Use the user's existing profile when available; manual changes remain local to the session.
-    void profileApi.getProfile(user).then(profile => {
-      if (!active || !profile || screenRef.current !== 'setup') return;
-      const w=Number(profile.weight), a=Number(profile.age), rawHeight=Number(profile.height);
-      const h=rawHeight>=1.2&&rawHeight<=2.3?Math.round(rawHeight*100):rawHeight;
-      const s=String(profile.sex || profile.gender || '').trim().toLowerCase();
-      if (!energyEdits.current.weight && w>=30&&w<=300) setWeight(String(w));
-      if (!energyEdits.current.age && a>=19&&a<=78) setAge(String(a));
-      if (!energyEdits.current.height && h>=120&&h<=230) setHeight(String(h));
-      if (!energyEdits.current.sex) {
-        if (['male','masculino','m'].includes(s)) setSex('male');
-        if (['female','feminino','f'].includes(s)) setSex('female');
-      }
-    }).catch(() => { /* No profile: optional manual input remains available. */ });
-    return () => { active=false; };
   }, [user]);
+  useEffect(() => {
+    // App already hydrates the profile for both authenticated and guest (local) users.
+    // Only same-account data is read; avoid a second network query and never write profile fields.
+    if (!user || !profile || profile.id !== user || screen !== 'setup') return;
+    const w=Number(profile.weight), a=Number(profile.age), rawHeight=Number(profile.height);
+    const h=rawHeight>=1.2&&rawHeight<=2.3?Math.round(rawHeight*100):rawHeight;
+    const s=String(profile.sex || profile.gender || '').trim().toLowerCase();
+    if (!energyEdits.current.weight && w>=30&&w<=300) setWeight(String(w));
+    if (!energyEdits.current.age && a>=19&&a<=78) setAge(String(a));
+    if (!energyEdits.current.height && h>=120&&h<=230) setHeight(String(h));
+    if (!energyEdits.current.sex) {
+      if (['male','masculino','m'].includes(s)) setSex('male');
+      if (['female','feminino','f'].includes(s)) setSex('female');
+    }
+  }, [user,profile,screen]);
   useEffect(() => {
     if (!user) return;
     let active = true;
@@ -176,6 +184,7 @@ export default function Hiit15() {
   const start = () => {
     if (!user) { setError('Entre ou continue como convidado para iniciar.'); return; }
     const plan = hiitPlan(preference.level, stations);
+    sessionOwner.current = user;
     setRunningPhases(plan); setEndedEarly(false); setConfirmEnd(false); setConfirmDiscard(false); setEffort(''); setError('');
     setSessionId(crypto.randomUUID()); setPlayerState({clock: resumeHybridClock(initialHybridClock(plan), plan, performance.now()), energy: zeroHiitEnergy()}); setScreen('player');
   };
@@ -192,11 +201,12 @@ export default function Hiit15() {
   const immersive = screen === 'setup' || screen === 'player';
   const done = !endedEarly && clock.completedWork.length === 10 && clock.index === runningPhases.length;
   const discard = () => {
+    sessionOwner.current = undefined;
     setConfirmDiscard(false); setEndedEarly(false); setEffort(''); setError('');
     setSessionId(''); setRunningPhases([]); setPlayerState({clock:initialHybridClock(hiitPlan(preference.level, stations)), energy:zeroHiitEnergy()}); setScreen('setup');
   };
   const save = () => {
-    if (!user || !sessionId || effort === '') return;
+    if (!user || !sessionId || effort === '' || sessionOwner.current !== user) return;
     try {
       saveHiitSession(localStorage, user, { id: sessionId, completedAt: new Date().toISOString(), level: preference.level, names: runningPhases.filter(p => p.kind === 'work' && p.round === 1).map(p => p.name), completedStations: clock.completedWork.length, status: done ? 'complete' : 'partial', effort });
       setScreen('saved'); setError('');
