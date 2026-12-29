@@ -50,7 +50,7 @@ describe('Acesso ao HIIT 15', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(5);
     expect(within(list).queryByText(/segundos de esforço|30s esforço/)).toBeNull();
     expect(screen.getByTestId('hiit-global-work-rest').textContent).toContain('30s esforço · 30s recuperação');
-    expect(within(list).getByRole('img', { name: 'Demonstração: Burpee' }).getAttribute('src')).toBe('/hiit15-real/burpees-v1.webp');
+    expect(within(list).getByRole('img', { name: 'Demonstração: Burpee' }).getAttribute('src')).toBe('/hiit15-real/burpees-v2.webp');
     const details = within(list).getByRole('button', { name: 'Detalhes de Burpee' });
     fireEvent.click(details);
     expect(details.getAttribute('aria-expanded')).toBe('true');

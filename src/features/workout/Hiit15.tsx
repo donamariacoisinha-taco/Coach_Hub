@@ -38,7 +38,7 @@ function StationThumbnail({ movement, catalog, index }: { movement: HiitExercise
   const candidates = hiitMediaCandidates({ id: 'setup-thumbnail', kind: 'work', name: movement.name, seconds: 1, instruction: '', movement }, catalog);
   // Built-ins have exact original posters; an arbitrary catalog replacement only gets its actual catalog image.
   const source = movement.id.startsWith('hiit15:')
-    ? (candidates.find(item => item.source === 'real')?.poster ?? candidates.find(item => item.kind === 'image' && item.source === 'poster')?.url)
+    ? (candidates.find(item => item.source === 'real')?.poster ?? candidates.find(item => item.source === 'approved')?.poster ?? candidates.find(item => item.kind === 'image' && item.source === 'poster')?.url)
     : candidates.find(item => item.kind === 'image' && item.source === 'catalog')?.url;
   const [failedSource, setFailedSource] = useState<string | undefined>();
   return <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-100 sm:h-14 sm:w-14">
@@ -197,6 +197,12 @@ export default function Hiit15() {
   };
   const phase = runningPhases[clock.index];
   const nextPhase = runningPhases[clock.index + 1];
+  useEffect(() => {
+    if (screen !== 'player' || !nextPhase) return;
+    const next = hiitMediaCandidates(nextPhase,catalog)[0];
+    if (!next?.poster) return;
+    const image = new Image(); image.src = next.poster;
+  }, [screen,nextPhase,catalog]);
   const nextMovement = runningPhases.slice(clock.index + 1).find(item => item.kind === 'work');
   useEffect(() => {
     // Each new phase starts at its timer and demonstration, even if the previous instructions were scrolled.
