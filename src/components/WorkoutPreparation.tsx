@@ -55,6 +55,7 @@ import { ExerciseReplaceScreen } from './ExerciseReplaceScreen';
 import { useErrorHandler } from '../hooks/useErrorHandler';
 import { WorkoutExercise, Exercise, SetType, SetConfig, WorkoutCategory } from '../types';
 import { useWorkoutStore } from '../app/store/workoutStore';
+import {readRecoveryRecord,verifiedRecoverySnapshot,validRecoveryRows} from '../domain/workout/sessionRecovery';
 import {moveSessionExercise,preserveTemplateOrder} from '../domain/workout/sessionExerciseOrder';
 import { ScreenState } from './ui/ScreenState';
 import { getGuestDashboard, getGuestWorkout, readGuestWorkoutTemp, saveGuestWorkoutTemp, updateGuestWorkoutExercises } from '../lib/guest/guestPersistence';
@@ -475,7 +476,8 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
   const exercisesRef=useRef<WorkoutExercise[]>([]);
   const originalTemplateOrder=useRef<string[]>([]);
   const setRows=useCallback((rows:WorkoutExercise[])=>{exercisesRef.current=rows;setExercises(rows)},[]);
-  const inProgress=useWorkoutStore(state=>state.currentWorkoutId===workoutId&&!!state.historyId);
+  const [recoveredActive,setRecoveredActive]=useState(false);
+  const inProgress=useWorkoutStore(state=>state.currentWorkoutId===workoutId&&!!state.historyId)||recoveredActive;
   const reorderLocked=inProgress||savingToDb;
   const sessionLogsRef = useRef(new Map<string, ExercisePerformanceLog[]>());
   const prescriptionRef = useRef(new Map<string, PrefillSet[] | null>());
@@ -677,13 +679,22 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
         const localKey = `workout_session_temp_${workoutId}`;
         const savedSession = localStorage.getItem(localKey);
 
-        const { category: loadedCategory, exercises: loadedExercises } = await workoutApi.getWorkoutInitData(workoutId, user.id);
+        const { category: loadedCategory, exercises: loadedExercises, partialSession } = await workoutApi.getWorkoutInitData(workoutId, user.id);
+        const store=useWorkoutStore.getState();
+        const activeId=partialSession?.history_id && (!partialSession.user_id||partialSession.user_id===user.id)?partialSession.history_id:null;
+        const identity=activeId?{workoutId,historyId:activeId,ownerId:user.id}:null;
+        const record=identity?readRecoveryRecord(localStorage,identity):null;
+        const activeRows=identity&&store.currentWorkoutId===workoutId&&store.historyId===activeId&&validRecoveryRows(store.exercises,workoutId)?store.exercises
+          : identity&&verifiedRecoverySnapshot(record,identity)?record.exerciseSnapshot:null;
+        setRecoveredActive(Boolean(activeId));
         
         originalTemplateOrder.current=loadedExercises.map(ex=>ex.id);
         setCategory(loadedCategory);
         setWorkoutName(loadedCategory?.name || 'Treino');
 
-        if (savedSession) {
+        if (activeRows) {
+          setRows(activeRows);
+        } else if (savedSession) {
           const parsed = JSON.parse(savedSession);
           if (parsed && Array.isArray(parsed) && parsed.length > 0) {
             setRows(parsed);
