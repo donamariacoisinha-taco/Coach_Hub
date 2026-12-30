@@ -36,6 +36,8 @@ export function funcionalMediaCandidates(phase:FuncionalPhase,catalog:readonly E
   }
   if(nativeVideo(movement.video_url))result.push({url:movement.video_url,kind:'video',source:'catalog',poster:local||images[0]});
   if(local)result.push({url:local,kind:'image',source:'local'});
+  if(movement.id==='funcional15:gentle-cross-crunch')result.push({url:'/funcional15-media/gentle-cross-crunch-positions-v1.webp',kind:'image',source:'local'});
+  if(movement.id==='funcional15:wall-pike')result.push({url:'/funcional15-media/wall-pike-positions-v2.webp',kind:'image',source:'local'});
   if(movement.id==='funcional15:short-hinge')result.push({url:'/funcional15-media/short-hinge-cc0-positions-v1.webp',kind:'image',source:'synthetic',credit:{creator:'Hitmanrepo · Open Exercise Illustrations',provider:'CC0',url:'https://github.com/hitmanrepo/open-exercise-illustrations',licenseUrl:'https://creativecommons.org/publicdomain/zero/1.0/',changes:'Quadros inicial e final em composição estática'}});
   if(movement.id==='funcional15:knee-push-up')result.push({url:kneePushUp.poster!,kind:'image',source:'anatomical',credit:kneePushUp.credit});
   for(const url of images)result.push({url,kind:'image',source:'catalog'});
@@ -74,7 +76,7 @@ function MovementMedia({phase,running,catalog,dark=false}:{phase:FuncionalPhase;
     let active=true;const play=video.play();if(play&&typeof play.catch==='function')play.catch(()=>{if(active)setPlayBlocked(true);});
     return()=>{active=false;};
   },[isVideo,media?.url,running,motionAllowed]);
-  const caption=media?.source==='real'?'Vídeo real · siga seu ritmo':media?.source==='synthetic'?(isVideo?'Demonstração gerada por IA · siga seu ritmo':'Posições de referência · geradas por IA'):media?.source==='anatomical'?'Animação 3D anatômica · siga seu ritmo':media?.source==='approved'?'Demonstração ilustrativa · siga seu ritmo':media?.source==='local'?(phase.movement?.id==='funcional15:cross-crunch'?'Posições de referência · geradas por IA':phase.movement?.id==='funcional15:hip-hinge'?'Posições de referência · geradas por IA · lado oposto espelhado':'Ilustração realista · posições de referência'):media?.source==='existing'?'Vídeo 3D · demonstração':isVideo?'Vídeo da biblioteca · siga seu ritmo':media?'Imagem da biblioteca':'Orientações de execução';
+  const caption=media?.source==='real'?'Vídeo real · siga seu ritmo':media?.source==='synthetic'?(isVideo?'Demonstração gerada por IA · siga seu ritmo':'Posições de referência · geradas por IA'):media?.source==='anatomical'?'Animação 3D anatômica · siga seu ritmo':media?.source==='approved'?'Demonstração ilustrativa · siga seu ritmo':media?.source==='local'?((phase.movement?.id==='funcional15:cross-crunch'||phase.movement?.id==='funcional15:gentle-cross-crunch')?'Posições de referência · geradas por IA':phase.movement?.id==='funcional15:wall-pike'?'Posições de referência · geradas por IA · flexão curta dos cotovelos':phase.movement?.id==='funcional15:hip-hinge'?'Posições de referência · geradas por IA · lado oposto espelhado':'Ilustração realista · posições de referência'):media?.source==='existing'?'Vídeo 3D · demonstração':isVideo?'Vídeo da biblioteca · siga seu ritmo':media?'Imagem da biblioteca':'Orientações de execução';
   const showPlay=running&&isVideo&&(!motionAllowed||playBlocked);
   return <figure className={'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[1.65rem] border '+(dark?'border-[#243248] bg-[#0E1A2C]':'border-[#E1E7F0] bg-[#EDF2F8]')}>
     <div className="relative min-h-0 flex-1 overflow-hidden">

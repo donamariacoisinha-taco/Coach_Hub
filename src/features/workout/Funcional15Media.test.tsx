@@ -103,4 +103,25 @@ describe('Demonstração do Funcional 15', () => {
     expect(screen.queryByText('EM LOOP')).toBeNull();
   });
 
+  it('mostra alternativa abdominal curta com os dois lados em posições IA, sem misturar a amplitude alta',()=>{
+    const movement=FUNCIONAL_ALTERNATIVES.find(m=>m.id==='funcional15:gentle-cross-crunch')!;
+    const phase:FuncionalPhase={id:'custom',kind:'work',name:movement.name,seconds:40,instruction:movement.instructions!,movement};
+    const demos=funcionalMediaCandidates(phase,[]);
+    expect(demos[0]).toMatchObject({url:'/funcional15-media/gentle-cross-crunch-positions-v1.webp',kind:'image',source:'local'});
+    expect(demos.some(d=>d.kind==='video'||d.url.includes('/cross-crunch-positions-v2'))).toBe(false);
+    render(<Funcional15Media phase={phase} running catalog={[]}/>);
+    expect(screen.getByRole('img',{name:'Demonstração: '+phase.name}).getAttribute('src')).toContain('gentle-cross-crunch-positions-v1.webp');
+    expect(screen.getByText('Posições de referência · geradas por IA')).toBeTruthy();
+    expect(screen.queryByText('EM LOOP')).toBeNull();
+  });
+  it('demonstra as duas posições revisadas da flexão em V de parede com amplitude curta, sem fingir movimento',()=>{
+    const movement=FUNCIONAL_ALTERNATIVES.find(m=>m.id==='funcional15:wall-pike')!;
+    const phase:FuncionalPhase={id:'custom',kind:'work',name:movement.name,seconds:40,instruction:movement.instructions!,movement};
+    expect(funcionalMediaCandidates(phase,[])[0]).toMatchObject({url:'/funcional15-media/wall-pike-positions-v2.webp',kind:'image',source:'local'});
+    render(<Funcional15Media phase={phase} running catalog={[]}/>);
+    expect(screen.getByRole('img',{name:'Demonstração: '+phase.name}).getAttribute('src')).toContain('wall-pike-positions-v2.webp');
+    expect(screen.getByText('Posições de referência · geradas por IA · flexão curta dos cotovelos')).toBeTruthy();
+    expect(screen.queryByText('EM LOOP')).toBeNull();
+  });
+
 });
