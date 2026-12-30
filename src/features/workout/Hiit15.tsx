@@ -7,13 +7,11 @@ import { useUserStore } from '../../store/userStore';
 import './hiit15Player.css';
 import { useWorkoutCountdownCue } from './useWorkoutCountdownCue';
 import { ExerciseReplaceScreen } from '../../components/ExerciseReplaceScreen';
-import { isApprovedGymPlanVideo } from '../../lib/exercises/gymPlanMedia';
-import { GymPlanSetupVideo } from './GymPlanSetupVideo';
 import { selectSetupDemo, SetupPreviewThumbnail, WorkoutSetupPreview } from './WorkoutSetupPreview';
 import { Hiit15Media, hiitMediaCandidates } from './Hiit15Media';
 import type { Exercise } from '../../types';
 import { hybridDuration, hybridProgress, initialHybridClock, moveHybridClock, pauseHybridClock, resumeHybridClock, tickHybridClock, HYBRID_PHASE_LABEL, type HybridClock } from '../../domain/workout/hybrid15';
-import { defaultHiitPreference, enrichHiitExercise, HIIT_ALTERNATIVES, HIIT_DESCRIPTION, HIIT_LEVELS, HIIT_STANDARD, HIIT_TITLE, hiitPlan, readHiitHistory, readHiitPreference, saveHiitPreference, saveHiitSession, type HiitExercise, type HiitPreference, type HiitSession } from '../../domain/workout/hiit15';
+import { defaultHiitPreference, enrichHiitExercise, HIIT_ALTERNATIVES, HIIT_DESCRIPTION, HIIT_LEVELS, HIIT_STANDARD, HIIT_TITLE, hiitPlan, readHiitHistory, readHiitPreference, saveHiitPreference, saveHiitSession, type HiitPhase, type HiitExercise, type HiitPreference, type HiitSession } from '../../domain/workout/hiit15';
 import { accrueHiitEnergy, estimateActiveHiitCalories, hasPersonalRestingEstimate, plannedHiitEnergy, zeroHiitEnergy, type EnergyProfile } from '../../domain/workout/hiit15Energy';
 
 const primary = 'min-h-12 rounded-2xl bg-slate-900 px-4 py-3 font-semibold text-white text-sm disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-600';
@@ -102,7 +100,7 @@ function SetupSheet({ title, subtitle, children, onClose, initialFocus }: { titl
   </div>;
 }
 
-function SetupStationRow({ station, catalog, index, revealed, expanded, onReveal, onExpand, onReplace }: { key?: string; station: HiitExercise; catalog: readonly Exercise[]; index: number; revealed: boolean; expanded: boolean; onReveal: (open: boolean)=>void; onExpand: (open: boolean)=>void; onReplace:()=>void }) {
+function SetupStationRow({ station, catalog, index, seconds, revealed, expanded, onReveal, onExpand, onReplace }: { key?: string; station: HiitExercise; catalog: readonly Exercise[]; index: number; seconds:number; revealed: boolean; expanded: boolean; onReveal: (open: boolean)=>void; onExpand: (open: boolean)=>void; onReplace:()=>void }) {
   const identity=useRef<HTMLButtonElement>(null);
   const more=useRef<HTMLButtonElement>(null);
   const replace=useRef<HTMLButtonElement>(null);
@@ -127,7 +125,7 @@ function SetupStationRow({ station, catalog, index, revealed, expanded, onReveal
     <div ref={row} className="hiit-swipe-row" data-revealed={revealed} {...swipe} onKeyDown={e=>{if(e.key==='Escape'&&revealed){e.stopPropagation();e.preventDefault();pendingFocus.current='more';onReveal(false);}}}>
       <button ref={identity} type="button" aria-label={'Detalhes de '+station.name} aria-expanded={expanded} aria-controls={detailsId} className="hiit-station-identity" onClick={()=>{onReveal(false);onExpand(!expanded);}}>
         <StationThumbnail movement={station} catalog={catalog} index={index}/>
-        <span className="hiit-station-name"><strong>{station.name}</strong>{station.impact&&<span>Impacto {station.impact.toLowerCase()}</span>}</span>
+        <span className="hiit-station-name"><strong>{station.name}</strong><span>{seconds}s{station.impact?' · Impacto '+station.impact.toLowerCase():''}</span></span>
       </button>
       {revealed ? <div className="hiit-revealed-actions" role="group" aria-label={'Ações de '+station.name}>
         <button ref={replace} type="button" className="hiit-replace-action" aria-label={'Substituir '+station.name} onClick={onReplace}><ArrowLeftRight aria-hidden="true" className="size-5"/>Substituir</button>
@@ -138,12 +136,13 @@ function SetupStationRow({ station, catalog, index, revealed, expanded, onReveal
       {(station.instructions||station.description)&&<p>{station.instructions||station.description}</p>}
       {station.technical_tips&&station.technical_tips!==(station.instructions||station.description)&&<p><b>Técnica:</b> {station.technical_tips}</p>}
       {station.equipment&&<p>Equipamento: {station.equipment}</p>}
-      {expanded&&isApprovedGymPlanVideo(station.video_url)&&<GymPlanSetupVideo key={station.video_url} name={station.name} video={station.video_url}/>}
+      {expanded&&<WorkoutSetupPreview key={station.id} name={station.name} media={hiitSetupMedia(station,catalog)}/>}
       {!hasDetails&&<p>Descrição técnica indisponível na biblioteca.</p>}
     </div>
   </li>;
 }
 
+function phaseSetupMedia(phase:HiitPhase,catalog:readonly Exercise[]){return selectSetupDemo(hiitMediaCandidates(phase,catalog),phase.movement?.video_url);}
 function hiitSetupMedia(movement:HiitExercise,catalog:readonly Exercise[]){
   return selectSetupDemo(hiitMediaCandidates({id:'setup-thumbnail',kind:'work',name:movement.name,seconds:1,instruction:'',movement},catalog),movement.video_url);
 }
@@ -158,6 +157,26 @@ function StationThumbnail({ movement, catalog, index, showIndex = true }: { move
       : media?.kind==='video' ? <span role="img" aria-label={'Vídeo disponível: ' + movement.name} className="grid h-full w-full place-items-center text-blue-700"><Play aria-hidden="true" className="size-5" /></span> : <span role="img" aria-label={'Sem imagem: ' + movement.name} className="grid h-full w-full place-items-center text-slate-500"><ImageIcon aria-hidden="true" className="size-5" /></span>}
     {showIndex&&<span aria-hidden="true" className="absolute left-0.5 top-0.5 grid size-4 place-items-center rounded bg-slate-900/90 text-[10px] font-semibold text-white">{index + 1}</span>}
   </span>;
+}
+
+function HiitPhaseThumbnail({phase,catalog}:{phase:HiitPhase;catalog:readonly Exercise[]}){
+  const media=phaseSetupMedia(phase,catalog);
+  const source=media?.kind==='video'?media.poster:media?.url;
+  const [failed,setFailed]=useState<string>();
+  return <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-100 sm:h-14 sm:w-14">
+    {source&&failed!==source?<img src={source} alt={'Demonstração: '+phase.name} loading="lazy" className="h-full w-full object-contain" onError={()=>setFailed(source)}/>:media?.kind==='video'?<Play aria-hidden="true" className="size-5 text-blue-700"/>:<ImageIcon aria-hidden="true" className="size-5 text-slate-500"/>}
+  </span>;
+}
+function HiitFixedPhaseRows({phases,catalog,open,onToggle}:{phases:readonly HiitPhase[];catalog:readonly Exercise[];open:string|null;onToggle:(id:string)=>void}){
+  return <ol className="hiit-station-list">{phases.map(phase=><li key={phase.id} className="hiit-fixed-phase">
+    <button type="button" className="hiit-fixed-phase-row" aria-expanded={open===phase.id} aria-controls={'hiit-fixed-'+phase.id} onClick={()=>onToggle(phase.id)} aria-label={'Ver demonstração e técnica de '+phase.name}>
+      <HiitPhaseThumbnail phase={phase} catalog={catalog}/><span className="min-w-0 flex-1 text-left"><strong>{phase.name}</strong><small>{phase.seconds}s{phase.kind==='rest'?' · após cada estação':''}</small></span><ChevronRight className={'size-4 shrink-0 '+(open===phase.id?'rotate-90':'')} aria-hidden="true"/>
+    </button>
+    <div id={'hiit-fixed-'+phase.id} hidden={open!==phase.id} className="hiit-station-details">{open===phase.id&&<WorkoutSetupPreview key={phase.id} name={phase.name} media={phaseSetupMedia(phase,catalog)} instruction={phase.instruction}/>}</div>
+  </li>)}</ol>;
+}
+function HiitPhaseStrip({phases,catalog,label,onPreview}:{phases:readonly HiitPhase[];catalog:readonly Exercise[];label:string;onPreview:(phase:HiitPhase,opener:HTMLButtonElement)=>void}){
+  return <ol className="hiit-preview-phase-strip" aria-label={label}>{phases.map(phase=><li key={phase.id}><SetupPreviewThumbnail name={phase.name} media={phaseSetupMedia(phase,catalog)} onClick={e=>onPreview(phase,e.currentTarget)}><HiitPhaseThumbnail phase={phase} catalog={catalog}/></SetupPreviewThumbnail><span className="hiit-preview-phase-name">{phase.name}</span><small>{phase.seconds}s</small></li>)}</ol>;
 }
 
 export function Hiit15CatalogCard() {
@@ -200,9 +219,10 @@ export default function Hiit15() {
   const [libraryError, setLibraryError] = useState(false);
   const [replacing, setReplacing] = useState<number | null>(null);
   const [expandedStation, setExpandedStation] = useState<number | null>(null);
+  const [expandedFixedPhase,setExpandedFixedPhase]=useState<string|null>(null);
   const [revealedStation,setRevealedStation] = useState<number|null>(null);
   const [setupSheet,setSetupSheet] = useState<'energy'|'stations'|'preview'|null>(null);
-  const [previewStation,setPreviewStation]=useState<number|null>(null);
+  const [previewPhase,setPreviewPhase]=useState<HiitPhase|null>(null);
   const sheetOpener = useRef<HTMLButtonElement|null>(null);
   const returnStationFocus=useRef<number|null>(null);
   const [screen, setScreen] = useState<'setup' | 'player' | 'summary' | 'saved'>('setup');
@@ -225,6 +245,15 @@ export default function Hiit15() {
   const contentScroll = useRef<HTMLDivElement>(null);
   const selected = HIIT_LEVELS.find(l => l.id === preference.level) ?? HIIT_LEVELS[0];
   const stations = useMemo(() => preference.stations.map(e => enrichHiitExercise(e, catalog)), [preference.stations, catalog]);
+  const setupPhases=useMemo(()=>hiitPlan(preference.level,stations),[preference.level,stations]);
+  const warmupPhases=setupPhases.filter(p=>p.kind==='warmup');
+  const workPhases=setupPhases.filter(p=>p.kind==='work'&&p.round===1);
+  const restPhase=setupPhases.find(p=>p.kind==='rest')!;
+  const cooldownPhases=setupPhases.filter(p=>p.kind==='cooldown');
+  const totalWarm=warmupPhases.reduce((n,p)=>n+p.seconds,0);
+  const totalCool=cooldownPhases.reduce((n,p)=>n+p.seconds,0);
+  const totalWork=setupPhases.filter(p=>p.kind==='work').reduce((n,p)=>n+p.seconds,0);
+  const totalRest=setupPhases.filter(p=>p.kind==='rest').reduce((n,p)=>n+p.seconds,0);
   const available = useMemo(() => {
     const curated = [...HIIT_STANDARD, ...HIIT_ALTERNATIVES].map(e => enrichHiitExercise(e, catalog));
     const known = new Set(curated.map(e => e.name.toLocaleLowerCase('pt-BR')));
@@ -258,9 +287,11 @@ export default function Hiit15() {
     chooseLevel(bounds.width>0?Math.floor((event.clientX-bounds.left)/bounds.width*HIIT_LEVELS.length):selectionIndex+direction);
   });
   const openSetupSheet=(sheet:'energy'|'stations'|'preview',opener: HTMLButtonElement)=>{
-    sheetOpener.current=opener;returnStationFocus.current=null;setRevealedStation(null);setExpandedStation(null);setSetupSheet(sheet);
+    sheetOpener.current=opener;returnStationFocus.current=null;setRevealedStation(null);setExpandedStation(null);setExpandedFixedPhase(null);setSetupSheet(sheet);
   };
-  const closeSetupSheet=()=>{setPreviewStation(null);returnStationFocus.current=null;setRevealedStation(null);setExpandedStation(null);setSetupSheet(null);};
+  const toggleFixedPhase=(id:string)=>{setExpandedStation(null);setRevealedStation(null);setExpandedFixedPhase(old=>old===id?null:id);};
+  const openPhasePreview=(phase:HiitPhase,opener:HTMLButtonElement)=>{setPreviewPhase(phase);openSetupSheet('preview',opener);};
+  const closeSetupSheet=()=>{setPreviewPhase(null);returnStationFocus.current=null;setRevealedStation(null);setExpandedStation(null);setExpandedFixedPhase(null);setSetupSheet(null);};
   useEffect(()=>{
     if(!setupSheet&&sheetOpener.current){const target=sheetOpener.current;sheetOpener.current=null;if(target.isConnected)target.focus();}
   },[setupSheet]);
@@ -270,7 +301,7 @@ export default function Hiit15() {
       sessionOwner.current = undefined;
       const next = user ? readHiitPreference(localStorage, user) : defaultHiitPreference();
       setPreference(next); setScreen('setup'); setSessionId(''); setConfirmEnd(false); setConfirmDiscard(false);
-      setEndedEarly(false); setEffort(''); setError(''); setRunningPhases([]); setFavorites([]); setReplacing(null); setExpandedStation(null);setRevealedStation(null);setSetupSheet(null);setPreviewStation(null);sheetOpener.current=null;returnStationFocus.current=null;
+      setEndedEarly(false); setEffort(''); setError(''); setRunningPhases([]); setFavorites([]); setReplacing(null); setExpandedStation(null);setRevealedStation(null);setSetupSheet(null);setPreviewPhase(null);sheetOpener.current=null;returnStationFocus.current=null;
       setPlayerState({clock:initialHybridClock(hiitPlan(next.level,next.stations)),energy:zeroHiitEnergy()});
     }
     energyEdits.current = {weight:false,age:false,height:false,sex:false};
@@ -325,7 +356,7 @@ export default function Hiit15() {
     if (!user) { setError('Entre ou continue como convidado para iniciar.'); return; }
     const plan = hiitPlan(preference.level, stations);
     sessionOwner.current = user;
-    setSetupSheet(null);setPreviewStation(null);setRevealedStation(null);setExpandedStation(null);
+    setSetupSheet(null);setPreviewPhase(null);setRevealedStation(null);setExpandedStation(null);
     setRunningPhases(plan); setEndedEarly(false); setConfirmEnd(false); setConfirmDiscard(false); setEffort(''); setError('');
     setSessionId(crypto.randomUUID()); setPlayerState({clock: resumeHybridClock(initialHybridClock(plan), plan, performance.now()), energy: zeroHiitEnergy()}); setScreen('player');
   };
@@ -424,7 +455,12 @@ export default function Hiit15() {
           <div><h2>Sua ficha</h2><p>5 estações · 2 voltas</p></div>
           <button type="button" className="hiit-setup-link" onClick={e=>openSetupSheet('stations',e.currentTarget)}>Editar ficha<ChevronRight aria-hidden="true" className="size-4"/></button>
         </div>
-        <ol className="hiit-setup-thumbnails" data-testid="hiit-station-preview" aria-label="Prévia das cinco estações">{stations.map((s,i)=><li key={i}><SetupPreviewThumbnail name={s.name} media={hiitSetupMedia(s,catalog)} onClick={e=>{setPreviewStation(i);openSetupSheet('preview',e.currentTarget);}}><StationThumbnail movement={s} catalog={catalog} index={i} showIndex={false}/></SetupPreviewThumbnail></li>)}</ol>
+        <div className="hiit-preview-block" aria-label="Aquecimento"><h3>Aquecimento <span>{totalWarm/60} min</span></h3><HiitPhaseStrip phases={warmupPhases} catalog={catalog} label="Exercícios de aquecimento" onPreview={openPhasePreview}/></div>
+        <div className="hiit-preview-block" aria-label="Circuito principal"><h3>Circuito principal <span>{(totalWork+totalRest)/60} min</span></h3><p>{selected.work}s esforço · {selected.rest}s recuperação · 2 voltas</p>
+          <ol className="hiit-setup-thumbnails" data-testid="hiit-station-preview" aria-label="Prévia das cinco estações">{workPhases.map((p,i)=><li key={p.id}><SetupPreviewThumbnail name={p.name} media={phaseSetupMedia(p,catalog)} onClick={e=>openPhasePreview(p,e.currentTarget)}><StationThumbnail movement={p.movement!} catalog={catalog} index={i} showIndex={false}/></SetupPreviewThumbnail><span className="hiit-preview-phase-name hiit-work-phase-name">{p.name}</span></li>)}</ol>
+          <button type="button" className="hiit-preview-recovery" onClick={e=>openPhasePreview(restPhase,e.currentTarget)}><HiitPhaseThumbnail phase={restPhase} catalog={catalog}/><span><strong>Recuperação ativa</strong><small>{selected.rest}s após cada estação · {format(totalRest)} no circuito</small></span><ChevronRight aria-hidden="true" className="size-4 shrink-0"/></button>
+        </div>
+        <div className="hiit-preview-block" aria-label="Volta à calma"><h3>Volta à calma <span>{totalCool/60} min</span></h3><HiitPhaseStrip phases={cooldownPhases} catalog={catalog} label="Exercícios de volta à calma" onPreview={openPhasePreview}/></div>
         <p>Toque em uma miniatura para ver o vídeo e a técnica.</p>
         {libraryLoading&&<p role="status">Carregando a biblioteca. As opções locais já estão disponíveis.</p>}
         {libraryError&&<p role="alert" className="text-amber-800">Biblioteca indisponível; você pode usar as opções locais do programa.</p>}
@@ -489,8 +525,8 @@ export default function Hiit15() {
       </>}
     </div>}
 
-    {screen==='setup'&&setupSheet==='preview'&&previewStation!==null&&stations[previewStation]&&<SetupSheet title={stations[previewStation].name} subtitle="Demonstração e técnica" onClose={closeSetupSheet}>
-      <WorkoutSetupPreview key={stations[previewStation].id} name={stations[previewStation].name} media={hiitSetupMedia(stations[previewStation],catalog)} instruction={stations[previewStation].instructions||stations[previewStation].description} technique={stations[previewStation].technical_tips} equipment={stations[previewStation].equipment} impact={stations[previewStation].impact}/>
+    {screen==='setup'&&setupSheet==='preview'&&previewPhase&&<SetupSheet title={previewPhase.name} subtitle={'Demonstração e técnica · '+previewPhase.seconds+'s'+(previewPhase.kind==='rest'?' após cada estação':'')} onClose={closeSetupSheet}>
+      <WorkoutSetupPreview key={previewPhase.id} name={previewPhase.name} media={phaseSetupMedia(previewPhase,catalog)} instruction={previewPhase.instruction} technique={previewPhase.movement?.technical_tips} equipment={previewPhase.movement?.equipment} impact={previewPhase.movement?.impact}/>
     </SetupSheet>}
     {screen==='setup'&&setupSheet==='energy'&&<SetupSheet title="Editar dados" subtitle="Estimativa de energia ativa · dados desta sessão" onClose={closeSetupSheet}>
       <div className="hiit-energy-fields"><label className="block font-semibold text-sm">Seu peso (kg) para ativar o contador<input type="number" min={30} max={300} step="0.1" value={weight} onChange={e => {energyEdits.current.weight=true; setWeight(e.target.value);}} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-200 p-2" /></label>
@@ -500,10 +536,13 @@ export default function Hiit15() {
           <p className="text-xs leading-relaxed">Estimativa de energia acima do repouso, não medição de calorias. O contador usa somente tempo em execução, faixas de intensidade e peso. Idade, altura e sexo são opcionais para estimar o repouso. Ritmo real, substituições e preparo alteram o gasto. Os dados informados permanecem nesta sessão. Referência: <a href="https://pacompendium.com/conditioning-exercise/" target="_blank" rel="noreferrer" className="underline">2024 Adult Compendium</a>.</p>
         </div>
     </SetupSheet>}
-    {screen==='setup'&&setupSheet==='stations'&&replacing===null&&<SetupSheet title="Editar ficha" subtitle="5 estações · 2 voltas" onClose={closeSetupSheet} initialFocus={returnStationFocus.current===null?undefined:'[data-testid="hiit-station-row-'+returnStationFocus.current+'"] .hiit-more-action'}>
-      <p className="hiit-sheet-hint">Deslize para revelar ações ou toque em <MoreHorizontal aria-hidden="true" className="size-4"/> na linha.</p>
-      <ol data-testid="hiit-station-list" className="hiit-station-list">{stations.map((s,i)=><SetupStationRow key={i} station={s} catalog={catalog} index={i} revealed={revealedStation===i} expanded={expandedStation===i} onReveal={opened=>setRevealedStation(opened?i:null)} onExpand={opened=>setExpandedStation(opened?i:null)} onReplace={()=>{returnStationFocus.current=i;setRevealedStation(null);setReplacing(i);}}/>)}</ol>
-      <p className="hiit-sheet-hint">As trocas valem nas duas voltas sem alterar os 15 minutos; prefira movimentos de cardio. O circuito sempre mantém cinco estações.</p>
+    {screen==='setup'&&setupSheet==='stations'&&replacing===null&&<SetupSheet title="Editar ficha" subtitle="15 min · 5 estações · 2 voltas" onClose={closeSetupSheet} initialFocus={returnStationFocus.current===null?undefined:'[data-testid="hiit-station-row-'+returnStationFocus.current+'"] .hiit-more-action'}>
+      <section className="hiit-editor-block"><h3>Aquecimento <span>{totalWarm/60} min</span></h3><HiitFixedPhaseRows phases={warmupPhases} catalog={catalog} open={expandedFixedPhase} onToggle={toggleFixedPhase}/></section>
+      <section className="hiit-editor-block"><h3>Circuito principal <span>{(totalWork+totalRest)/60} min</span></h3><p className="hiit-sheet-hint">Deslize para revelar ações ou toque em <MoreHorizontal aria-hidden="true" className="size-4"/> na linha.</p>
+      <ol data-testid="hiit-station-list" className="hiit-station-list">{stations.map((s,i)=><SetupStationRow key={i} station={s} catalog={catalog} index={i} seconds={selected.work} revealed={revealedStation===i} expanded={expandedStation===i} onReveal={opened=>setRevealedStation(opened?i:null)} onExpand={opened=>{setExpandedFixedPhase(null);setExpandedStation(opened?i:null);}} onReplace={()=>{returnStationFocus.current=i;setRevealedStation(null);setReplacing(i);}}/>)}</ol>
+      <p className="hiit-sheet-hint">As trocas valem nas duas voltas sem alterar os 15 minutos; prefira movimentos de cardio. O circuito sempre mantém cinco estações.</p></section>
+      <section className="hiit-editor-block"><h3>Recuperação <span>{format(totalRest)} no circuito</span></h3><HiitFixedPhaseRows phases={[restPhase]} catalog={catalog} open={expandedFixedPhase} onToggle={toggleFixedPhase}/></section>
+      <section className="hiit-editor-block"><h3>Volta à calma <span>{totalCool/60} min</span></h3><HiitFixedPhaseRows phases={cooldownPhases} catalog={catalog} open={expandedFixedPhase} onToggle={toggleFixedPhase}/></section>
       <button type="button" className="hiit-restore-ficha" onClick={()=>{setExpandedStation(null);setRevealedStation(null);changePreference({...preference,stations:[...HIIT_STANDARD]});}}>Restaurar padrão</button>
       {libraryLoading&&<p role="status" className="text-xs text-slate-600">Carregando a biblioteca. As opções locais já estão disponíveis.</p>}
       {libraryError&&<p role="alert" className="text-xs text-amber-900">Biblioteca indisponível; você pode usar as opções locais do programa.</p>}
