@@ -1,0 +1,48 @@
+{
+  "exercise": "short-hinge",
+  "movementId": "funcional15:short-hinge",
+  "creator": "Kyron — animação original 3D",
+  "model": "Microsoft Rocketbox Sports Male 04",
+  "modelCreator": "Microsoft / Rocketbox",
+  "modelCommit": "0943055db6ec570bcef9f2c8b41c9e5467c808f9",
+  "sourceUrl": "https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Sports_Male_04",
+  "license": "MIT",
+  "licenseUrl": "https://github.com/microsoft/Microsoft-Rocketbox/blob/0943055db6ec570bcef9f2c8b41c9e5467c808f9/LICENSE.md",
+  "licenseFile": "LICENSE-Microsoft-Rocketbox-MIT.txt",
+  "description": "Animação original local Blender 4.3.2. Variante bilateral adaptada sem peso: ambos os pés fixos, quadril recua 12cm, tronco neutro inclina 40 graus em amplitude curta e retorna ereto, joelhos macios (7 a 20 graus), mãos leves apoiadas na cintura. Não é inclinação alternada nem agachamento. Não é filmagem nem vídeo gerado por IA.",
+  "format": {
+    "width": 960,
+    "height": 720,
+    "fps": 24,
+    "durationSeconds": 4,
+    "frames": 96,
+    "audio": false,
+    "codec": "H264"
+  },
+  "qualityCheck": {
+    "uniqueFootPositionsEach": 1,
+    "hipPosteriorTravelM": 0.12,
+    "kneeFlexionDegrees": [
+      7.07,
+      20.34
+    ],
+    "maxHingeDegrees": 40,
+    "loopMeanPixelDelta": 0.5514,
+    "averageFramePixelDelta": 0.3413,
+    "maxFramePixelDelta": 0.5514,
+    "notes": "96 quadros avaliados, pés fixos, corpo inteiro, dobra de quadril clara e retorno controlado."
+  },
+  "fallback": "short-hinge-cc0-positions-v1.webp",
+  "assets": [
+    {
+      "file": "short-hinge-rocketbox-v1.mp4",
+      "bytes": 135091,
+      "sha256": "822d590a035d7cb9c2b16c62ce9263b3cc50259a6c1ca377d8c1104a056d76ac"
+    },
+    {
+      "file": "short-hinge-rocketbox-v1.webp",
+      "bytes": 19890,
+      "sha256": "84842a11dcbb51e669d4fdf74228e071b61dc38202268a60a5bea855db58921b"
+    }
+  ]
+}

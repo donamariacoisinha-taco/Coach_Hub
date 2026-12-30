@@ -102,13 +102,19 @@ describe('Demonstração do Funcional 15', () => {
     expect(screen.getByText('Posições de referência · geradas por IA · lado oposto espelhado')).toBeTruthy();
     expect(screen.queryByText('EM LOOP')).toBeNull();
   });
-  it('demonstra a dobradiça curta bilateral em posições estáticas sem atribuir essa mídia à inclinação alternada',()=>{
+  it('anima a dobradiça curta bilateral e preserva as posições CC0 sem atribuir inclinação alternada',()=>{
     const movement=FUNCIONAL_ALTERNATIVES.find(m=>m.id==='funcional15:short-hinge')!;
     const phase:FuncionalPhase={id:'custom',kind:'work',name:movement.name,seconds:40,instruction:movement.instructions!,movement};
     const demos=funcionalMediaCandidates(phase,[]);
-    expect(demos[0]).toMatchObject({url:'/funcional15-media/short-hinge-cc0-positions-v1.webp',kind:'image',source:'synthetic'});
-    expect(demos.some(d=>d.kind==='video')).toBe(false);
-    render(<Funcional15Media phase={phase} running catalog={[]}/>);
+    expect(demos[0]).toMatchObject({url:'/funcional15-media/short-hinge-rocketbox-v1.mp4',kind:'video',source:'original3d',poster:'/funcional15-media/short-hinge-rocketbox-v1.webp'});
+    expect(demos.find(d=>d.kind==='image')?.url).toBe('/funcional15-media/short-hinge-cc0-positions-v1.webp');
+    expect(demos.some(d=>d.url.includes('/hip-hinge-rocketbox-v1')||d.url.includes('/hip-hinge-positions-v2'))).toBe(false);
+    render(<Funcional15Media phase={phase} running={false} catalog={[]}/>);
+    const video=screen.getByLabelText('Demonstração: '+phase.name);
+    expect(screen.getByText(/Animação 3D original/)).toBeTruthy();
+    expect(screen.getByText(/Variante curta bilateral/)).toBeTruthy();
+    expect(screen.getByText('MIT').getAttribute('href')).toBe('/funcional15-media/LICENSE-Microsoft-Rocketbox-MIT.txt');
+    fireEvent.error(video);
     expect(screen.getByRole('img',{name:'Demonstração: '+phase.name}).getAttribute('src')).toContain('short-hinge-cc0-positions-v1.webp');
     expect(screen.getByText(/Posições de referência · geradas por IA/)).toBeTruthy();
     expect(screen.getByText('CC0').getAttribute('href')).toBe('https://creativecommons.org/publicdomain/zero/1.0/');
