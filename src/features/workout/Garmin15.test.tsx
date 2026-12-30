@@ -72,6 +72,21 @@ describe('Ficha Garmin',()=>{
   fireEvent.error(video);expect(screen.getByAltText('Referência de duas posições: Agachamento e chute lateral').getAttribute('src')).toBe('/garmin15-media/sidekick.png');
   expect(readGarminHistory(localStorage,'guest-test')).toHaveLength(0);
  });
+ it('mostra a demonstração aprovada de agachamento em duas repetições, com poster, reserva Pexels e narração s1',()=>{
+  render(<Garmin15/>);fireEvent.click(screen.getByRole('button',{name:/^Ver técnica de Agachamento$/}));
+  let video=screen.getByLabelText('Demonstração: Agachamento',{exact:true}) as HTMLVideoElement;
+  expect(video.getAttribute('src')).toBe('/garmin15-media/bodyweight-squat-flow-v1.mp4');
+  expect(video.getAttribute('poster')).toBe('/garmin15-media/bodyweight-squat-flow-v1.webp');
+  expect(video.muted&&video.loop).toBe(true);expect(screen.getByText(/Google Flow/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Fechar'}));fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
+  video=screen.getByLabelText('Demonstração: Agachamento',{exact:true}) as HTMLVideoElement;
+  expect(video.getAttribute('src')).toBe('/garmin15-media/bodyweight-squat-flow-v1.mp4');
+  expect(document.querySelector('audio')?.getAttribute('src')).toBe('/garmin15-audio/continuous/s1.mp3');
+  expect(screen.getByRole('timer').textContent).toBe('1:00');
+  fireEvent.error(video);video=screen.getByLabelText('Demonstração: Agachamento',{exact:true}) as HTMLVideoElement;
+  expect(video.getAttribute('src')).toBe('/hiit15-real/squat-v3.mp4');
+  expect(readGarminHistory(localStorage,'guest-test')).toHaveLength(0);
+ });
  it('começa em 60s e respeita a pausa; pula sem completar estações; encerra com slider e descarta sem salvar',()=>{
   render(<Garmin15/>);fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
   expect(screen.getByRole('timer').textContent).toBe('1:00');expect(screen.getByRole('heading',{name:'Agachamento'})).toBeTruthy();
