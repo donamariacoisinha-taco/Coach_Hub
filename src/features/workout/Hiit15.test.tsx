@@ -48,6 +48,24 @@ const swipe=(node:HTMLElement,x1:number,y1:number,x2:number,y2:number)=>{
 describe('Acesso ao HIIT 15', () => {
   beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); mocks.userId='test-user'; mocks.profile=null; });
   afterEach(() => { cleanup(); });
+  it('abre as cinco demonstrações exatas antes de iniciar e restaura foco',async()=>{
+    render(<Hiit15/>);await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
+    const preview=screen.getByTestId('hiit-station-preview');
+    const buttons=within(preview).getAllByRole('button');expect(buttons).toHaveLength(5);
+    for(const button of buttons){
+      const poster=button.querySelector('img')?.getAttribute('src');
+      expect(poster).toBeTruthy();
+      fireEvent.click(button);
+      const dialog=screen.getByRole('dialog');
+      const video=dialog.querySelector('video') as HTMLVideoElement;
+      expect(video).toBeTruthy();expect(video.getAttribute('poster')).toBe(poster);
+      expect(video.controls&&video.muted&&video.playsInline&&!video.autoplay).toBe(true);
+      expect(screen.queryByRole('timer')).toBeNull();
+      expect(screen.queryByRole('button',{name:startName})).toBeNull();
+      fireEvent.keyDown(dialog,{key:'Escape'});expect(document.activeElement).toBe(button);
+    }
+    expect(localStorage.length).toBe(0);expect(screen.getByRole('button',{name:startName})).toBeTruthy();
+  });
   it('mostra o card e abre a rota hiit15', () => {
     render(<Hiit15CatalogCard />);
     expect(screen.getByRole('heading', { name: 'HIIT 15 — Cardio Intenso' })).toBeTruthy();
@@ -88,7 +106,7 @@ describe('Acesso ao HIIT 15', () => {
     fireEvent.click(screen.getByRole('button', { name: /Alta 40/ }));
     expect(screen.getByTestId('hiit-global-work-rest').textContent).toContain('40s esforço · 20s recuperação');
   });
-  it('uses exact local GymPlan poster, respects catalog image and provides playback for video-only replacements',async()=>{
+  it('uses exact video poster ahead of unrelated catalog image and provides playback for video-only replacements',async()=>{
     const base='https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/';
     const fixture={muscle_group:'Peito',muscle_group_id:'chest',movement_pattern:'push',training_goal:'endurance',type:'bodyweight',instructions:'Execução controlada',is_active:true,difficulty_level:'intermediate'};
     mocks.getExercises.mockResolvedValueOnce([
@@ -104,8 +122,8 @@ describe('Acesso ao HIIT 15', () => {
     replaceStation('Flexão GymPlan');fireEvent.click(screen.getByRole('button',{name:'Agachamento GymPlan'}));
     list=screen.getByTestId('hiit-station-list');
     const catalogImage=within(list).getByRole('img',{name:'Demonstração: Agachamento GymPlan'});
-    expect(catalogImage.getAttribute('src')).toBe('https://example.test/catalog-agachamento.webp');
-    fireEvent.error(catalogImage);expect(within(list).getByRole('img',{name:'Demonstração: Agachamento GymPlan'}).getAttribute('src')).toBe('/gymplan15-media/bodyweight-jump-squat.webp');
+    expect(catalogImage.getAttribute('src')).toBe('/gymplan15-media/bodyweight-jump-squat.webp');
+    fireEvent.error(catalogImage);expect(within(list).getByRole('img',{name:'Vídeo disponível: Agachamento GymPlan'})).toBeTruthy();
     replaceStation('Agachamento GymPlan');fireEvent.click(screen.getByRole('button',{name:'Remo GymPlan'}));
     list=screen.getByTestId('hiit-station-list');
     expect(within(list).getByRole('img',{name:'Vídeo disponível: Remo GymPlan'})).toBeTruthy();
