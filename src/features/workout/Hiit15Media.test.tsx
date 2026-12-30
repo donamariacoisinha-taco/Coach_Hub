@@ -64,10 +64,32 @@ describe('Demonstrações do HIIT 15', () => {
     for (const movement of HIIT_STANDARD) {
       const media = hiitMediaCandidates(phaseFor(movement), []);
       expect(media[0]).toMatchObject({kind:'video', repeat:true});
-      expect(media[0].poster).toMatch(/-v[1234]\.webp$/);
+      expect(media[0].poster).toMatch(/-v[12345]\.webp$/);
       expect(media[0].credit?.url).toMatch(/^https:\/\//);
       expect(media.some(x=>x.source==='illustrated')).toBe(true);
     }
+  });
+  it('prioriza a demonstração IA revisada do salto lateral e preserva exatamente os três vídeos de fallback', () => {
+    const phase=phaseFor(HIIT_STANDARD[2]);
+    const candidates=hiitMediaCandidates(phase,[]);
+    expect(candidates[0]).toMatchObject({kind:'video',source:'synthetic',url:'/hiit15-real/lateral-jumps-v5.mp4',poster:'/hiit15-real/lateral-jumps-v5.webp',repeat:true,credit:{creator:'Google Flow',provider:'Omni Flash 1.2'}});
+    expect(candidates.slice(1,4).map(x=>x.url)).toEqual(['/hiit15-real/lateral-jumps-v3.mp4','/hiit15-real/lateral-jumps-v2.mp4','/hiit15-real/lateral-jumps-v1.mp4']);
+    render(<Hiit15Media phase={phase} running={false} catalog={[]} />);
+    let media=screen.getByLabelText('Demonstração: Saltos laterais') as HTMLVideoElement;
+    expect(media.getAttribute('src')).toBe(candidates[0].url);
+    expect(media.getAttribute('poster')).toBe(candidates[0].poster);
+    expect(media.muted).toBe(true);
+    expect(media.loop).toBe(true);
+    expect(screen.getByText(/realista gerada por IA/)).toBeTruthy();
+    expect(screen.getByRole('link',{name:'Google Flow / Omni Flash 1.2'})).toBeTruthy();
+    for(const prior of candidates.slice(1,4)){
+      fireEvent.error(media);
+      media=screen.getByLabelText('Demonstração: Saltos laterais') as HTMLVideoElement;
+      expect(media.getAttribute('src')).toBe(prior.url);
+      expect(media.getAttribute('poster')).toBe(prior.poster);
+      expect(screen.getByText(/Vídeo real/)).toBeTruthy();
+    }
+    expect(hiitMediaCandidates(phaseFor(HIIT_ALTERNATIVES[2]),[]).some(x=>x.url.includes('lateral-jumps-v5'))).toBe(false);
   });
   it('mantém vídeo mudo em loop e troca para a referência original quando o arquivo falha', () => {
     const phase=phaseFor(HIIT_STANDARD[1]);

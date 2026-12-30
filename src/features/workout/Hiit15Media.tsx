@@ -107,9 +107,15 @@ const v4Clips: Record<string, { source: Demo['source']; credit?: Demo['credit'] 
   'gentle-march': { source:'approved' },
   'march': { source:'approved' },
 };
+// Individually reviewed AI-generated movement matching bilateral lateral jumps; earlier media retained.
+const v5Clips: typeof v4Clips = {
+  'lateral-jumps': { source:'synthetic', credit:{creator:'Google Flow',provider:'Omni Flash 1.2',url:'https://support.google.com/flow/answer/16353333'} },
+};
 const real = (id: string): Demo[] => {
-  const updated = v4Clips[id];
-  const primary: Demo[] = updated ? [{kind:'video', source:updated.source, url:'/hiit15-real/'+id+'-v4.mp4',poster:'/hiit15-real/'+id+'-v4.webp',repeat:true,credit:updated.credit}] : [];
+  const latest = v5Clips[id];
+  const updated = latest || v4Clips[id];
+  const version = latest ? 'v5' : 'v4';
+  const primary: Demo[] = updated ? [{kind:'video', source:updated.source, url:'/hiit15-real/'+id+'-'+version+'.mp4',poster:'/hiit15-real/'+id+'-'+version+'.webp',repeat:true,credit:updated.credit}] : [];
   if(id==='gentle-march'||id==='march')return primary;
   return [...primary,...[reframedRealClips[id],realClips[id],previousRealClips[id]].filter(Boolean).map((credit):Demo=>({
     kind:'video',source:'real',url:'/hiit15-real/'+id+'-'+credit.version+'.mp4',
