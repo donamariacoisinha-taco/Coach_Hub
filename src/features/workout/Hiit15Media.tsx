@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Exercise } from '../../types';
 import { enrichHiitExercise, type HiitPhase } from '../../domain/workout/hiit15';
 
-type Demo = { url: string; kind: 'video' | 'image'; source: 'catalog' | 'approved' | 'illustrated' | 'poster' | 'real'; poster?: string; repeat?: boolean; credit?: { creator: string; url: string; provider: string }; };
+type Demo = { url: string; kind: 'video' | 'image'; source: 'catalog' | 'approved' | 'illustrated' | 'poster' | 'real' | 'synthetic'; poster?: string; repeat?: boolean; credit?: { creator: string; url: string; provider: string }; };
 const realClips: Record<string, { creator: string; url: string; provider: string; version: 'v1' | 'v2' | 'v3' }> = {
   "high-knees": {
     "creator": "Yaroslav Shuraev",
@@ -99,10 +99,23 @@ const previousRealClips: typeof realClips = {
 };
 // Individually reviewed tighter framing; v2 and v1 remain available if it fails.
 const reframedRealClips = Object.fromEntries(["burpees","lateral-jumps","breathing","squat"].map(id => [id, { ...realClips[id], version: 'v3' as const }])) as typeof realClips;
-const real = (id: string): Demo[] => [reframedRealClips[id],realClips[id],previousRealClips[id]].filter(Boolean).map(credit=>({
-  kind: 'video', source: 'real', url: '/hiit15-real/' + id + '-' + credit.version + '.mp4',
-  poster: '/hiit15-real/' + id + '-' + credit.version + '.webp', repeat: true, credit,
-}));
+// Reviewed v4 demos. Preserve earlier media on disk, but never show known incorrect march footage as fallback.
+const v4Clips: Record<string, { source: Demo['source']; credit?: Demo['credit'] }> = {
+  'squat-jumps': { source:'synthetic', credit:{ creator:'GymPlan / namnq', provider:'CC0', url:'https://github.com/namnq/workout-free-videos/tree/v2.2.0' } },
+  'breathing': { source:'real', credit:{creator:'kaboompics',provider:'Pexels',url:'https://www.pexels.com/video/a-woman-raising-arms-while-meditating-6639921/'} },
+  'mobility': { source:'real', credit:{creator:'Polina Tankilevitch',provider:'Pexels',url:'https://www.pexels.com/video/woman-warming-up-6525515/'} },
+  'gentle-march': { source:'approved' },
+  'march': { source:'approved' },
+};
+const real = (id: string): Demo[] => {
+  const updated = v4Clips[id];
+  const primary: Demo[] = updated ? [{kind:'video', source:updated.source, url:'/hiit15-real/'+id+'-v4.mp4',poster:'/hiit15-real/'+id+'-v4.webp',repeat:true,credit:updated.credit}] : [];
+  if(id==='gentle-march'||id==='march')return primary;
+  return [...primary,...[reframedRealClips[id],realClips[id],previousRealClips[id]].filter(Boolean).map((credit):Demo=>({
+    kind:'video',source:'real',url:'/hiit15-real/'+id+'-'+credit.version+'.mp4',
+    poster:'/hiit15-real/'+id+'-'+credit.version+'.webp',repeat:true,credit,
+  }))];
+};
 const illustratedRoot = '/hiit15-media/';
 const approvedRoot = '/hybrid15-media/';
 const mediaVersion = '?v=3d-20261226';
@@ -240,13 +253,14 @@ export function Hiit15Media({ phase, running, catalog, dark = false }: { phase: 
   const isAwaitingFrame = isVideo && !media?.poster && loadedSource !== source;
   const caption = !media ? 'Demonstração não disponível para este exercício' :
     media.source === 'real' ? (phase.id === 'warm-2' ? 'Vídeo real · exemplos de mobilidade' : 'Vídeo real · siga seu ritmo') :
+    media.source === 'synthetic' ? 'Demonstração realista gerada por IA · siga seu ritmo' :
     media.source === 'approved' ? 'Demonstração ilustrativa · siga seu ritmo' :
     media.source === 'illustrated' ? 'Vídeo 3D · demonstração contínua' :
     media.source === 'poster' ? 'Imagem 3D da execução' :
     media.kind === 'image' ? 'Imagem de referência' :
     'Vídeo de referência · siga seu ritmo';
   const showPlay = running && isVideo && (!motionAllowed || ended || blocked);
-  const expandedReal = media?.source === 'real' && !media.url.includes('/mountain-climbers-');
+  const expandedReal = media?.kind === 'video' && media.url.startsWith('/hiit15-real/') && !media.url.includes('/mountain-climbers-');
   return <figure className={'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[1.65rem] border ' + (dark ? 'border-[#243248] bg-[#0E1A2C]' : 'border-[#E1E7F0] bg-[#EDF2F8]')}>
     <div className="relative min-h-0 flex-1 overflow-hidden" data-framing={expandedReal ? 'expanded' : undefined}>
       {/* A soft, matching frame fills any remaining aspect-ratio gaps without cropping the athlete. */}
