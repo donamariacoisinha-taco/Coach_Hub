@@ -35,4 +35,12 @@ describe('Funcional 15 — ilustrações distribuídas', () => {
       expect(createHash('sha256').update(bytes).digest('hex')).toBe(asset.sha256);
     }
   });
+  it('preserva imagem anterior mas valida nova ilustração de posições contralaterais',()=>{
+    const m=JSON.parse(readFileSync(new URL('../../../public/funcional15-media/manifest-cross-crunch-positions-v2.json',import.meta.url),'utf8'));
+    const bytes=readFileSync(new URL('../../../public/funcional15-media/'+m.file,import.meta.url));
+    expect(m.file).toBe('cross-crunch-positions-v2.webp');
+    expect(bytes.length).toBe(m.bytes);
+    expect(createHash('sha256').update(bytes).digest('hex')).toBe(m.sha256);
+    expect(readFileSync(new URL('../../../public/funcional15-media/cross-crunch.webp',import.meta.url)).length).toBeGreaterThan(1000);
+  });
 });

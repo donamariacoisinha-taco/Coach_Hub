@@ -15,7 +15,7 @@ export type FuncionalLevel = HiitLevel;
 const movement = (id: string, name: string, group: string, groupId: string, pattern: string, instruction: string, tips: string, difficulty: Exercise['difficulty_level'] = 'intermediate', impact: 'Baixo' | 'Alto' = 'Baixo', equipment = 'Peso corporal'): FuncionalExercise => ({
   id: 'funcional15:' + id, name, muscle_group: group, muscle_group_id: groupId, movement_pattern: pattern,
   subgroup: group === 'Pernas' ? 'Posteriores de coxa' : undefined,
-  image_url: ['high-knees', 'push-up', 'hip-hinge', 'cross-crunch', 'pike-push-up', 'childs-pose'].includes(id) ? '/funcional15-media/' + id + '.webp?v=realistic-20261226' : undefined,
+  image_url: id==='cross-crunch'?'/funcional15-media/cross-crunch-positions-v2.webp':['high-knees', 'push-up', 'hip-hinge', 'cross-crunch', 'pike-push-up', 'childs-pose'].includes(id) ? '/funcional15-media/' + id + '.webp?v=realistic-20261226' : undefined,
   instructions: instruction, technical_tips: tips, type: 'bodyweight', equipment, difficulty_level: difficulty,
   training_goal: 'endurance', tags: [group, 'peso corporal'], is_active: true, intensity: impact === 'Alto' ? 'Alta' : 'Moderada', impact,
 });

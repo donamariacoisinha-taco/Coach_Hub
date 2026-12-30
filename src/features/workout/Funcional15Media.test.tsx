@@ -10,7 +10,7 @@ describe('Demonstração do Funcional 15', () => {
   it('prioriza vídeo exato de corrida e flexão e conserva as seis ilustrações originais',()=>{
     const plan=funcionalPlan('high');
     const movements=plan.filter(p=>p.kind==='work'&&p.round===1).concat(plan.filter(p=>p.id==='cool-child'));
-    expect(movements.map(p=>funcionalMediaCandidates(p,[]).find(c=>c.source==='local')?.url)).toEqual(FUNCIONAL_IMAGE_FILES.map(id=>'/funcional15-media/'+id+'.webp?v=realistic-20261226'));
+    expect(movements.map(p=>funcionalMediaCandidates(p,[]).find(c=>c.source==='local')?.url)).toEqual(FUNCIONAL_IMAGE_FILES.map(id=>id==='cross-crunch'?'/funcional15-media/cross-crunch-positions-v2.webp':'/funcional15-media/'+id+'.webp?v=realistic-20261226'));
     expect(funcionalMediaCandidates(movements[0],[])[0]).toMatchObject({url:'/hiit15-real/high-knees-v2.mp4',source:'real'});
     expect(funcionalMediaCandidates(movements[1],[])[0]).toMatchObject({url:'/funcional15-media/push-up-cc0-v1.mp4',source:'synthetic'});
     render(<Funcional15Media phase={movements[1]} running={false} catalog={[]}/>);
@@ -67,5 +67,16 @@ describe('Demonstração do Funcional 15', () => {
     fireEvent.error(video);
     expect(screen.getByRole('img',{name:'Demonstração: '+movement.name}).getAttribute('src')).toContain('knee-push-up-owngym-v1.webp');
     expect(screen.getByText('OwnGym exercise library')).toBeTruthy();
+  });
+  it('mostra posições contralaterais de referência sem fingir que são vídeo',()=>{
+    const movement=FUNCIONAL_STANDARD.find(m=>m.id==='funcional15:cross-crunch')!;
+    const phase:FuncionalPhase={id:'custom',kind:'work',name:movement.name,seconds:40,instruction:movement.instructions!,movement};
+    const demos=funcionalMediaCandidates(phase,[]);
+    expect(demos[0]).toMatchObject({url:'/funcional15-media/cross-crunch-positions-v2.webp',kind:'image'});
+    expect(demos.some(d=>d.url.includes('/cross-crunch.webp'))).toBe(false);
+    render(<Funcional15Media phase={phase} running={true} catalog={[]}/>);
+    expect(screen.getByRole('img',{name:'Demonstração: '+movement.name}).getAttribute('src')).toContain('cross-crunch-positions-v2.webp');
+    expect(screen.getByText('Posições de referência · geradas por IA')).toBeTruthy();
+    expect(screen.queryByText('EM LOOP')).toBeNull();
   });
 });
