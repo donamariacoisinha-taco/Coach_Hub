@@ -81,4 +81,15 @@ describe('Funcional 15 — ilustrações distribuídas', () => {
     }
   });
 
+  it('distribui inclinação alternada 3D exata com crédito MIT e fallback de poses',()=>{
+    const m=JSON.parse(readFileSync(new URL('../../../public/funcional15-media/manifest-hip-hinge-rocketbox-v1.json',import.meta.url),'utf8'));
+    expect(m).toMatchObject({movementId:'funcional15:hip-hinge',license:'MIT',fallback:'hip-hinge-positions-v2.webp',format:{width:960,height:720,fps:24,durationSeconds:6,frames:144,audio:false}});
+    expect(readFileSync(new URL('../../../public/funcional15-media/'+m.licenseFile,import.meta.url),'utf8')).toContain('Copyright (c) 2020 Microsoft');
+    for(const item of m.assets){
+      const bytes=readFileSync(new URL('../../../public/funcional15-media/'+item.file,import.meta.url));
+      expect(bytes.length).toBe(item.bytes);
+      expect(createHash('sha256').update(bytes).digest('hex')).toBe(item.sha256);
+    }
+  });
+
 });

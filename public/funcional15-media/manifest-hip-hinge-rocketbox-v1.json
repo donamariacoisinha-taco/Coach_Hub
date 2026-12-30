@@ -1,0 +1,55 @@
+{
+  "exercise": "hip-hinge",
+  "movementId": "funcional15:hip-hinge",
+  "creator": "Kyron — animação original 3D",
+  "model": "Microsoft Rocketbox Sports Male 04",
+  "modelCreator": "Microsoft / Rocketbox",
+  "modelCommit": "0943055db6ec570bcef9f2c8b41c9e5467c808f9",
+  "sourceUrl": "https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Sports_Male_04",
+  "license": "MIT",
+  "licenseUrl": "https://github.com/microsoft/Microsoft-Rocketbox/blob/0943055db6ec570bcef9f2c8b41c9e5467c808f9/LICENSE.md",
+  "licenseFile": "LICENSE-Microsoft-Rocketbox-MIT.txt",
+  "description": "Animação contínua original local em Blender 4.3.2: passada de 28 cm, pés apoiados durante a dobradiça, quadril para trás, tronco neutro, joelhos macios e braços alcançando em direção à canela/pé anterior sem obrigação de tocar. Retorno ereto e troca de pé entre repetições, câmera lateral 3/4. Modelo texturizado, não filmagem real nem vídeo gerado por IA. Pôster em posição de alcance.",
+  "format": {
+    "width": 960,
+    "height": 720,
+    "fps": 24,
+    "durationSeconds": 6,
+    "frames": 144,
+    "audio": false,
+    "codec": "H264"
+  },
+  "qualityCheck": {
+    "supportAnkleHeightM": [
+      0.1016,
+      0.1016
+    ],
+    "frontAnkleHeightDuringHingeM": [
+      0.1016,
+      0.1016
+    ],
+    "frontAnkleYDuringHingeM": [
+      -0.2655,
+      -0.2655
+    ],
+    "staggerLengthM": 0.28,
+    "loopMeanPixelDelta": 1.0402,
+    "averageFramePixelDelta": 0.8736,
+    "maxFramePixelDelta": 2.0035,
+    "notes": "Revisão dos 144 quadros, alternância completa dos lados em 6 segundos, corpo inteiro, textura e iluminação neutras."
+  },
+  "fallback": "hip-hinge-positions-v2.webp",
+  "preservedOriginal": "hip-hinge.webp",
+  "assets": [
+    {
+      "file": "hip-hinge-rocketbox-v1.mp4",
+      "bytes": 263003,
+      "sha256": "b2ea76ce7e49b1840ac867d5a92230ba5086d1f078248d4a6cc9e8ecfa23acb4"
+    },
+    {
+      "file": "hip-hinge-rocketbox-v1.webp",
+      "bytes": 23806,
+      "sha256": "a8055b6cf6ddb55c60ae1ab05ba7573621564bbbbe1c91a493541cc6c6166bec"
+    }
+  ]
+}
