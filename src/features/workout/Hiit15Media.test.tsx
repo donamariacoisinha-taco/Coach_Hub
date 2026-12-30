@@ -91,6 +91,25 @@ describe('Demonstrações do HIIT 15', () => {
     }
     expect(hiitMediaCandidates(phaseFor(HIIT_ALTERNATIVES[2]),[]).some(x=>x.url.includes('lateral-jumps-v5'))).toBe(false);
   });
+  it('prioriza IA revisada exclusivamente para mountain climber em pé, mantendo o fallback original', () => {
+    const phase=phaseFor(HIIT_ALTERNATIVES[3]);
+    const candidates=hiitMediaCandidates(phase,[]);
+    expect(candidates[0]).toMatchObject({kind:'video',source:'synthetic',url:'/hiit15-real/standing-climber-v5.mp4',poster:'/hiit15-real/standing-climber-v5.webp',repeat:true,credit:{creator:'Google Flow',provider:'Omni Flash 1.2'}});
+    expect(hiitMediaCandidates(phaseFor(HIIT_STANDARD[3]),[])[0].url).toBe('/hiit15-real/mountain-climbers-v1.mp4');
+    expect(hiitMediaCandidates(phaseFor(HIIT_ALTERNATIVES[0]),[]).some(x=>x.url.includes('standing-climber-v5'))).toBe(false);
+    render(<Hiit15Media phase={phase} running={false} catalog={[]} />);
+    const media=screen.getByLabelText('Demonstração: Mountain climber em pé') as HTMLVideoElement;
+    expect(media.getAttribute('src')).toBe(candidates[0].url);
+    expect(media.getAttribute('poster')).toBe(candidates[0].poster);
+    expect(media.muted).toBe(true);
+    expect(media.loop).toBe(true);
+    expect(screen.getByText(/realista gerada por IA/)).toBeTruthy();
+    fireEvent.error(media);
+    const fallback=screen.getByLabelText('Demonstração: Mountain climber em pé');
+    expect(fallback.getAttribute('src')).toContain('/hiit15-media/standing-climber.mp4');
+    fireEvent.error(fallback);
+    expect(screen.getByRole('img',{name:'Demonstração: Mountain climber em pé'}).getAttribute('src')).toContain('/hiit15-media/standing-climber.webp');
+  });
   it('mantém vídeo mudo em loop e troca para a referência original quando o arquivo falha', () => {
     const phase=phaseFor(HIIT_STANDARD[1]);
     render(<Hiit15Media phase={phase} running={true} catalog={[]} />);

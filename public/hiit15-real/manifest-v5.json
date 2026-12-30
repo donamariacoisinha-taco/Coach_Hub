@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "media": "AI-generated, individually reviewed bilateral lateral jump demo. Prior v1, v2, v3 assets remain intact and are fallback sources. No change to other movement media.",
+  "media": "AI-generated, individually reviewed bilateral lateral jumps and low-impact standing climber demos. Prior assets remain intact and are fallback sources. No change to other movement media.",
   "clips": [
     {
       "id": "lateral-jumps",
@@ -22,6 +22,27 @@
       "originalSha256": "922e8a383e91785b5060854f13e972cf768bd607a6af2a3c914083eeb5feadaa",
       "range": "4.25-second silent loop from generated 8-second reference-guided video, native 1280x720; no crop or visible watermark alteration.",
       "note": "Both feet take off and land together, lateral travel alternates left/right, knees flex on landing. Floor line is a reference; full line crossing on every rep is not required by Kyron's comfortable-distance instruction. Synthetic demo labeled as IA, not a filmed person."
+    },
+    {
+      "id": "standing-climber",
+      "file": "standing-climber-v5.mp4",
+      "poster": "standing-climber-v5.webp",
+      "width": 1280,
+      "height": 720,
+      "duration": 2.166667,
+      "tracks": 1,
+      "videoBytes": 285737,
+      "posterBytes": 20004,
+      "videoSha256": "7cf4a52a49be706bfa79da71800dd02e9fc882ab6825f471dce80fe9cfe3e34e",
+      "posterSha256": "5bbbb994e0ef966452ce9c3e0e82cf0671dc4861447f6f3bd9719b1451c3ec5e",
+      "source": "synthetic",
+      "creator": "Google Flow",
+      "model": "Omni Flash 1.2",
+      "url": "https://support.google.com/flow/answer/16353333",
+      "termsUrl": "https://policies.google.com/terms",
+      "originalSha256": "957b07492c6193a544b685e5f5551513f340dd415d182f7f21749d1f012512b5",
+      "range": "0.30–2.48 s of reference-guided generated clip, 2.166667 s silent loop at native 1280x720; no crop or visible watermark alteration.",
+      "note": "Complete cycle with opposite arm and knee raised alternately, one foot on floor, no jump. Beginning and end match the same raised-knee posture. Synthetic demo labeled IA; 3D video and image fallback retained."
     }
   ]
 }
