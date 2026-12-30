@@ -6,13 +6,21 @@ import { pexelsCatalogCredits, pexelsVideoCredit } from './pexelsCatalogMedia';
 const root=resolve(process.cwd(),'public');
 const manifest=JSON.parse(readFileSync(resolve(root,'exercise-videos/pexels-v1/manifest.json'),'utf8'));
 describe('Audited Pexels catalog media',()=>{
-  it('covers exact official asset URLs, public existing IDs and one proposed new exercise',()=>{
-    expect(manifest.assets).toHaveLength(10);
-    expect(manifest.assets.filter((asset:any)=>asset.exerciseId!==null)).toHaveLength(9);
+  it('covers exact official asset URLs, public existing IDs and separate proposed new exercises',()=>{
+    expect(manifest.assets).toHaveLength(15);
+    expect(manifest.assets.filter((asset:any)=>asset.exerciseId!==null)).toHaveLength(14);
     expect(manifest.assets.filter((asset:any)=>asset.exerciseId===null)).toHaveLength(1);
-    expect(new Set(manifest.assets.map((a:any)=>a.videoUrl)).size).toBe(10);
+    expect(new Set(manifest.assets.map((a:any)=>a.videoUrl)).size).toBe(15);
     expect(Object.keys(pexelsCatalogCredits).sort()).toEqual(manifest.assets.map((a:any)=>a.path).sort());
     expect(manifest.proposedNewExercise.user_id).toBeNull();
+    expect(manifest.proposedNewExercisesV2).toHaveLength(5);
+    expect(new Set(manifest.proposedNewExercisesV2.map((a:any)=>a.id)).size).toBe(5);
+    for(const row of manifest.proposedNewExercisesV2){
+      expect(row.user_id).toBeNull();
+      expect(row.is_active).toBe(true);
+      expect(manifest.assets.find((a:any)=>a.exerciseId===row.id)?.videoUrl).toBe(row.video_url);
+      expect(manifest.assets.find((a:any)=>a.exerciseId===row.id)?.video.sample_aspect_ratio).toBe('1:1');
+    }
   });
   it('preserves exact hashes and reviewed creator credits for all assets',()=>{
     for(const asset of manifest.assets){

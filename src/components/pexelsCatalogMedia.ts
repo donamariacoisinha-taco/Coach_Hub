@@ -76,6 +76,41 @@ export const pexelsCatalogCredits: Record<string, PexelsCredit> = {
     "license": "Pexels License",
     "licenseUrl": "https://www.pexels.com/license/",
     "changes": "Trecho de 15,875 s com inclinação lateral alternada, braço elevado e retorno neutro; sem áudio. Não demonstra respiração diafragmática 90/90."
+  },
+  "/hiit15-real/gentle-march-nilov-v9.mp4": {
+    "creator": "Mikhail Nilov",
+    "sourceUrl": "https://www.pexels.com/video/a-woman-working-out-8456710/",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "changes": "Demonstração real de marcha alternada controlada, sem salto; trecho de 3,58 s, recorte e extensão lateral de fundo, sem áudio; pixels quadrados."
+  },
+  "/hiit15-real/light-jog-olsen-v9.mp4": {
+    "creator": "Barbara Olsen",
+    "sourceUrl": "https://www.pexels.com/video/man-jogging-in-place-7866027/",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "changes": "Demonstração real de corrida leve estacionária, distinta de marcha ou corrida de joelhos altos; trecho de 4,375 s, ampliação do fundo lateral, sem áudio; pixels quadrados."
+  },
+  "/exercise-videos/pexels-v1/bodyweight-squat-mart-8026939.mp4": {
+    "creator": "MART PRODUCTION",
+    "sourceUrl": "https://www.pexels.com/video/man-doing-exercise-8026939/",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "changes": "Duas repetições completas com o mesmo atleta da corrida de joelhos altos; recorte vertical de corpo inteiro, 7,79 s, sem áudio; pixels quadrados."
+  },
+  "/exercise-videos/pexels-v1/seated-knee-tuck-mart-8026938.mp4": {
+    "creator": "MART PRODUCTION",
+    "sourceUrl": "https://www.pexels.com/video/man-doing-exercise-8026938/",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "changes": "Três ciclos de flexão dos joelhos, mãos atrás apoiadas no chão e pés suspensos; recorte horizontal, 6,208 s, sem áudio; pixels quadrados."
+  },
+  "/exercise-videos/pexels-v1/suspended-split-squat-krukau-8435998.mp4": {
+    "creator": "Yan Krukau",
+    "sourceUrl": "https://www.pexels.com/video/a-woman-doing-a-leg-exercise-8435998/",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "changes": "Ciclo de 7,5 s, pé traseiro suspenso na fita e apoio frontal demonstrados; sem áudio; pixels quadrados."
   }
 };
 export function pexelsVideoCredit(value?: string | null): PexelsCredit | null {
