@@ -62,6 +62,20 @@ export const pexelsCatalogCredits: Record<string, PexelsCredit> = {
     "license": "Pexels License",
     "licenseUrl": "https://www.pexels.com/license/",
     "changes": "Duas repetições alternadas, 12 s, recorte vertical moderado e sem áudio."
+  },
+  "/hiit15-real/high-knees-v6.mp4": {
+    "creator": "MART PRODUCTION",
+    "sourceUrl": "https://www.pexels.com/video/a-man-exercising-at-home-8026937/",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "changes": "Trecho de 3,84 s com corrida no lugar, joelhos alternados e braços opostos; enquadramento de corpo inteiro e sem áudio."
+  },
+  "/hiit15-real/breathing-v6.mp4": {
+    "creator": "Monstera Production",
+    "sourceUrl": "https://www.pexels.com/video/woman-in-sports-bra-stretching-her-body-and-arms-5378783/",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "changes": "Trecho de 15,875 s com inclinação lateral alternada, braço elevado e retorno neutro; sem áudio. Não demonstra respiração diafragmática 90/90."
   }
 };
 export function pexelsVideoCredit(value?: string | null): PexelsCredit | null {
