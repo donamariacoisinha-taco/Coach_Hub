@@ -1,0 +1,57 @@
+{
+  "exercise": "wall-pike",
+  "movementId": "funcional15:wall-pike",
+  "creator": "Kyron — animação original 3D",
+  "model": "Microsoft Rocketbox Sports Male 04",
+  "modelCreator": "Microsoft / Rocketbox",
+  "modelCommit": "0943055db6ec570bcef9f2c8b41c9e5467c808f9",
+  "sourceUrl": "https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Sports_Male_04",
+  "license": "MIT",
+  "licenseUrl": "https://github.com/microsoft/Microsoft-Rocketbox/blob/0943055db6ec570bcef9f2c8b41c9e5467c808f9/LICENSE.md",
+  "licenseFile": "LICENSE-Microsoft-Rocketbox-MIT.txt",
+  "description": "Animação original local Blender 4.3.2. Variante curta em V na parede firme: ambas as palmas apoiadas, pés fixos, quadril recuado, flexão curta dos cotovelos e retorno. Pescoço neutro. Não é pike push-up no chão; não é filmagem nem vídeo gerado por IA.",
+  "format": {
+    "width": 960,
+    "height": 720,
+    "fps": 24,
+    "durationSeconds": 4,
+    "frames": 96,
+    "audio": false,
+    "codec": "H264"
+  },
+  "qualityCheck": {
+    "framesReviewed": 96,
+    "uniqueWristPositionsEach": 1,
+    "uniqueFootPositionsEach": 1,
+    "maxPalmGapM": 9.5367431640625e-07,
+    "minPalmVerticesWithin5mmEach": 4,
+    "minMeshWallGapM": -2.384185791015625e-07,
+    "headDownTravelM": 0.0748,
+    "headForwardTravelM": 0.0707,
+    "elbowFlexionDegrees": [
+      8.88,
+      47.82
+    ],
+    "kneeFlexionDegrees": [
+      18.91,
+      35.76
+    ],
+    "loopMeanPixelDelta": 0.4807,
+    "averageFramePixelDelta": 0.2221,
+    "maxFramePixelDelta": 0.4807,
+    "notes": "96 quadros de geometria verificados; pés e punhos fixos, duas palmas apoiadas (tolerância flutuante inferior a 1µm), corpo inteiro. Revisão de amplitude ampliou descida da cabeça de 4,31cm para 7,48cm sem perder apoio nem neutralidade do pescoço. Pré-roll do filtro de ruído sobre ciclo idêntico, sem alterar os 96 quadros de movimento. Delta relativo da emenda exige inspeção: comparação visual último/inicial confirma posição estável, sem deslocamento corporal."
+  },
+  "fallback": "wall-pike-positions-v2.webp",
+  "assets": [
+    {
+      "file": "wall-pike-rocketbox-v1.mp4",
+      "bytes": 252294,
+      "sha256": "735aed208b55587e4ccf9e70bdd14657d3857289c63e4bd7f46dffbe4a4e2b92"
+    },
+    {
+      "file": "wall-pike-rocketbox-v1.webp",
+      "bytes": 62452,
+      "sha256": "3ea1ed62181d645f06b397e7346190e0e2e03ec999219c449cb3c4b8db014bf7"
+    }
+  ]
+}

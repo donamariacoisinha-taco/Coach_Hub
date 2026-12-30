@@ -138,14 +138,30 @@ describe('Demonstração do Funcional 15', () => {
     expect(screen.getByText('Posições de referência · geradas por IA')).toBeTruthy();
     expect(screen.queryByText('EM LOOP')).toBeNull();
   });
-  it('demonstra as duas posições revisadas da flexão em V de parede com amplitude curta, sem fingir movimento',()=>{
+  it('anima a flexão em V de parede com amplitude curta e preserva as duas posições',()=>{
     const movement=FUNCIONAL_ALTERNATIVES.find(m=>m.id==='funcional15:wall-pike')!;
     const phase:FuncionalPhase={id:'custom',kind:'work',name:movement.name,seconds:40,instruction:movement.instructions!,movement};
-    expect(funcionalMediaCandidates(phase,[])[0]).toMatchObject({url:'/funcional15-media/wall-pike-positions-v2.webp',kind:'image',source:'local'});
-    render(<Funcional15Media phase={phase} running catalog={[]}/>);
+    const demos=funcionalMediaCandidates(phase,[]);
+    expect(demos[0]).toMatchObject({url:'/funcional15-media/wall-pike-rocketbox-v1.mp4',kind:'video',source:'original3d',poster:'/funcional15-media/wall-pike-rocketbox-v1.webp'});
+    expect(demos.find(d=>d.kind==='image')?.url).toBe('/funcional15-media/wall-pike-positions-v2.webp');
+    expect(demos.some(d=>d.url.includes('/pike-push-up-wikimedia-v1'))).toBe(false);
+    render(<Funcional15Media phase={phase} running={false} catalog={[]}/>);
+    expect(screen.getByText(/Animação 3D original/)).toBeTruthy();
+    expect(screen.getByText(/flexão curta e pescoço neutro/)).toBeTruthy();
+    expect(screen.getByText('MIT').getAttribute('href')).toBe('/funcional15-media/LICENSE-Microsoft-Rocketbox-MIT.txt');
+    fireEvent.error(screen.getByLabelText('Demonstração: '+phase.name));
     expect(screen.getByRole('img',{name:'Demonstração: '+phase.name}).getAttribute('src')).toContain('wall-pike-positions-v2.webp');
     expect(screen.getByText('Posições de referência · geradas por IA · flexão curta dos cotovelos')).toBeTruthy();
     expect(screen.queryByText('EM LOOP')).toBeNull();
+  });
+
+  it('todas as estações e alternativas próprias têm vídeo em primeiro lugar',()=>{
+    const movements=[...FUNCIONAL_STANDARD,...FUNCIONAL_ALTERNATIVES,FUNCIONAL_CHILD_POSE];
+    expect(movements).toHaveLength(11);
+    for(const movement of movements){
+      const phase:FuncionalPhase={id:'coverage',kind:'work',name:movement.name,seconds:40,instruction:movement.instructions!,movement};
+      expect(funcionalMediaCandidates(phase,[])[0]?.kind,movement.id).toBe('video');
+    }
   });
 
 });

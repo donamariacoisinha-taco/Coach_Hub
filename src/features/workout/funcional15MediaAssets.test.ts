@@ -114,4 +114,17 @@ describe('Funcional 15 — ilustrações distribuídas', () => {
     }
   });
 
+  it('valida mídia própria da flexão curta em V na parede, contato e fallback estático',()=>{
+    const m=JSON.parse(readFileSync(new URL('../../../public/funcional15-media/manifest-wall-pike-rocketbox-v1.json',import.meta.url),'utf8'));
+    expect(m).toMatchObject({movementId:'funcional15:wall-pike',license:'MIT',fallback:'wall-pike-positions-v2.webp',format:{width:960,height:720,fps:24,durationSeconds:4,frames:96,audio:false}});
+    expect(m.qualityCheck.uniqueWristPositionsEach).toBe(1);
+    expect(m.qualityCheck.uniqueFootPositionsEach).toBe(1);
+    expect(m.qualityCheck.maxPalmGapM).toBeLessThan(.005);
+    for(const item of m.assets){
+      const bytes=readFileSync(new URL('../../../public/funcional15-media/'+item.file,import.meta.url));
+      expect(bytes.length).toBe(item.bytes);
+      expect(createHash('sha256').update(bytes).digest('hex')).toBe(item.sha256);
+    }
+  });
+
 });
