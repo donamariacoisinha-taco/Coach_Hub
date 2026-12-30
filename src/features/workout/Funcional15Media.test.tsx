@@ -115,13 +115,19 @@ describe('Demonstração do Funcional 15', () => {
     expect(screen.queryByText('EM LOOP')).toBeNull();
   });
 
-  it('mostra alternativa abdominal curta com os dois lados em posições IA, sem misturar a amplitude alta',()=>{
+  it('anima a alternativa abdominal curta sem misturar a amplitude alta e preserva as duas poses',()=>{
     const movement=FUNCIONAL_ALTERNATIVES.find(m=>m.id==='funcional15:gentle-cross-crunch')!;
     const phase:FuncionalPhase={id:'custom',kind:'work',name:movement.name,seconds:40,instruction:movement.instructions!,movement};
     const demos=funcionalMediaCandidates(phase,[]);
-    expect(demos[0]).toMatchObject({url:'/funcional15-media/gentle-cross-crunch-positions-v1.webp',kind:'image',source:'local'});
-    expect(demos.some(d=>d.kind==='video'||d.url.includes('/cross-crunch-positions-v2'))).toBe(false);
-    render(<Funcional15Media phase={phase} running catalog={[]}/>);
+    expect(demos[0]).toMatchObject({url:'/funcional15-media/gentle-cross-crunch-rocketbox-v1.mp4',kind:'video',source:'original3d',poster:'/funcional15-media/gentle-cross-crunch-rocketbox-v1.webp'});
+    expect(demos.find(d=>d.kind==='image')?.url).toBe('/funcional15-media/gentle-cross-crunch-positions-v1.webp');
+    expect(demos.some(d=>d.url.includes('/cross-crunch-positions-v2')||d.url.includes('/cross-crunch-rocketbox-v1'))).toBe(false);
+    render(<Funcional15Media phase={phase} running={false} catalog={[]}/>);
+    const video=screen.getByLabelText('Demonstração: '+phase.name);
+    expect(screen.getByText(/Animação 3D original/)).toBeTruthy();
+    expect(screen.getByText(/não force a rotação/)).toBeTruthy();
+    expect(screen.getByText('MIT').getAttribute('href')).toBe('/funcional15-media/LICENSE-Microsoft-Rocketbox-MIT.txt');
+    fireEvent.error(video);
     expect(screen.getByRole('img',{name:'Demonstração: '+phase.name}).getAttribute('src')).toContain('gentle-cross-crunch-positions-v1.webp');
     expect(screen.getByText('Posições de referência · geradas por IA')).toBeTruthy();
     expect(screen.queryByText('EM LOOP')).toBeNull();

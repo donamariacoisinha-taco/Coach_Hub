@@ -92,4 +92,15 @@ describe('Funcional 15 — ilustrações distribuídas', () => {
     }
   });
 
+  it('valida mídia separada da variante curta de abdominal, sem misturar a versão padrão',()=>{
+    const m=JSON.parse(readFileSync(new URL('../../../public/funcional15-media/manifest-gentle-cross-crunch-rocketbox-v1.json',import.meta.url),'utf8'));
+    expect(m).toMatchObject({movementId:'funcional15:gentle-cross-crunch',license:'MIT',fallback:'gentle-cross-crunch-positions-v1.webp',format:{width:960,height:720,fps:24,durationSeconds:5,frames:120,audio:false}});
+    expect(m.qualityCheck.peakRaisedKneeHeightM).toBeLessThan(1);
+    for(const item of m.assets){
+      const bytes=readFileSync(new URL('../../../public/funcional15-media/'+item.file,import.meta.url));
+      expect(bytes.length).toBe(item.bytes);
+      expect(createHash('sha256').update(bytes).digest('hex')).toBe(item.sha256);
+    }
+  });
+
 });

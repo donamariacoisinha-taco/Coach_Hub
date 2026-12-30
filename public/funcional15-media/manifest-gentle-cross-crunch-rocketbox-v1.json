@@ -1,0 +1,48 @@
+{
+  "exercise": "gentle-cross-crunch",
+  "movementId": "funcional15:gentle-cross-crunch",
+  "creator": "Kyron — animação original 3D",
+  "model": "Microsoft Rocketbox Sports Male 04",
+  "modelCreator": "Microsoft / Rocketbox",
+  "modelCommit": "0943055db6ec570bcef9f2c8b41c9e5467c808f9",
+  "sourceUrl": "https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Sports_Male_04",
+  "license": "MIT",
+  "licenseUrl": "https://github.com/microsoft/Microsoft-Rocketbox/blob/0943055db6ec570bcef9f2c8b41c9e5467c808f9/LICENSE.md",
+  "licenseFile": "LICENSE-Microsoft-Rocketbox-MIT.txt",
+  "description": "Animação original local Blender 4.3.2. Variante adaptada: alternância dos joelhos com elevação moderada e rotação curta do tronco distribuída em 25 graus, cabeça relaxada, mãos à altura da cintura com pequeno avanço contralateral, sem contato cotovelo-joelho e sempre um pé apoiado. Ritmo mais lento que o exercício de amplitude padrão. Não é filmagem nem vídeo gerado por IA.",
+  "format": {
+    "width": 960,
+    "height": 720,
+    "fps": 24,
+    "durationSeconds": 5,
+    "frames": 120,
+    "audio": false,
+    "codec": "H264"
+  },
+  "qualityCheck": {
+    "supportAnkleHeightM": [
+      0.102,
+      0.102
+    ],
+    "peakRaisedKneeHeightM": 0.865,
+    "minOppositeElbowKneeGapM": 0.446,
+    "maxTrunkRotationDegrees": 25,
+    "loopMeanPixelDelta": 0.6597,
+    "averageFramePixelDelta": 0.4679,
+    "maxFramePixelDelta": 0.6863,
+    "notes": "120 quadros avaliados, alternância clara dos dois lados, pé de apoio fixo, amplitude curta, corpo inteiro."
+  },
+  "fallback": "gentle-cross-crunch-positions-v1.webp",
+  "assets": [
+    {
+      "file": "gentle-cross-crunch-rocketbox-v1.mp4",
+      "bytes": 190774,
+      "sha256": "3d66187e067117d084787f113af7068bf07a8a9113a153e8a5ec34d458fffe95"
+    },
+    {
+      "file": "gentle-cross-crunch-rocketbox-v1.webp",
+      "bytes": 17046,
+      "sha256": "0396071b5d8c62d0ec91d6a912c826d983892c4f0ee69d80ee838a02a61b604f"
+    }
+  ]
+}
