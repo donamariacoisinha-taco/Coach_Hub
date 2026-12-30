@@ -12,7 +12,13 @@ export function originalHybridVideoForPhase(phase?: HybridPhase): string | undef
   const name = videoNames[key];
   return name ? '/hybrid15-media/' + name + '-' + phase.seconds + 's.mp4' : undefined;
 }
+export function backpackReferenceForPhase(phase?: HybridPhase): string | undefined {
+  return phase?.kind==='work'&&phase.station===3&&[25,30,35,40].includes(phase.seconds)
+    ? '/hybrid15-media/remada-mochila-reference-v1-'+phase.seconds+'s.mp4' : undefined;
+}
 export function videoForPhase(phase?: HybridPhase): string | undefined {
+  const backpackReference=backpackReferenceForPhase(phase);
+  if(backpackReference)return backpackReference;
   if (phase?.kind === 'work' && phase.station === 2 && [25,30,35,40].includes(phase.seconds)) {
     return '/hybrid15-media/flexao-inclinada-pexels-v1-' + phase.seconds + 's.mp4';
   }
