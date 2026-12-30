@@ -1,0 +1,515 @@
+{
+  "provider": "Elyvox",
+  "voice": "Fenrir",
+  "language": "pt-BR",
+  "edit": "Natural conversation recut from existing recordings only; no new synthesis. Voice speed unchanged; timing cues fixed at 30,45,55 or 15,25 seconds. Planned pauses 3.5s and additional longer breathing space.",
+  "files": [
+    {
+      "file": "s1.mp3",
+      "duration": 60.048,
+      "target_seconds": 60,
+      "intentional_silence_seconds_at_minus42db": [
+        3.525,
+        3.948,
+        5.668,
+        3.513,
+        6.33,
+        3.512,
+        3.69,
+        3.729
+      ],
+      "speech_segments": [
+        {
+          "start": 0,
+          "end": 7.822,
+          "cue": "Início, posição dos pés e agachamento"
+        },
+        {
+          "start": 11.322,
+          "end": 18.603,
+          "cue": "Peito aberto, alinhamento, respiração"
+        },
+        {
+          "start": 22.4,
+          "end": 24.665,
+          "cue": "Imagine sentar em uma cadeira"
+        },
+        {
+          "start": 30,
+          "end": 32.32,
+          "cue": "Metade"
+        },
+        {
+          "start": 35.82,
+          "end": 38.74,
+          "cue": "Ajuste de ritmo"
+        },
+        {
+          "start": 45,
+          "end": 46.603,
+          "cue": "15 segundos"
+        },
+        {
+          "start": 50,
+          "end": 51.32,
+          "cue": "Cada treino conta"
+        },
+        {
+          "start": 55,
+          "end": 56.275,
+          "cue": "5 segundos"
+        }
+      ],
+      "sha256": "35f1b36ea743aff6b0fd81623f1a726e9284c65442f85a339b498c89a6fac75e",
+      "bytes": 360524
+    },
+    {
+      "file": "s2.mp3",
+      "duration": 60.048,
+      "target_seconds": 60,
+      "intentional_silence_seconds_at_minus42db": [
+        3.509,
+        4.388,
+        5.302,
+        3.673,
+        3.885,
+        3.516,
+        4.456,
+        3.729
+      ],
+      "speech_segments": [
+        {
+          "start": 0,
+          "end": 7.179,
+          "cue": "Início e alternância"
+        },
+        {
+          "start": 10.679,
+          "end": 18.059,
+          "cue": "Abdômen, quadril, pescoço e respiração"
+        },
+        {
+          "start": 22.4,
+          "end": 25.03,
+          "cue": "Braços firmes, ombros estáveis"
+        },
+        {
+          "start": 30,
+          "end": 32.64,
+          "cue": "Metade"
+        },
+        {
+          "start": 36.14,
+          "end": 41.393,
+          "cue": "Proteção lombar, reduzir velocidade"
+        },
+        {
+          "start": 45,
+          "end": 46.603,
+          "cue": "15 segundos"
+        },
+        {
+          "start": 50,
+          "end": 50.562,
+          "cue": "Boa"
+        },
+        {
+          "start": 55,
+          "end": 56.275,
+          "cue": "5 segundos"
+        }
+      ],
+      "sha256": "e01da559d05013da3d8a96f45b616d9f63b9917c8bac13ff037d983ff414eaf2",
+      "bytes": 360524
+    },
+    {
+      "file": "s3.mp3",
+      "duration": 60.048,
+      "target_seconds": 60,
+      "intentional_silence_seconds_at_minus42db": [
+        3.507,
+        4.966,
+        5.941,
+        3.682,
+        5.884,
+        3.516,
+        3.59,
+        3.729
+      ],
+      "speech_segments": [
+        {
+          "start": 0,
+          "end": 7.036,
+          "cue": "Alternância cruzada"
+        },
+        {
+          "start": 10.536,
+          "end": 17.396,
+          "cue": "Controle da rotação e amplitude"
+        },
+        {
+          "start": 22.2,
+          "end": 24.407,
+          "cue": "Mãos abaixo dos ombros"
+        },
+        {
+          "start": 30,
+          "end": 32.18,
+          "cue": "Metade"
+        },
+        {
+          "start": 35.68,
+          "end": 39.16,
+          "cue": "Cabeça e braços alinhados"
+        },
+        {
+          "start": 45,
+          "end": 46.603,
+          "cue": "15 segundos"
+        },
+        {
+          "start": 50,
+          "end": 51.421,
+          "cue": "Finalizar com qualidade"
+        },
+        {
+          "start": 55,
+          "end": 56.275,
+          "cue": "5 segundos"
+        }
+      ],
+      "sha256": "b2fa337f80a07d7536843a67d8a326b616daa3b4cc1883b2f5b85c40351f2dd9",
+      "bytes": 360524
+    },
+    {
+      "file": "s4.mp3",
+      "duration": 60.048,
+      "target_seconds": 60,
+      "intentional_silence_seconds_at_minus42db": [
+        3.515,
+        4.008,
+        4.207,
+        3.509,
+        5.659,
+        3.514,
+        3.617,
+        3.729
+      ],
+      "speech_segments": [
+        {
+          "start": 0,
+          "end": 6.893,
+          "cue": "Mãos atrás da cabeça, sem puxar o pescoço"
+        },
+        {
+          "start": 10.393,
+          "end": 18.686,
+          "cue": "Equilíbrio, joelhos, profundidade e respiração"
+        },
+        {
+          "start": 22.4,
+          "end": 25.8,
+          "cue": "Leve quadril para trás"
+        },
+        {
+          "start": 30,
+          "end": 32.32,
+          "cue": "Metade"
+        },
+        {
+          "start": 35.82,
+          "end": 39.63,
+          "cue": "Cotovelos abertos, peito elevado, pés firmes"
+        },
+        {
+          "start": 45,
+          "end": 46.603,
+          "cue": "15 segundos"
+        },
+        {
+          "start": 50,
+          "end": 51.394,
+          "cue": "Isso, muito bem"
+        },
+        {
+          "start": 55,
+          "end": 56.275,
+          "cue": "5 segundos"
+        }
+      ],
+      "sha256": "e89863e3f4627f4c5f1f2b066c13e0dbc2aea6053bca37c794d9819b3d110ef3",
+      "bytes": 360524
+    },
+    {
+      "file": "s5.mp3",
+      "duration": 60.048,
+      "target_seconds": 60,
+      "intentional_silence_seconds_at_minus42db": [
+        3.508,
+        3.507,
+        3.734,
+        3.705,
+        3.673,
+        5.937,
+        3.515,
+        4.166,
+        3.729
+      ],
+      "speech_segments": [
+        {
+          "start": 0,
+          "end": 6.394,
+          "cue": "Agachamento e chute lateral"
+        },
+        {
+          "start": 9.894,
+          "end": 13.711,
+          "cue": "Equilíbrio e altura do chute"
+        },
+        {
+          "start": 17.211,
+          "end": 21.841,
+          "cue": "Joelhos e profundidade de agachamento"
+        },
+        {
+          "start": 25.341,
+          "end": 26.301,
+          "cue": "Excelente"
+        },
+        {
+          "start": 30,
+          "end": 32.64,
+          "cue": "Metade"
+        },
+        {
+          "start": 36.14,
+          "end": 39.25,
+          "cue": "Respiração coordenada"
+        },
+        {
+          "start": 45,
+          "end": 46.603,
+          "cue": "15 segundos"
+        },
+        {
+          "start": 50,
+          "end": 50.85,
+          "cue": "Muito bem"
+        },
+        {
+          "start": 55,
+          "end": 56.275,
+          "cue": "5 segundos"
+        }
+      ],
+      "sha256": "16f14f9eb9196a563a7072507f7f71cecca9b08dbef0031cb894c57117c00aa9",
+      "bytes": 360524
+    },
+    {
+      "file": "s6.mp3",
+      "duration": 60.048,
+      "target_seconds": 60,
+      "intentional_silence_seconds_at_minus42db": [
+        3.505,
+        4.041,
+        5.441,
+        3.513,
+        6.33,
+        3.513,
+        4.061,
+        3.729
+      ],
+      "speech_segments": [
+        {
+          "start": 0,
+          "end": 9.558,
+          "cue": "Deslocamento, aterrissagem suave e alcance"
+        },
+        {
+          "start": 13.058,
+          "end": 18.265,
+          "cue": "Alternância, alinhamento dos joelhos e alcance controlado"
+        },
+        {
+          "start": 22.3,
+          "end": 24.9,
+          "cue": "Profundidade conforme mobilidade"
+        },
+        {
+          "start": 30,
+          "end": 32.32,
+          "cue": "Metade"
+        },
+        {
+          "start": 35.82,
+          "end": 38.74,
+          "cue": "Ajuste de ritmo"
+        },
+        {
+          "start": 45,
+          "end": 46.603,
+          "cue": "15 segundos"
+        },
+        {
+          "start": 50,
+          "end": 50.95,
+          "cue": "Excelente"
+        },
+        {
+          "start": 55,
+          "end": 56.275,
+          "cue": "5 segundos"
+        }
+      ],
+      "sha256": "99e208e97c22711523b6575e9b961574b8221133c46bb57fdc62560323b7efbc",
+      "bytes": 360524
+    },
+    {
+      "file": "s7.mp3",
+      "duration": 60.048,
+      "target_seconds": 60,
+      "intentional_silence_seconds_at_minus42db": [
+        3.511,
+        3.505,
+        3.847,
+        3.645,
+        3.682,
+        5.884,
+        3.516,
+        3.59,
+        3.729
+      ],
+      "speech_segments": [
+        {
+          "start": 0,
+          "end": 6.872,
+          "cue": "Burpee, transições e salto opcional"
+        },
+        {
+          "start": 10.372,
+          "end": 15.361,
+          "cue": "Controle, reduzir ritmo ou pausar"
+        },
+        {
+          "start": 18.861,
+          "end": 21.068,
+          "cue": "Mãos abaixo dos ombros"
+        },
+        {
+          "start": 24.568,
+          "end": 26.358,
+          "cue": "Proteção lombar"
+        },
+        {
+          "start": 30,
+          "end": 32.18,
+          "cue": "Metade"
+        },
+        {
+          "start": 35.68,
+          "end": 39.16,
+          "cue": "Cabeça e braços alinhados na prancha"
+        },
+        {
+          "start": 45,
+          "end": 46.603,
+          "cue": "15 segundos"
+        },
+        {
+          "start": 50,
+          "end": 51.421,
+          "cue": "Finalizar com qualidade"
+        },
+        {
+          "start": 55,
+          "end": 56.275,
+          "cue": "5 segundos"
+        }
+      ],
+      "sha256": "ad2aa2b5dcd3de63493b087c558fb72fe416c0745fccfdfb0fddd6b155fefe8d",
+      "bytes": 360524
+    },
+    {
+      "file": "rest.mp3",
+      "duration": 30.048,
+      "target_seconds": 30,
+      "intentional_silence_seconds_at_minus42db": [
+        3.511,
+        5.378,
+        3.615,
+        2.855,
+        3.729
+      ],
+      "speech_segments": [
+        {
+          "start": 0,
+          "end": 4.634,
+          "cue": "Parabéns, descanso e recupere o fôlego"
+        },
+        {
+          "start": 8.134,
+          "end": 9.634,
+          "cue": "Prepare a próxima volta"
+        },
+        {
+          "start": 15,
+          "end": 16.603,
+          "cue": "15 segundos"
+        },
+        {
+          "start": 20.103,
+          "end": 22.163,
+          "cue": "Pés firmes e afastados"
+        },
+        {
+          "start": 25,
+          "end": 26.275,
+          "cue": "5 segundos"
+        }
+      ],
+      "sha256": "468788f9abf92d9b9004fbe2835ad724d3e0a1a16c6c8add58678bd4bfdc16a7",
+      "bytes": 180524
+    },
+    {
+      "file": "final-rest.mp3",
+      "duration": 30.048,
+      "target_seconds": 30,
+      "intentional_silence_seconds_at_minus42db": [
+        3.51,
+        6.437,
+        3.616,
+        3.518,
+        3.729
+      ],
+      "speech_segments": [
+        {
+          "start": 0,
+          "end": 4.088,
+          "cue": "Último descanso, respiração"
+        },
+        {
+          "start": 7.588,
+          "end": 8.573,
+          "cue": "Você está chegando ao final"
+        },
+        {
+          "start": 15,
+          "end": 16.603,
+          "cue": "15 segundos"
+        },
+        {
+          "start": 20.103,
+          "end": 21.503,
+          "cue": "Ótimo trabalho"
+        },
+        {
+          "start": 25,
+          "end": 26.275,
+          "cue": "5 segundos"
+        }
+      ],
+      "sha256": "7467d3663c2a10890d4e9d5d1b5dee6ad8593582fb647f896e989cb923aad70a",
+      "bytes": 180524
+    }
+  ]
+}

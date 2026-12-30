@@ -58,7 +58,7 @@ function EnergySetup({level,setLevel,weight,setWeight,height,setHeight,dark,weig
  </section>
 }
 
-const garminVoiceTrack=(phase:ReturnType<typeof garminPlan>[number])=>'/garmin15-audio/continuous/'+(phase.kind==='rest'?(phase.round===2?'final-rest':'rest'):'s'+phase.station)+'.mp3';
+const garminVoiceTrack=(phase:ReturnType<typeof garminPlan>[number])=>'/garmin15-audio/natural-v2/'+(phase.kind==='rest'?(phase.round===2?'final-rest':'rest'):'s'+phase.station)+'.mp3';
 const plan=garminPlan();
 const energyPlan=plan.map(({movement,...phase})=>phase);
 const format=(s:number)=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
