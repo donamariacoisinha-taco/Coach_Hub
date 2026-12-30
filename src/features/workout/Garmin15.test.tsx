@@ -57,7 +57,8 @@ describe('Ficha Garmin',()=>{
   expect(within(screen.getByRole('region',{name:'Próxima fase'})).getByText('Abdominal engatinhado')).toBeTruthy();
   expect(dock.querySelector('.hiit-glass-primary')).toBeTruthy();
   expect(main.querySelector('header')?.contains(screen.getByRole('button',{name:'Encerrar treino'}))).toBe(true);
-  const guide=screen.getByRole('button',{name:/Guia: técnica/});
+  const guide=screen.getByRole('button',{name:'Orientações de segurança'});
+  expect(screen.getByTestId('garmin-demonstration-stage').contains(guide)).toBe(true);expect(dock.contains(guide)).toBe(false);
   fireEvent.click(guide);expect(screen.getByRole('dialog',{name:'Guia do exercício'})).toBeTruthy();expect(content.hasAttribute('inert')).toBe(true);
   expect(screen.getByText(/Orientação gravada Elyvox/)).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Concluir'}));
   expect(screen.getByRole('button',{name:'Continuar'})).toBeTruthy();
