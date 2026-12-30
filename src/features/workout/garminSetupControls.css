@@ -25,3 +25,9 @@
 .garmin-weight-note button{min-height:44px;flex:none;color:var(--garmin-blue);font-weight:650;padding:4px 5px}
 .garmin-intensity-note{color:var(--garmin-muted);font-size:.72rem;line-height:1.35;margin-top:5px}
 @media(max-width:340px){.garmin-weight-controls{gap:6px}.garmin-weight-scale{margin-inline:50px}.garmin-slider-heading output{font-size:1rem}}
+
+.garmin-relative-intensity{border:1px solid var(--garmin-line);background:var(--garmin-surface);border-radius:16px;padding:12px;margin-top:10px;min-width:0}
+.garmin-relative-intensity h3{font-size:.82rem;font-weight:750;min-width:0}
+.garmin-relative-intensity .garmin-slider-heading output{font-size:clamp(.82rem,3.8vw,1.05rem);white-space:normal;text-align:right}
+.garmin-relative-intensity p{font-size:.72rem;color:var(--garmin-muted);line-height:1.4;margin-top:6px}
+.garmin-relative-intensity a{color:var(--garmin-blue);font-weight:650;text-decoration:underline;display:inline-flex;align-items:center;min-height:44px}
