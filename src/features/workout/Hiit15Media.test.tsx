@@ -107,37 +107,39 @@ describe('Demonstrações do HIIT 15', () => {
       expect(media.some(x=>x.source==='illustrated')).toBe(true);
     }
   });
-  it('prioriza quadros ilustrativos do salto lateral e preserva as demos anteriores sem confundir outros movimentos', () => {
+  it('prioriza vídeo Muse aprovado exclusivamente para saltos laterais e preserva todas as demos anteriores', () => {
     const phase=phaseFor(HIIT_STANDARD[2]);
     const candidates=hiitMediaCandidates(phase,[]);
-    expect(candidates[0]).toMatchObject({kind:'video',source:'illustratedFrames',url:'/hiit15-real/lateral-jumps-frames-v10.mp4',poster:'/hiit15-real/lateral-jumps-frames-v10.webp',repeat:true});
-    expect(candidates[1]).toMatchObject({kind:'image',source:'illustratedFrames',url:'/hiit15-real/lateral-jumps-frames-v10.webp'});
-    expect(candidates[2]).toMatchObject({kind:'video',source:'original3d',url:'/hiit15-real/lateral-jumps-v6.mp4',poster:'/hiit15-real/lateral-jumps-v6.webp',repeat:true,credit:{creator:'Kyron / Microsoft Rocketbox',provider:'MIT'}});
-    expect(candidates[3]).toMatchObject({kind:'video',source:'synthetic',url:'/hiit15-real/lateral-jumps-v5.mp4',poster:'/hiit15-real/lateral-jumps-v5.webp'});
-    expect(candidates.slice(4,7).map(x=>x.url)).toEqual(['/hiit15-real/lateral-jumps-v3.mp4','/hiit15-real/lateral-jumps-v2.mp4','/hiit15-real/lateral-jumps-v1.mp4']);
+    expect(candidates[0]).toMatchObject({kind:'video',source:'synthetic',url:'/hiit15-real/lateral-jumps-muse-v1.mp4',poster:'/hiit15-real/lateral-jumps-muse-v1.webp',repeat:true,credit:{creator:'Kyron',provider:'Muse AI'}});
+    expect(candidates[1]).toMatchObject({kind:'video',source:'illustratedFrames',url:'/hiit15-real/lateral-jumps-frames-v10.mp4',poster:'/hiit15-real/lateral-jumps-frames-v10.webp',repeat:true});
+    expect(candidates[2]).toMatchObject({kind:'image',source:'illustratedFrames',url:'/hiit15-real/lateral-jumps-frames-v10.webp'});
+    expect(candidates[3]).toMatchObject({kind:'video',source:'original3d',url:'/hiit15-real/lateral-jumps-v6.mp4',poster:'/hiit15-real/lateral-jumps-v6.webp',repeat:true,credit:{creator:'Kyron / Microsoft Rocketbox',provider:'MIT'}});
+    expect(candidates[4]).toMatchObject({kind:'video',source:'synthetic',url:'/hiit15-real/lateral-jumps-v5.mp4',poster:'/hiit15-real/lateral-jumps-v5.webp'});
+    expect(candidates.slice(5,8).map(x=>x.url)).toEqual(['/hiit15-real/lateral-jumps-v3.mp4','/hiit15-real/lateral-jumps-v2.mp4','/hiit15-real/lateral-jumps-v1.mp4']);
     render(<Hiit15Media phase={phase} running={true} catalog={[]} />);
     let media=screen.getByLabelText('Demonstração: Saltos laterais') as HTMLVideoElement;
     expect(media.getAttribute('src')).toBe(candidates[0].url);expect(media.getAttribute('poster')).toBe(candidates[0].poster);
     expect(media.muted).toBe(true);expect(media.loop).toBe(true);
-    expect(media.parentElement?.getAttribute('data-framing')).toBe('wide-frames');
+    expect(media.parentElement?.getAttribute('data-framing')).toBe('wide-muse');
     expect(media.parentElement?.querySelector('.blur-xl')).toBeNull();
+    expect(screen.getByText(/realista gerada por IA/)).toBeTruthy();
+    fireEvent.error(media);
+    media=screen.getByLabelText('Demonstração: Saltos laterais') as HTMLVideoElement;
+    expect(media.getAttribute('src')).toBe(candidates[1].url);
     expect(screen.getByText('Demonstração em quadros ilustrativos · siga seu ritmo')).toBeTruthy();
     fireEvent.error(media);
     const still=screen.getByRole('img',{name:'Demonstração: Saltos laterais'});
-    expect(still.getAttribute('src')).toBe(candidates[1].url);
+    expect(still.getAttribute('src')).toBe(candidates[2].url);
     fireEvent.error(still);
     media=screen.getByLabelText('Demonstração: Saltos laterais') as HTMLVideoElement;
-    expect(media.getAttribute('src')).toBe(candidates[2].url);
-    expect(screen.getByText(/Animação 3D original/)).toBeTruthy();
-    fireEvent.error(media);
-    media=screen.getByLabelText('Demonstração: Saltos laterais') as HTMLVideoElement;
     expect(media.getAttribute('src')).toBe(candidates[3].url);
-    expect(screen.getByText(/realista gerada por IA/)).toBeTruthy();
-    for(const prior of candidates.slice(4,7)){
+    expect(screen.getByText(/Animação 3D original/)).toBeTruthy();
+    for(const prior of candidates.slice(4,8)){
       fireEvent.error(media);media=screen.getByLabelText('Demonstração: Saltos laterais') as HTMLVideoElement;
       expect(media.getAttribute('src')).toBe(prior.url);expect(media.getAttribute('poster')).toBe(prior.poster);
     }
-    expect(hiitMediaCandidates(phaseFor(HIIT_ALTERNATIVES[2]),[]).some(x=>x.url.includes('lateral-jumps-frames-v10'))).toBe(false);
+    expect(hiitMediaCandidates(phaseFor(HIIT_ALTERNATIVES[2]),[]).some(x=>x.url.includes('lateral-jumps-muse-v1'))).toBe(false);
+    expect(hiitMediaCandidates(phaseFor({...HIIT_STANDARD[2],id:'custom-salto-lateral',name:'Salto lateral'}),[])[0].url).toBe(candidates[0].url);
   });
   it('prioriza IA revisada exclusivamente para mountain climber em pé, mantendo o fallback original', () => {
     const phase=phaseFor(HIIT_ALTERNATIVES[3]);
