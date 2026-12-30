@@ -43,6 +43,14 @@ describe('exercise preview controls', () => {
     expect(screen.getByRole('link',{name:'Fonte original: Barbell Decline Bench Press'}).getAttribute('href')).toBe('https://owngym-assets.pages.dev/gifs/female/GrO65fd.gif');
     expect(screen.getByText(/GIF convertido em MP4 silencioso/)).toBeTruthy();
   });
+  it('shows Pexels attribution for exact audited catalog video', () => {
+    const url='https://kyron.uno/funcional15-media/childs-pose-pexels-v1.mp4';
+    render(<ExerciseMediaPreview name="Postura da criança" video={url}/>);
+    const video=screen.getByLabelText('Demonstração de Postura da criança') as HTMLVideoElement;
+    expect(video.muted && video.loop && video.playsInline && video.controls).toBe(true);
+    expect(screen.getByRole('link',{name:'Mikhail Nilov / Pexels'}).getAttribute('href')).toBe('https://www.pexels.com/video/side-view-of-an-elderly-man-doing-the-child-s-pose-7500544/');
+    expect(screen.getByRole('link',{name:'Pexels License'}).getAttribute('href')).toBe('https://www.pexels.com/license/');
+  });
   it('allows previously catalogued YouTube link without embedding or replacing image', () => {
     render(<ExerciseMediaPreview name="Supino" image="https://example.com/img.webp" video="https://youtu.be/abc"/>);
     expect(screen.getByAltText('Supino')).toBeTruthy();
