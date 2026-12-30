@@ -3,6 +3,13 @@ import type { Exercise } from '../../types';
 import { GYMPLAN_CREDIT, isApprovedGymPlanVideo, approvedGymPlanLocalMedia } from '../../lib/exercises/gymPlanMedia';
 import { enrichHiitExercise, type HiitPhase } from '../../domain/workout/hiit15';
 
+export type HiitMediaInfo = { caption: string; credit?: { creator: string; url: string; provider: string } };
+export function HiitMediaAttribution({info,showLicense=false}: {info: HiitMediaInfo; showLicense?: boolean}) {
+  const credit=info.credit;
+  const license=credit?.provider==='Pexels'?'https://www.pexels.com/license/':credit?.provider==='CC0'?'https://creativecommons.org/publicdomain/zero/1.0/':credit?.provider==='MIT'?'/funcional15-media/LICENSE-Microsoft-Rocketbox-MIT.txt':undefined;
+  return <><span>{info.caption}</span>{credit&&<><span className="mx-1">·</span><a className="underline underline-offset-2" href={credit.url} target="_blank" rel="noreferrer">{credit.creator} / {credit.provider}</a>{showLicense&&license&&<a href={license} target="_blank" rel="noreferrer" className="block mt-1 underline underline-offset-2">Licença de uso</a>}{credit.provider==='DVIDS'&&<span className="block mt-1 text-[10px]">The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.</span>}</>}</>;
+}
+
 type Demo = { url: string; kind: 'video' | 'image'; source: 'catalog' | 'approved' | 'illustrated' | 'poster' | 'real' | 'synthetic' | 'original3d' | 'illustratedFrames'; poster?: string; repeat?: boolean; credit?: { creator: string; url: string; provider: string }; };
 const realClips: Record<string, { creator: string; url: string; provider: string; version: 'v1' | 'v2' | 'v3' }> = {
   "high-knees": {
@@ -233,7 +240,7 @@ function useReducedMotion() {
   return reduced;
 }
 
-export function Hiit15Media({ phase, running, catalog, dark = false }: { phase: HiitPhase; running: boolean; catalog: readonly Exercise[]; dark?: boolean }) {
+export function Hiit15Media({ phase, running, catalog, dark = false, compact = false, onMediaInfo }: { phase: HiitPhase; running: boolean; catalog: readonly Exercise[]; dark?: boolean; compact?: boolean; onMediaInfo?: (info: HiitMediaInfo)=>void }) {
   const candidates = useMemo(() => hiitMediaCandidates(phase, catalog), [phase, catalog]);
   const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
   const media = candidates.find(item => !failed.has(item.url));
@@ -292,6 +299,9 @@ export function Hiit15Media({ phase, running, catalog, dark = false }: { phase: 
     media.source === 'poster' ? 'Imagem 3D da execução' :
     media.kind === 'image' ? 'Imagem de referência' :
     'Vídeo de referência · siga seu ritmo';
+  const mediaInfo=useMemo<HiitMediaInfo>(()=>({caption,credit:media?.credit}),[caption,media?.credit]);
+  useEffect(()=>{onMediaInfo?.(mediaInfo);},[mediaInfo,onMediaInfo]);
+  const mediaLabel = !media ? '' : media.source==='real' ? 'VÍDEO REAL' : media.source==='synthetic' ? 'IA' : media.source==='approved' ? 'ILUSTRATIVO' : media.source==='original3d'||media.source==='illustrated'||media.source==='poster' ? '3D' : media.source==='illustratedFrames' ? 'QUADROS' : media.kind==='image' ? 'IMAGEM' : 'REFERÊNCIA';
   const showPlay = running && isVideo && (!motionAllowed || ended || blocked);
   const expandedReal = media?.kind === 'video' && ((media.url.startsWith('/hiit15-real/') && !media.url.includes('/mountain-climbers-')) || media.url.includes('/step-burpee-crop-v1.mp4'));
   const hdFraming = media?.url==='/hiit15-real/gentle-march-hd-v3.mp4';
@@ -313,13 +323,14 @@ export function Hiit15Media({ phase, running, catalog, dark = false }: { phase: 
         <div><svg aria-hidden="true" className="mx-auto mb-2 h-8 w-8 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Siga a descrição do movimento e as orientações de técnica.</div>
       </div>}
       {isAwaitingFrame && <div data-testid="hiit-media-loading" aria-hidden="true" className={'pointer-events-none absolute inset-0 grid place-items-center text-xs font-medium ' + (dark ? 'bg-[#0E1A2C] text-[#9BAEC9]' : 'bg-[#EDF2F8] text-slate-600')}>Carregando demonstração…</div>}
-      {media?.kind === 'video' && media.repeat && !showPlay && !isAwaitingFrame && <span aria-hidden="true" className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[#09111E]/90 px-2 py-1 text-[10px] font-bold text-white"><span className="size-1.5 rounded-full bg-emerald-300"/>EM LOOP</span>}
+      {media?.kind === 'video' && media.repeat && !showPlay && !isAwaitingFrame && <span aria-hidden="true" className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[#09111E]/90 px-2 py-1 text-[10px] font-bold text-white"><span className="size-1.5 rounded-full bg-emerald-300"/>EM LOOP{compact&&mediaLabel?' · '+mediaLabel:''}</span>}
+      {compact&&mediaLabel&&(!isVideo||!media?.repeat||showPlay)&&!isAwaitingFrame&&<span aria-hidden="true" className="pointer-events-none absolute left-2 top-2 rounded-full bg-[#09111E]/90 px-2 py-1 text-[10px] font-bold text-white">{mediaLabel}</span>}
       {showPlay && <div className="absolute inset-0 grid place-items-center bg-slate-900/10">
         <button type="button" onClick={playAgain} className="min-h-11 min-w-11 rounded-full bg-white/95 px-4 text-sm font-semibold text-slate-800 shadow-sm focus-visible:outline-2 focus-visible:outline-blue-600">
           {ended ? 'Rever demonstração' : 'Reproduzir demonstração'}
         </button>
       </div>}
     </div>
-    <figcaption className={'shrink-0 px-3 py-1.5 text-center text-[11px] font-medium leading-tight ' + (dark ? 'bg-[#152133] text-[#B8C8E0]' : 'bg-white text-slate-600')}>{caption}{media?.credit && <><span className="mx-1">·</span><a className="underline underline-offset-2" href={media.credit.url} target="_blank" rel="noreferrer">{media.credit.creator} / {media.credit.provider}</a>{media.credit.provider === 'DVIDS' && <span className="block mt-0.5 text-[10px]">The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.</span>}</>}</figcaption>
+    <figcaption className={compact?'sr-only':'shrink-0 px-3 py-1.5 text-center text-[11px] font-medium leading-tight ' + (dark ? 'bg-[#152133] text-[#B8C8E0]' : 'bg-white text-slate-600')}>{compact?caption:<HiitMediaAttribution info={mediaInfo}/>}</figcaption>
   </figure>;
 }
