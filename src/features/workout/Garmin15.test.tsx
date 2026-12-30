@@ -154,6 +154,9 @@ describe('Ficha Garmin',()=>{
  it('exibe intensidade deslizante discreta e peso não informado sem assumir calorias',()=>{
   render(<Garmin15/>);
   const intensity=screen.getByRole('slider',{name:'Intensidade para estimativa de calorias'}) as HTMLInputElement;
+  const details=screen.getByTestId('garmin-energy-details') as HTMLDetailsElement;
+  expect(details.open).toBe(false);expect(details.querySelector('#garmin-weight-slider')).toBeTruthy();expect(screen.getByTestId('garmin-planned-calories').textContent).toBe('— kcal');
+  fireEvent.click(screen.getByText('Dados para estimativa de calorias'));expect(details.open).toBe(true);
   const weight=screen.getByRole('slider',{name:'Peso atual em kg (opcional)'}) as HTMLInputElement;
   expect(intensity.getAttribute('aria-valuetext')).toBe('Moderada');expect(weight.getAttribute('aria-valuetext')).toMatch(/Não informado/);
   expect(screen.queryByRole('spinbutton')).toBeNull();expect(screen.getByRole('slider',{name:'Altura em cm (opcional)'}).getAttribute('aria-valuetext')).toMatch(/Não informada/);expect(screen.getByTestId('garmin-relative-intensity').textContent).toBe('—');expect(screen.queryByRole('combobox')).toBeNull();expect(localStorage.length).toBe(0);
@@ -162,12 +165,12 @@ describe('Ficha Garmin',()=>{
   fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));expect(screen.getByText('informe o peso')).toBeTruthy();
  });
  it('começa pelo peso do perfil correto e retém última seleção por conta sem tocar o perfil',()=>{
-  mocks.profile={id:'guest-test',weight:89.2};const first=render(<Garmin15/>);
+  mocks.profile={id:'guest-test',weight:89.2};const first=render(<Garmin15/>);fireEvent.click(screen.getByText('Dados para estimativa de calorias'));
   const slider=screen.getByRole('slider',{name:'Peso atual em kg (opcional)'}) as HTMLInputElement;
   expect(slider.value).toBe('89.2');expect(screen.getByText('Peso atual do seu perfil.')).toBeTruthy();
   fireEvent.change(slider,{target:{value:'91.5'}});expect(slider.value).toBe('91.5');expect(mocks.profile.weight).toBe(89.2);
   fireEvent.click(screen.getByRole('button',{name:'Aumentar peso em 0,1 kg'}));expect(slider.value).toBe('91.6');
-  first.unmount();const second=render(<Garmin15/>);
+  first.unmount();const second=render(<Garmin15/>);fireEvent.click(screen.getByText('Dados para estimativa de calorias'));
   expect((screen.getByRole('slider',{name:'Peso atual em kg (opcional)'}) as HTMLInputElement).value).toBe('91.6');
   expect(screen.getByText('Último peso informado neste aparelho.')).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:'Não informar'}));expect(screen.getByRole('slider',{name:'Peso atual em kg (opcional)'}).getAttribute('aria-valuetext')).toMatch(/Não informado/);
@@ -177,11 +180,11 @@ describe('Ficha Garmin',()=>{
  });
  it('considera perfil real para esforço relativo; o seletor de altura altera a estimativa e persiste apenas nesta conta',()=>{
   mocks.profile={id:'guest-test',weight:90,height:1.8,age:45,sex:'masculino'};
-  const first=render(<Garmin15/>);const h=screen.getByRole('slider',{name:'Altura em cm (opcional)'}) as HTMLInputElement;
+  const first=render(<Garmin15/>);fireEvent.click(screen.getByText('Dados para estimativa de calorias'));const h=screen.getByRole('slider',{name:'Altura em cm (opcional)'}) as HTMLInputElement;
   expect(h.value).toBe('180');expect(screen.getByText('Altura do seu perfil.')).toBeTruthy();
-  expect(screen.getByTestId('garmin-relative-intensity').textContent).toBe('4,8–7,2× repouso');
+  expect(screen.getByTestId('garmin-relative-intensity').textContent).toContain('4,8 a 7,2 vezes a energia');
   fireEvent.change(h,{target:{value:'200'}});expect(h.value).toBe('200');
-  expect(screen.getByTestId('garmin-relative-intensity').textContent).toBe('4,5–6,8× repouso');
+  expect(screen.getByTestId('garmin-relative-intensity').textContent).toContain('4,5 a 6,8 vezes a energia');
   expect(mocks.profile.height).toBe(1.8);
   const intensity=screen.getByRole('slider',{name:'Intensidade para estimativa de calorias'});
   expect(intensity.getAttribute('aria-valuetext')).toBe('Moderada');
@@ -191,6 +194,26 @@ describe('Ficha Garmin',()=>{
   fireEvent.click(screen.getByRole('button',{name:'Não informar altura'}));expect(screen.getByTestId('garmin-relative-intensity').textContent).toBe('—');
   mocks.user={id:'separate-account'};second.rerender(<Garmin15/>);expect(screen.getByRole('slider',{name:'Altura em cm (opcional)'}).getAttribute('aria-valuetext')).toMatch(/Não informada/);
   expect(screen.getByTestId('garmin-relative-intensity').textContent).toBe('—');
+ });
+ it('recolhe os dados por padrão, reabre sem perder valores e calcula mesmo fechado',()=>{
+  mocks.profile={id:'guest-test',weight:90,height:180,age:45,sex:'masculino'};
+  render(<Garmin15/>);
+  const details=screen.getByTestId('garmin-energy-details') as HTMLDetailsElement;
+  const summary=screen.getByText('Dados para estimativa de calorias');
+  expect(details.open).toBe(false);
+  const security=screen.getByTestId('garmin-safety-details') as HTMLDetailsElement;
+  expect(security.open).toBe(false);fireEvent.click(within(security).getByText('Orientações de segurança'));expect(security.open).toBe(true);expect(security.textContent).toMatch(/falta de ar desproporcional/);fireEvent.click(within(security).getByText('Orientações de segurança'));expect(security.open).toBe(false);
+  expect(screen.getByRole('slider',{name:'Intensidade para estimativa de calorias'})).toBeTruthy();
+  expect(screen.getByTestId('garmin-planned-calories').textContent).toMatch(/≈ \d+–\d+ kcal/);
+  fireEvent.click(summary);expect(details.open).toBe(true);
+  fireEvent.change(screen.getByRole('slider',{name:'Peso atual em kg (opcional)'}),{target:{value:'91.2'}});
+  fireEvent.change(screen.getByRole('slider',{name:'Altura em cm (opcional)'}),{target:{value:'181'}});
+  fireEvent.click(summary);expect(details.open).toBe(false);
+  fireEvent.click(summary);expect(details.open).toBe(true);
+  expect((screen.getByRole('slider',{name:'Peso atual em kg (opcional)'}) as HTMLInputElement).value).toBe('91.2');
+  expect((screen.getByRole('slider',{name:'Altura em cm (opcional)'}) as HTMLInputElement).value).toBe('181');
+  fireEvent.click(summary);fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
+  expect(screen.getByText('≈ 0–0')).toBeTruthy();
  });
  it('oferece acesso independente pelo catálogo',()=>{render(<Garmin15CatalogCard/>);fireEvent.click(screen.getByRole('button',{name:'Ver programa'}));expect(mocks.navigate).toHaveBeenCalledWith('garmin15');});
 });
