@@ -135,3 +135,35 @@
 /* The GymPlan collection uses reviewed 4:3 videos, with no duplicated blurred
    athlete or cropped feet. The existing scroll surface preserves the fixed timer/dock. */
 .gymplan-media-stage {width:100%; max-width:560px; margin-inline:auto; height:auto;}
+
+/* GymPlan: a tappable, 44px minimum thumbnail opens an accessible technique
+   sheet without starting the timer or interrupting the remaining setup. */
+.gymplan-thumbnail-button {position:relative;display:block;width:min(100%,3.4rem);min-width:44px;min-height:44px;aspect-ratio:1;border-radius:12px;overflow:hidden;}
+.gymplan-thumbnail-button>span:first-child {width:100%;height:100%;border-radius:inherit;}
+.gymplan-thumbnail-button:focus-visible {outline:2px solid #0066e5;outline-offset:2px;}
+.gymplan-thumbnail-play {display:grid;place-items:center;position:absolute;right:3px;bottom:3px;width:18px;height:18px;border-radius:50%;background:#0066e5;color:white;box-shadow:0 1px 5px #122c5b75;}
+.gymplan-exercise-preview {display:grid;gap:12px;color:#111e33;}
+.gymplan-preview-figure {margin:0;overflow:hidden;border:1px solid #e1e7f0;border-radius:18px;background:white;}
+.gymplan-preview-stage {aspect-ratio:4/3;max-height:43dvh;background:#161b23;}
+.gymplan-preview-stage video:focus-visible {outline:2px solid #79b8ff;outline-offset:-3px;}
+.gymplan-preview-credit {font-size:.68rem;line-height:1.3;color:#53637a;text-align:center;padding:6px 9px;}
+.gymplan-preview-facts {display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.gymplan-preview-facts>div {min-width:0;border:1px solid #e1e7f0;background:white;border-radius:12px;padding:8px 10px;}
+.gymplan-preview-facts dt {font-size:.7rem;color:#53637a;margin-bottom:3px;}
+.gymplan-preview-facts dd {font-size:.8rem;font-weight:700;overflow-wrap:anywhere;}
+.gymplan-preview-instructions {font-size:.8rem;line-height:1.42;}
+.gymplan-preview-instructions h3 {font-size:.85rem;font-weight:700;margin:0 0 4px;}
+.gymplan-preview-instructions p+h3 {margin-top:10px;}
+.gymplan-preview-instructions p {color:#3f516d;}
+/* A real recovery pause displays only the next matching static poster. */
+.gymplan-recovery-stage {width:100%;max-width:560px;margin-inline:auto;height:auto;}
+.gymplan-recovery {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:10px;padding:12px;min-height:152px;}
+.gymplan-recovery[data-has-next="false"] {grid-template-columns:1fr;text-align:center;}
+.gymplan-recovery-copy {min-width:0;}
+.gymplan-recovery-title {font-size:clamp(.95rem,4.3vw,1.25rem);line-height:1.15;font-weight:700;}
+.gymplan-recovery-next {min-width:0;margin:0;display:grid;gap:5px;justify-items:start;}
+.gymplan-recovery-poster {width:auto;max-width:100%;height:auto;max-height:88px;aspect-ratio:4/3;object-fit:contain;object-position:center;border-radius:10px;}
+.gymplan-recovery-label {font-size:.63rem;text-transform:uppercase;font-weight:700;letter-spacing:.035em;}
+.gymplan-recovery-name {font-size:.78rem;line-height:1.25;font-weight:700;overflow-wrap:anywhere;}
+@media(min-width:640px){.gymplan-recovery{gap:16px;padding:16px;}.gymplan-recovery-poster{max-height:110px;}}
+@media(max-width:340px){.gymplan-recovery{gap:7px;padding:9px;}.gymplan-recovery-title{font-size:.92rem;}.gymplan-thumbnail-play{width:16px;height:16px;}}

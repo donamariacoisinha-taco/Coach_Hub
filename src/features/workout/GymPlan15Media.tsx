@@ -1,11 +1,57 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Play} from 'lucide-react';
-import type {FuncionalPhase} from '../../domain/workout/funcional15';
+import type {FuncionalExercise,FuncionalPhase} from '../../domain/workout/funcional15';
 import {GYMPLAN_CHOICES,GYMPLAN_MOBILITY,GYMPLAN_SOURCE} from '../../domain/workout/gymplan15';
 
-/** Only the reviewed GymPlan files may ever appear in this player. Rest has no exercise demo. */
-export function GymPlan15Media({phase,running,dark=false}:{phase:FuncionalPhase;running:boolean;dark?:boolean}){
-  const movement=[...GYMPLAN_CHOICES,...GYMPLAN_MOBILITY].find(e=>e.id===phase.movement?.id);
+const gymplanMovement=(id?:string)=>[...GYMPLAN_CHOICES,...GYMPLAN_MOBILITY].find(e=>e.id===id);
+function GymPlanCredit({still=false}:{still?:boolean}){
+  return <>{still?'Imagem de referência':'Vídeo demonstrativo gerado por IA'} · <a href={GYMPLAN_SOURCE} target="_blank" rel="noreferrer" className="underline">GymPlan / namnq</a> · <a href="/gymplan15-media/LICENSE-GymPlan-CC0.txt" target="_blank" rel="noreferrer" className="underline">CC0</a></>;
+}
+
+/** Recovery is a genuine pause. The upcoming movement is previewed with its still poster only. */
+function GymPlanRecovery({nextPhase,dark}:{nextPhase?:FuncionalPhase;dark:boolean}){
+  const next=gymplanMovement(nextPhase?.movement?.id);
+  const [failedPoster,setFailedPoster]=useState<string>();
+  const tone=dark?'bg-[#152133] text-[#9BAEC9] border-[#243248]':'bg-white text-slate-600 border-[#E1E7F0]';
+  const headingTone=dark?'text-[#F4F8FE]':'text-[#111E33]';
+  const accent=dark?'text-[#75DEBB]':'text-[#087F78]';
+  return <section data-testid="gymplan-recovery-preview" data-has-next={Boolean(next)} aria-label="Recuperação e próxima fase" className={'gymplan-recovery rounded-[1.65rem] border '+tone}>
+    <div className="gymplan-recovery-copy">
+      <p className={'gymplan-recovery-title '+headingTone}>Recupere o fôlego</p>
+      <p className="mt-1 text-xs sm:text-sm">Respire com calma. Prepare-se sem iniciar o próximo exercício.</p>
+    </div>
+    {next&&<figure className="gymplan-recovery-next">
+      {next.image_url&&failedPoster!==next.image_url&&<img src={next.image_url} alt={'Prévia estática: '+next.name} onError={()=>setFailedPoster(next.image_url)} decoding="async" className="gymplan-recovery-poster"/>}
+      <figcaption><p className={'gymplan-recovery-label '+accent}>A seguir</p><p className={'gymplan-recovery-name '+headingTone}>{next.name}</p></figcaption>
+    </figure>}
+  </section>;
+}
+
+/** Before the timer starts, show the original reviewed video and movement guidance. */
+export function GymPlan15Preview({exercise}:{exercise:FuncionalExercise}){
+  const movement=gymplanMovement(exercise.id);
+  const [failed,setFailed]=useState(false);
+  if(!movement)return <p role="alert" className="text-sm text-slate-700">Demonstração indisponível.</p>;
+  return <section data-testid="gymplan-exercise-preview" className="gymplan-exercise-preview">
+    <figure className="gymplan-preview-figure">
+      <div className="gymplan-preview-stage">
+        {failed?<img alt={'Referência: '+movement.name} src={movement.image_url} className="h-full w-full object-contain"/>:
+        <video aria-label={'Vídeo: '+movement.name} src={movement.video_url} poster={movement.image_url} controls muted loop playsInline tabIndex={0} preload="metadata" className="h-full w-full object-contain" onError={()=>setFailed(true)}/>}
+      </div>
+      <figcaption className="gymplan-preview-credit"><GymPlanCredit still={failed}/></figcaption>
+    </figure>
+    {failed&&<p role="status" className="text-xs text-slate-600">Vídeo indisponível; consulte a imagem de referência e a técnica abaixo.</p>}
+    <dl className="gymplan-preview-facts">
+      <div><dt>Equipamento</dt><dd>{movement.equipment||'Peso corporal'}</dd></div>
+      <div><dt>Impacto</dt><dd>{movement.impact||'Não informado'}</dd></div>
+    </dl>
+    <section className="gymplan-preview-instructions"><h3>Como executar</h3><p>{movement.instructions}</p><h3>Técnica e adaptações</h3><p>{movement.technical_tips}</p></section>
+  </section>;
+}
+
+/** Only the reviewed GymPlan files may ever appear in this player. */
+export function GymPlan15Media({phase,running,dark=false,nextPhase}:{phase:FuncionalPhase;running:boolean;dark?:boolean;nextPhase?:FuncionalPhase}){
+  const movement=gymplanMovement(phase.movement?.id);
   const ref=useRef<HTMLVideoElement>(null);
   const [failed,setFailed]=useState(false);
   const [blocked,setBlocked]=useState(false);
@@ -29,7 +75,7 @@ export function GymPlan15Media({phase,running,dark=false}:{phase:FuncionalPhase;
   },[running,playback,failed]);
   const play=()=>{setRequested(true);setBlocked(false);ref.current?.play()?.catch(()=>setBlocked(true));};
   const tone=dark?'bg-[#152133] text-[#9BAEC9] border-[#243248]':'bg-white text-slate-600 border-[#E1E7F0]';
-  if(!movement)return <section className={'grid h-full place-items-center rounded-[1.65rem] border p-5 text-center '+tone}><div><p className="text-2xl font-bold">Recupere o fôlego</p><p className="mt-2 text-sm">Respire e prepare a próxima estação.</p></div></section>;
+  if(!movement)return <GymPlanRecovery nextPhase={nextPhase} dark={dark}/>;
   return <figure className={'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[1.65rem] border '+tone}>
     <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden" style={{background:'#161b23'}}>
       {failed?<img alt={'Referência: '+phase.name} src={movement.image_url} className="h-full w-full object-contain"/>:
@@ -38,7 +84,7 @@ export function GymPlan15Media({phase,running,dark=false}:{phase:FuncionalPhase;
       {!failed&&running&&playback&&!blocked&&<span aria-hidden="true" className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[#09111E]/90 px-2 py-1 text-[10px] font-bold text-white"><span className="size-1.5 rounded-full bg-emerald-300"/>EM LOOP</span>}
     </div>
     <figcaption className="min-h-9 shrink-0 px-3 py-2 text-center text-[11px] leading-tight">
-      {failed?'Imagem de referência':'Vídeo demonstrativo gerado por IA'} · <a href={GYMPLAN_SOURCE} target="_blank" rel="noreferrer" className="underline">GymPlan / namnq</a> · <a href="/gymplan15-media/LICENSE-GymPlan-CC0.txt" target="_blank" rel="noreferrer" className="underline">CC0</a>
+      <GymPlanCredit still={failed}/>
     </figcaption>
   </figure>;
 }
