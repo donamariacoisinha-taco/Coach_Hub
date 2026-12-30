@@ -85,13 +85,19 @@ describe('Demonstração do Funcional 15', () => {
     expect(screen.getByText('Posições de referência · geradas por IA')).toBeTruthy();
     expect(screen.queryByText('EM LOOP')).toBeNull();
   });
-  it('apresenta as duas posições espelhadas da inclinação alternada sem vídeo ou imagem antiga incorreta',()=>{
+  it('prioriza a inclinação alternada animada e preserva as posições espelhadas como referência',()=>{
     const phase=funcionalPlan('high').find(p=>p.movement?.id==='funcional15:hip-hinge')!;
     const old={...phase.movement!,image_url:'/funcional15-media/hip-hinge.webp'};
     const demos=funcionalMediaCandidates({...phase,movement:old},[]);
-    expect(demos[0]).toMatchObject({url:'/funcional15-media/hip-hinge-positions-v2.webp',kind:'image',source:'local'});
+    expect(demos[0]).toMatchObject({url:'/funcional15-media/hip-hinge-rocketbox-v1.mp4',kind:'video',source:'original3d',poster:'/funcional15-media/hip-hinge-rocketbox-v1.webp'});
+    expect(demos.find(d=>d.kind==='image')?.url).toBe('/funcional15-media/hip-hinge-positions-v2.webp');
     expect(demos.some(d=>d.url.includes('/hip-hinge.webp'))).toBe(false);
-    render(<Funcional15Media phase={phase} running catalog={[]}/>);
+    render(<Funcional15Media phase={phase} running={false} catalog={[]}/>);
+    const video=screen.getByLabelText('Demonstração: '+phase.name);
+    expect(screen.getByText(/Animação 3D original/)).toBeTruthy();
+    expect(screen.getByText('MIT').getAttribute('href')).toBe('/funcional15-media/LICENSE-Microsoft-Rocketbox-MIT.txt');
+    expect(screen.getByText(/não precisa tocar o pé/)).toBeTruthy();
+    fireEvent.error(video);
     expect(screen.getByRole('img',{name:'Demonstração: '+phase.name}).getAttribute('src')).toContain('hip-hinge-positions-v2.webp');
     expect(screen.getByText('Posições de referência · geradas por IA · lado oposto espelhado')).toBeTruthy();
     expect(screen.queryByText('EM LOOP')).toBeNull();
