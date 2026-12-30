@@ -52,7 +52,7 @@ describe('Ficha Garmin',()=>{
   for(let i=0;i<3;i++)fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
   video=screen.getByLabelText('Demonstração: Agachamento do prisioneiro') as HTMLVideoElement;
   expect(video.getAttribute('src')).toBe('/garmin15-media/prisoner-squat-flow-v1.mp4');
-  expect(document.querySelector('audio')?.getAttribute('src')).toBe('/garmin15-audio/continuous/s4.mp3');
+  expect(document.querySelector('audio')?.getAttribute('src')).toBe('/garmin15-audio/natural-v2/s4.mp3');
   expect(screen.getByRole('timer').textContent).toBe('1:00');
   fireEvent.error(video);expect(screen.getByAltText('Referência de duas posições: Agachamento do prisioneiro').getAttribute('src')).toBe('/garmin15-media/prisoner.png');
   expect(readGarminHistory(localStorage,'guest-test')).toHaveLength(0);
@@ -67,7 +67,7 @@ describe('Ficha Garmin',()=>{
   for(let i=0;i<4;i++)fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
   video=screen.getByLabelText('Demonstração: Agachamento e chute lateral') as HTMLVideoElement;
   expect(video.getAttribute('src')).toBe('/garmin15-media/squat-sidekick-flow-v1.mp4');
-  expect(document.querySelector('audio')?.getAttribute('src')).toBe('/garmin15-audio/continuous/s5.mp3');
+  expect(document.querySelector('audio')?.getAttribute('src')).toBe('/garmin15-audio/natural-v2/s5.mp3');
   expect(screen.getByRole('timer').textContent).toBe('1:00');
   fireEvent.error(video);expect(screen.getByAltText('Referência de duas posições: Agachamento e chute lateral').getAttribute('src')).toBe('/garmin15-media/sidekick.png');
   expect(readGarminHistory(localStorage,'guest-test')).toHaveLength(0);
@@ -81,7 +81,7 @@ describe('Ficha Garmin',()=>{
   fireEvent.click(screen.getByRole('button',{name:'Fechar'}));fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
   video=screen.getByLabelText('Demonstração: Agachamento',{exact:true}) as HTMLVideoElement;
   expect(video.getAttribute('src')).toBe('/garmin15-media/bodyweight-squat-flow-v1.mp4');
-  expect(document.querySelector('audio')?.getAttribute('src')).toBe('/garmin15-audio/continuous/s1.mp3');
+  expect(document.querySelector('audio')?.getAttribute('src')).toBe('/garmin15-audio/natural-v2/s1.mp3');
   expect(screen.getByRole('timer').textContent).toBe('1:00');
   fireEvent.error(video);video=screen.getByLabelText('Demonstração: Agachamento',{exact:true}) as HTMLVideoElement;
   expect(video.getAttribute('src')).toBe('/hiit15-real/squat-v3.mp4');
@@ -103,7 +103,7 @@ describe('Ficha Garmin',()=>{
   vi.spyOn(HTMLMediaElement.prototype,'play').mockImplementation(function(this:HTMLMediaElement){paused.set(this,false);return Promise.resolve()});
   vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(function(this:HTMLMediaElement){paused.set(this,true)});
   const {container}=render(<Garmin15/>);fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
-  const audio=container.querySelector('audio')!;const path='/garmin15-audio/continuous/';
+  const audio=container.querySelector('audio')!;const path='/garmin15-audio/natural-v2/';
   expect(audio.getAttribute('src')).toBe(path+'s1.mp3');expect(audio.paused).toBe(false);
   act(()=>vi.advanceTimersByTime(12000));expect(Math.abs(audio.currentTime-12)).toBeLessThan(.7);
   fireEvent.click(screen.getByRole('button',{name:'Pausar'}));expect(audio.paused).toBe(true);
@@ -124,7 +124,7 @@ describe('Ficha Garmin',()=>{
   const {container}=render(<Garmin15/>);fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
   const audio=container.querySelector('audio')!;fireEvent.click(screen.getByRole('button',{name:'Pausar'}));
   const count=mocks.play.mock.calls.length;fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
-  expect(audio.getAttribute('src')).toBe('/garmin15-audio/continuous/s2.mp3');expect(mocks.play.mock.calls.length).toBe(count);
+  expect(audio.getAttribute('src')).toBe('/garmin15-audio/natural-v2/s2.mp3');expect(mocks.play.mock.calls.length).toBe(count);
  });
  it('usa a grade, métricas, controles circulares e próxima fase do design HIIT sem mudar a preparação',()=>{
   render(<Garmin15/>);expect(screen.getByTestId('garmin-main').hasAttribute('data-hiit-player')).toBe(false);
