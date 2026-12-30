@@ -32,11 +32,13 @@ export const FUNCIONAL_ALTERNATIVES: readonly FuncionalExercise[] = [
   movement('short-hinge', 'Dobradiça do quadril sem peso', 'Pernas', 'pernas', 'hinge', 'Com os dois pés apoiados, leve os quadris para trás e incline o tronco até uma amplitude confortável. Volte à posição ereta.', 'Joelhos levemente flexionados e coluna neutra. Controle a volta.', 'beginner'),
   movement('gentle-cross-crunch', 'Abdominal em pé alternado — amplitude curta', 'Abdômen', 'abdomen', 'rotation', 'Alterne joelhos elevados com uma rotação curta do tronco, em ritmo confortável.', 'Um pé sempre apoiado. Mantenha o pescoço relaxado.', 'beginner'),
   movement('wall-pike', 'Flexão em V na parede — amplitude curta', 'Ombros', 'ombros', 'push', 'Apoie as mãos em uma parede firme e recue os quadris. Flexione pouco os cotovelos e empurre para voltar.', 'Mantenha o pescoço neutro e os pés estáveis. Não force os ombros.', 'beginner', 'Baixo', 'Parede firme'),
+  movement('mountain-climbers', 'Mountain climber', 'Cardio', 'cardio', 'cardio', 'Na prancha alta, aproxime alternadamente os joelhos do peito, com o tronco firme.', 'Mãos sob os ombros e lombar neutra. Para reduzir o impacto, alterne sem salto ou apoie as mãos em uma bancada firme.'),
 ];
 export const FUNCIONAL_CHILD_POSE = movement('childs-pose', 'Posição da criança', 'Mobilidade', 'mobilidade', 'mobility', 'Ajoelhe-se, leve o quadril em direção aos calcanhares e estenda os braços à frente suavemente, se confortável.', 'Respire naturalmente. Não force joelhos, quadril ou ombros; use apoio macio ou mantenha a marcha leve se não for confortável.', 'beginner');
 const local = [...FUNCIONAL_STANDARD, ...FUNCIONAL_ALTERNATIVES, FUNCIONAL_CHILD_POSE];
 const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const aliases: Record<string, readonly string[]> = {
+  'funcional15:mountain-climbers': ['Mountain climbers','Escalador'],
   'funcional15:high-knees': ['High knees', 'Corrida estacionária com joelhos altos'],
   'funcional15:push-up': ['Push-up', 'Push-ups', 'Flexão de braço', 'Flexão de braços tradicional'],
   'funcional15:pike-push-up': ['Pike push-up', 'Pike push-ups', 'Flexão em V'],

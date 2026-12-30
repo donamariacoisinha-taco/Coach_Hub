@@ -1,0 +1,50 @@
+[
+  {
+    "source": "user-provided Muse AI generation",
+    "sourceSha256": "f920352c8ad1234a9ab04bb761611d31126fdedfa3847ff1048797c4e82e4875",
+    "video": "hiit15-real/mountain-climbers-muse-v2.mp4",
+    "poster": "hiit15-real/mountain-climbers-muse-v2.webp",
+    "videoSha256": "0b0329482d642695c948e05bf8cbdc0d423137a3c3a29e95fbb307e995cf4bc3",
+    "posterSha256": "4d0976ad36f8b8d919def1cdf3edd71cf085e22509fb1ca786a88f625dafb06e",
+    "videoBytes": 1041839,
+    "posterBytes": 84598,
+    "originalFrames": [
+      68,
+      187
+    ],
+    "width": 1264,
+    "height": 704,
+    "fps": 24,
+    "duration": 5.0,
+    "silent": true,
+    "uses": [
+      "HIIT conventional mountain climber",
+      "Funcional exact conventional replacement",
+      "Garmin Abdominal engatinhado"
+    ],
+    "notes": "Conventional knees toward trunk, not the crossed variation. Trimmed without spatial crop, changed speed or interpolated frames."
+  },
+  {
+    "source": "user-provided Muse AI generation",
+    "sourceSha256": "efd2208e78ce784170dbbac5763436f648d93e7ac8e96f9163da3fc2e9338d25",
+    "video": "garmin15-media/crossclimber-muse-provisional-v1.mp4",
+    "poster": "garmin15-media/crossclimber-muse-provisional-v1.webp",
+    "videoSha256": "c105afd10d398f2de01d77c10e61284c3bd91aa0843e262d11661a465cc4cd10",
+    "posterSha256": "1d0711296755d8fb3216f316e3f86708613a418027e20726e7db53e9d81095be",
+    "videoBytes": 990562,
+    "posterBytes": 74154,
+    "originalFrames": [
+      62,
+      167
+    ],
+    "width": 1264,
+    "height": 704,
+    "fps": 24,
+    "duration": 4.416667,
+    "silent": true,
+    "uses": [
+      "Garmin Alternância de pernas cruzada only"
+    ],
+    "notes": "Explicitly provisional approximation: footage predominantly shows knee movement toward front, while correct instruction is toward opposite elbow. Previous illustrated exact-position reference accessible as backup. User expressly approved provisional publication. Trimmed without spatial crop, changed speed or interpolated frames."
+  }
+]
