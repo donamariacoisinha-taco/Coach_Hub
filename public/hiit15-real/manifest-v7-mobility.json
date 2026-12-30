@@ -1,0 +1,49 @@
+{
+  "version": 7,
+  "id": "mobility",
+  "file": "mobility-v7.mp4",
+  "poster": "mobility-v7.webp",
+  "width": 1000,
+  "height": 814,
+  "duration": 11.083333,
+  "fps": 24,
+  "tracks": 1,
+  "videoBytes": 871423,
+  "posterBytes": 13456,
+  "videoSha256": "ac0525bbd704b90470f95ec9a3251fb432e4f41f2a28ff8cc289494edf6afd4a",
+  "posterSha256": "570ae8cd1b305b28d9f883bece9bec84d7674d9c51c05b48fb6f80113d2b20bb",
+  "source": "real",
+  "creator": "Polina Tankilevitch",
+  "licenseUrl": "https://www.pexels.com/license/",
+  "sources": [
+    {
+      "url": "https://www.pexels.com/video/6525472/",
+      "sourceSha256": "c5e960df984e1f957293aed88f329c3d3c168945d9b680dc74fd3e9053006bc0",
+      "fileCreation": "2021-01-17T18:07:34Z",
+      "range": "0.04–1.81 s, 2 repetitions of clip, slowed 1.22×, bilateral shoulder circles"
+    },
+    {
+      "url": "https://www.pexels.com/video/young-woman-exercising-6525519/",
+      "sourceSha256": "c1b4ce7b4605580c73ecf80dfbde1fffe8b825d04557d125b4b202b0ee760e59",
+      "fileCreation": "2021-01-17T18:07:59Z",
+      "range": "1.15–4.25 s, 2 repetitions of complete controlled squats, slowed 1.1×"
+    }
+  ],
+  "sequence": [
+    {
+      "movement": "Círculos com os ombros",
+      "start": 0,
+      "end": 4.25,
+      "frames": 102,
+      "repeatCycles": 4
+    },
+    {
+      "movement": "Agachamentos controlados",
+      "start": 4.25,
+      "end": 11.083333,
+      "frames": 164,
+      "repeatCycles": 2
+    }
+  ],
+  "notes": "Visually matching athlete with the same black outfit, white studio backdrop, source metadata 25 seconds apart. Two camera angles, not a single original continuous recording. Complete cycles grouped rather than alternating models; outer wall only extended using static background-edge colors, no body duplication. No audio. Preserves previous versions as fallback."
+}

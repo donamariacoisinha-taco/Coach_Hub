@@ -3,6 +3,7 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HIIT_STANDARD, HIIT_ALTERNATIVES, hiitPlan } from '../../domain/workout/hiit15';
+import { funcionalPlan } from '../../domain/workout/funcional15';
 import { Hiit15Media, hiitMediaCandidates } from './Hiit15Media';
 const phaseFor = (movement: (typeof HIIT_STANDARD)[number]) => ({ ...hiitPlan('moderate')[3], movement, name: movement.name });
 describe('Demonstrações do HIIT 15', () => {
@@ -68,6 +69,25 @@ describe('Demonstrações do HIIT 15', () => {
     fireEvent.error(media);
     media=screen.getByLabelText('Demonstração: Burpee sem salto') as HTMLVideoElement;
     expect(media.getAttribute('src')).toBe(candidates[1].url);
+  });
+  it('mostra movimentos completos da mesma série, em ordem, na mobilidade HIIT e Funcional; mantém os fallbacks antigos',()=>{
+    const phase=hiitPlan('moderate').find(p=>p.id==='warm-2')!;
+    const functional=funcionalPlan('moderate').find(p=>p.id==='warm-2')!;
+    expect(phase.seconds).toBe(60);expect(functional.seconds).toBe(120);
+    expect(phase.instruction).toContain('círculos suaves com os ombros; depois, agachamentos curtos');
+    expect(functional.instruction).toBe(phase.instruction);
+    const media=hiitMediaCandidates(phase,[]);
+    expect(media[0]).toMatchObject({source:'real',kind:'video',url:'/hiit15-real/mobility-v7.mp4',poster:'/hiit15-real/mobility-v7.webp',repeat:true,credit:{creator:'Polina Tankilevitch',provider:'Pexels'}});
+    expect(media[1].url).toBe('/hiit15-real/mobility-v4.mp4');
+    expect(hiitMediaCandidates(functional,[])[0]).toEqual(media[0]);
+    render(<Hiit15Media phase={phase} running catalog={[]}/>);
+    let video=screen.getByLabelText('Demonstração: Mobilidade dinâmica') as HTMLVideoElement;
+    expect(video.getAttribute('src')).toBe(media[0].url);expect(video.loop).toBe(true);expect(video.muted).toBe(true);
+    expect(video.parentElement?.getAttribute('data-framing')).toBe('wide');
+    expect(screen.getByText('Círculos de ombros · agachamentos controlados',{exact:false})).toBeTruthy();
+    fireEvent.error(video);
+    video=screen.getByLabelText('Demonstração: Mobilidade dinâmica') as HTMLVideoElement;
+    expect(video.getAttribute('src')).toBe(media[1].url);
   });
   it('as 25 fases padrão começam com demonstração revisada e pôster correspondente',()=>{
     for(const phase of hiitPlan('moderate')){
