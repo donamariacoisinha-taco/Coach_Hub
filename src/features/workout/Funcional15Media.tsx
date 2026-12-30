@@ -2,7 +2,8 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import type {Exercise} from '../../types';
 import {GYMPLAN_CREDIT,isApprovedGymPlanVideo,approvedGymPlanLocalMedia} from '../../lib/exercises/gymPlanMedia';
 import {enrichFuncionalExercise,type FuncionalPhase} from '../../domain/workout/funcional15';
-import {Hiit15Media,hiitMediaCandidates} from './Hiit15Media';
+import {Hiit15Media,hiitMediaCandidates,type HiitMediaInfo} from './Hiit15Media';
+import {TimedMediaCaption} from './TimedWorkoutLayout';
 
 export const FUNCIONAL_IMAGE_FILES=['high-knees','push-up','hip-hinge','cross-crunch','pike-push-up','childs-pose'] as const;
 type Credit={creator:string;url:string;provider:string;licenseUrl?:string;changes?:string};
@@ -69,7 +70,7 @@ function useReducedMotion(){
     if(typeof media.addListener==='function'){media.addListener(update);return()=>media.removeListener(update);}
   },[]);return reduce;
 }
-function MovementMedia({phase,running,catalog,dark=false}:{phase:FuncionalPhase;running:boolean;catalog:readonly Exercise[];dark?:boolean}){
+function MovementMedia({phase,running,catalog,dark=false,compact=false,detailsHost}:{phase:FuncionalPhase;running:boolean;catalog:readonly Exercise[];dark?:boolean;compact?:boolean;detailsHost?:HTMLElement|null}){
   const candidates=useMemo(()=>funcionalMediaCandidates(phase,catalog),[phase,catalog]);
   const [failed,setFailed]=useState<ReadonlySet<string>>(new Set());
   const [stillRequested,setStillRequested]=useState(false);
@@ -98,17 +99,17 @@ function MovementMedia({phase,running,catalog,dark=false}:{phase:FuncionalPhase;
     <div className="relative min-h-0 flex-1 overflow-hidden" data-framing={wideFraming?'wide':undefined}>
       {media?.kind==='video'&&!wideFraming&&media.poster&&<div aria-hidden="true" className="pointer-events-none absolute -inset-3 bg-cover bg-center blur-xl opacity-70" style={{backgroundImage:'url("'+media.poster+'")'}}/>}
       {media?.kind==='image'?<img key={media.url} src={media.url} alt={'Demonstração: '+phase.name} className="h-full w-full object-contain" referrerPolicy="no-referrer" onError={()=>fail(media.url)}/>:media?.kind==='video'?<video key={media.url} ref={videoRef} muted loop playsInline preload={motionAllowed?'auto':'metadata'} src={media.url} poster={media.poster} className="relative h-full w-full object-contain" aria-label={'Demonstração: '+phase.name} onError={()=>fail(media.url)} onPlaying={()=>setPlayBlocked(false)}/>:<div className={'grid h-full place-items-center px-4 text-center text-sm '+(dark?'text-[#9BAEC9]':'text-slate-600')}>Imagem indisponível. Siga a descrição e a técnica do exercício.</div>}
-      {isVideo&&!showPlay&&<span aria-hidden="true" className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[#09111E]/90 px-2 py-1 text-[10px] font-bold text-white"><span className="size-1.5 rounded-full bg-emerald-300"/>EM LOOP</span>}
+      {isVideo&&!showPlay&&<span aria-hidden="true" className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[#09111E]/90 px-2 py-1 text-[10px] font-bold text-white"><span className="size-1.5 rounded-full bg-emerald-300"/>EM LOOP{compact?' · '+(media?.source==='real'?'VÍDEO REAL':media?.source==='synthetic'?'IA':media?.source==='original3d'||media?.source==='anatomical'?'3D':'DEMONSTRAÇÃO'):''}</span>}
       {showPlay&&<button type="button" className="absolute inset-0 m-auto h-11 w-fit rounded-full bg-white px-4 text-sm font-semibold text-slate-800 shadow-sm" onClick={()=>{setExplicitMotion(true);setPlayBlocked(false);const play=videoRef.current?.play();if(play&&typeof play.catch==='function')play.catch(()=>setPlayBlocked(true));}}>Reproduzir demonstração</button>}
     </div>
-    <figcaption className={'flex min-h-9 shrink-0 items-center justify-between gap-1.5 px-2 py-1 text-[11px] leading-tight '+(dark?'text-[#9BAEC9]':'text-slate-600')}>
+    <TimedMediaCaption compact={compact} host={detailsHost} className={'flex min-h-9 shrink-0 items-center justify-between gap-1.5 px-2 py-1 text-[11px] leading-tight '+(dark?'text-[#9BAEC9]':'text-slate-600')}>
       <span className="min-w-0 flex-1">{caption}{media?.credit&&<> · <a href={media.credit.url} target="_blank" rel="noreferrer" className="underline">{media.credit.creator}</a> / {media.credit.licenseUrl?<a href={media.credit.licenseUrl} target="_blank" rel="noreferrer" className="underline">{media.credit.provider}</a>:media.credit.provider}{media.credit.changes?' · '+media.credit.changes:''}</>}</span>
       {playable&&still&&<button type="button" className={'min-h-11 min-w-11 shrink-0 rounded-xl px-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-blue-600 '+(dark?'text-[#79B8FF]':'text-blue-800')} onClick={()=>{setPlayBlocked(false);setStillRequested(v=>!v);}}>{stillRequested?'Vídeo':'Imagem'}</button>}
-    </figcaption>
+    </TimedMediaCaption>
   </figure>;
 }
-export function Funcional15Media({phase,running,catalog,dark=false}:{phase:FuncionalPhase;running:boolean;catalog:readonly Exercise[];dark?:boolean}){
+export function Funcional15Media({phase,running,catalog,dark=false,compact=false,detailsHost,onMediaInfo}:{phase:FuncionalPhase;running:boolean;catalog:readonly Exercise[];dark?:boolean;compact?:boolean;detailsHost?:HTMLElement|null;onMediaInfo?:(info:HiitMediaInfo)=>void}){
   // Shared, verified warm-up, recovery and cool-down phases use the HIIT demos by phase ID.
-  if(!phase.movement)return <Hiit15Media phase={phase} running={running} catalog={catalog} dark={dark}/>;
-  return <MovementMedia phase={phase} running={running} catalog={catalog} dark={dark}/>;
+  if(!phase.movement)return <Hiit15Media phase={phase} running={running} catalog={catalog} dark={dark} compact={compact} onMediaInfo={onMediaInfo}/>;
+  return <MovementMedia phase={phase} running={running} catalog={catalog} dark={dark} compact={compact} detailsHost={detailsHost}/>;
 }

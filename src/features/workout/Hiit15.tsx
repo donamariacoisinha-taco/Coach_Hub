@@ -6,6 +6,7 @@ import { exerciseApi } from '../../lib/api/exerciseApi';
 import { useUserStore } from '../../store/userStore';
 import './hiit15Player.css';
 import './hiit15Compact.css';
+import {TimedSetupRow,TimedInfoButton} from './TimedWorkoutLayout';
 import { useWorkoutCountdownCue } from './useWorkoutCountdownCue';
 import { ExerciseReplaceScreen } from '../../components/ExerciseReplaceScreen';
 import { selectSetupDemo, SetupPreviewThumbnail, WorkoutSetupPreview } from './WorkoutSetupPreview';
@@ -171,7 +172,7 @@ function HiitFixedPhaseRows({phases,catalog,open,onToggle}:{phases:readonly Hiit
   </li>)}</ol>;
 }
 function HiitPhaseStrip({phases,catalog,label,onPreview}:{phases:readonly HiitPhase[];catalog:readonly Exercise[];label:string;onPreview:(phase:HiitPhase,opener:HTMLButtonElement)=>void}){
-  return <ol className="hiit-preview-phase-strip" aria-label={label}>{phases.map(phase=><li key={phase.id}><SetupPreviewThumbnail name={phase.name} media={phaseSetupMedia(phase,catalog)} onClick={e=>onPreview(phase,e.currentTarget)}><HiitPhaseThumbnail phase={phase} catalog={catalog}/></SetupPreviewThumbnail><span className="hiit-preview-phase-name">{phase.name}</span><small>{phase.seconds}s</small></li>)}</ol>;
+  return <ol className="timed-setup-list" aria-label={label}>{phases.map(phase=><TimedSetupRow key={phase.id} name={phase.name} detail={phase.seconds+" s"} onClick={e=>onPreview(phase,e.currentTarget)}><HiitPhaseThumbnail phase={phase} catalog={catalog}/></TimedSetupRow>)}</ol>;
 }
 
 export function Hiit15CatalogCard() {
@@ -402,7 +403,7 @@ export default function Hiit15() {
       setScreen('saved'); setError('');
     } catch { setError('Não foi possível salvar a sessão neste aparelho. Tente novamente.'); }
   };
-  return <main data-testid="hiit-main" data-player-theme={screen === 'setup'?'light':playerTheme} data-hiit-setup={screen==='setup'?true:undefined} data-hiit-player={screen==='player'?true:undefined} data-hiit-summary={screen==='summary'||screen==='saved'?true:undefined} className={'mx-auto min-w-0 ' + (immersive ? (screen === 'player' ? 'max-w-5xl' : 'max-w-2xl') + ' flex h-full max-h-[100dvh] min-h-0 flex-col overflow-hidden ' + (darkPlayer ? 'bg-[#09111E]' : 'bg-[#F7F8FA]') : 'max-w-2xl hiit-summary-shell ' + (darkPlayer?'bg-[#09111E]':'bg-[#F7F8FA]'))} style={immersive ? { height: '100dvh' } : undefined}>
+  return <main data-testid="hiit-main" data-player-theme={screen === 'setup'?'light':playerTheme} data-timed-setup={screen==='setup'?true:undefined} data-hiit-setup={screen==='setup'?true:undefined} data-hiit-player={screen==='player'?true:undefined} data-hiit-summary={screen==='summary'||screen==='saved'?true:undefined} className={'mx-auto min-w-0 ' + (immersive ? (screen === 'player' ? 'max-w-5xl' : 'max-w-2xl') + ' flex h-full max-h-[100dvh] min-h-0 flex-col overflow-hidden ' + (darkPlayer ? 'bg-[#09111E]' : 'bg-[#F7F8FA]') : 'max-w-2xl hiit-summary-shell ' + (darkPlayer?'bg-[#09111E]':'bg-[#F7F8FA]'))} style={immersive ? { height: '100dvh' } : undefined}>
     <header inert={hiddenBySheet} aria-hidden={hiddenBySheet?true:undefined} className={'flex items-center justify-between gap-1.5 ' + (immersive ? 'shrink-0 px-4 py-2 sm:px-6 sm:py-3' : 'hiit-summary-header')}>
       {screen==='setup'&&<button type="button" aria-label="Voltar" className="hiit-glass-control hiit-setup-back" onClick={goBack}><ChevronLeft aria-hidden="true" className="size-5"/></button>}
       <div className="min-w-0 flex-1"><p className={'hiit-player-kicker text-[10px] font-bold uppercase tracking-wide ' + playerMuted}>Kyron / HIIT 15</p><h1 className={(screen === 'player' ? 'hiit-player-title ' + playerText : screen==='setup'?'text-lg leading-tight sm:text-xl text-slate-900':'hiit-summary-title '+playerText) + ' font-bold tracking-tight'}>{screen === 'setup'?'Preparar treino':screen==='player'?'Cardio intenso':'Resultado do treino'}</h1></div>
@@ -468,11 +469,11 @@ export default function Hiit15() {
         </div>
         <div className="hiit-preview-block" aria-label="Aquecimento"><h3>Aquecimento <span>{totalWarm/60} min</span></h3><HiitPhaseStrip phases={warmupPhases} catalog={catalog} label="Exercícios de aquecimento" onPreview={openPhasePreview}/></div>
         <div className="hiit-preview-block" aria-label="Circuito principal"><h3>Circuito principal <span>{(totalWork+totalRest)/60} min</span></h3><p>{selected.work}s esforço · {selected.rest}s recuperação · 2 voltas</p>
-          <ol className="hiit-setup-thumbnails" data-testid="hiit-station-preview" aria-label="Prévia das cinco estações">{workPhases.map((p,i)=><li key={p.id}><SetupPreviewThumbnail name={p.name} media={phaseSetupMedia(p,catalog)} onClick={e=>openPhasePreview(p,e.currentTarget)}><StationThumbnail movement={p.movement!} catalog={catalog} index={i} showIndex={false}/></SetupPreviewThumbnail><span className="hiit-preview-phase-name hiit-work-phase-name">{p.name}</span></li>)}</ol>
+          <ol className="timed-setup-list" data-testid="hiit-station-preview" aria-label="Prévia das cinco estações">{workPhases.map((p,i)=><TimedSetupRow key={p.id} name={p.name} detail={p.seconds+" s · estação "+(i+1)} onClick={e=>openPhasePreview(p,e.currentTarget)}><StationThumbnail movement={p.movement!} catalog={catalog} index={i} showIndex={false}/></TimedSetupRow>)}</ol>
           <button type="button" className="hiit-preview-recovery" onClick={e=>openPhasePreview(restPhase,e.currentTarget)}><HiitPhaseThumbnail phase={restPhase} catalog={catalog}/><span><strong>Recuperação ativa</strong><small>{selected.rest}s após cada estação · {format(totalRest)} no circuito</small></span><ChevronRight aria-hidden="true" className="size-4 shrink-0"/></button>
         </div>
         <div className="hiit-preview-block" aria-label="Volta à calma"><h3>Volta à calma <span>{totalCool/60} min</span></h3><HiitPhaseStrip phases={cooldownPhases} catalog={catalog} label="Exercícios de volta à calma" onPreview={openPhasePreview}/></div>
-        <p>Toque em uma miniatura para ver o vídeo e a técnica.</p>
+        <p>Toque no exercício para ver o vídeo e a técnica.</p>
         {libraryLoading&&<p role="status">Carregando a biblioteca. As opções locais já estão disponíveis.</p>}
         {libraryError&&<p role="alert" className="text-amber-800">Biblioteca indisponível; você pode usar as opções locais do programa.</p>}
       </section>
@@ -481,7 +482,7 @@ export default function Hiit15() {
     {screen === 'player' && phase && <>
       <section aria-label="Demonstração e execução" className="hiit-player-demonstration">
         <div key={phase.id} data-testid="hiit-demonstration-stage" data-phase-kind={phase.kind} className="hiit-player-stage">
-          <Hiit15Media phase={phase} running={running} catalog={catalog} dark={darkPlayer} compact onMediaInfo={setMediaInfo}/>
+          <Hiit15Media phase={phase} running={running} catalog={catalog} dark={darkPlayer} compact onMediaInfo={setMediaInfo}/><TimedInfoButton open={guideOpen} disabled={confirmEnd} onClick={e=>openPlayerGuide(e.currentTarget)}/>
         </div>
       </section>
       <section aria-label="Indicadores do treino" data-testid="hiit-metrics" className="hiit-player-metrics grid min-w-0 grid-cols-3 gap-1.5 sm:gap-2">
@@ -532,7 +533,7 @@ export default function Hiit15() {
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     </div>
     {immersive && <div data-testid="hiit-action-dock" role="group" aria-label={screen === 'setup' ? 'Iniciar o treino' : 'Controles do treino'} inert={hiddenBySheet} aria-hidden={hiddenBySheet?true:undefined} className={screen === 'setup' ? actionDock+' hiit-setup-dock' : 'hiit-player-dock shrink-0 border-t ' + playerLine + ' hiit-glass-dock'}>
-      {screen==='setup'?<p className="mb-1 text-[11px] font-medium leading-tight text-[#80500E]">{urgentSafety}</p>:<button type="button" className="hiit-player-guide-button" aria-label="Guia: técnica, segurança e fonte do vídeo" aria-describedby="hiit-player-warning" aria-expanded={guideOpen} aria-haspopup="dialog" disabled={confirmEnd} onClick={e=>openPlayerGuide(e.currentTarget)}><ShieldCheck aria-hidden="true" className="hiit-guide-shield"/><span id="hiit-player-warning">{urgentSafety}</span><span aria-hidden="true" className="hiit-guide-label">Guia <ChevronRight className="size-3.5"/></span></button>}
+      {screen==='setup'&&<p className="mb-1 text-[11px] font-medium leading-tight text-[#80500E]">{urgentSafety}</p>}
       {screen === 'setup' ? <button type="button" className="hiit-glass-primary hiit-setup-start" onClick={start}><Play aria-hidden="true" className="size-5"/><span>Iniciar treino · 15 min</span></button> : <>
         <div className="hiit-player-controls mx-auto grid max-w-md grid-cols-3 items-end gap-2 text-center">
           <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={clock.index === 0 || confirmEnd} onClick={() => updateClock((c, now) => moveHybridClock(c, runningPhases, -1, now))}><span className={'grid size-[54px] place-items-center rounded-full ' + glassControl}><SkipBack aria-hidden="true" className="size-6"/></span>Voltar fase</button>

@@ -1,0 +1,88 @@
+/* Shared timed preparation, inspired by the approved Garmin cards and list.
+   Keep large touch targets, safe areas, progressive disclosure. */
+[data-timed-setup] > header{min-height:56px;padding:8px 16px;gap:8px}
+[data-timed-setup] .hiit-setup-content,[data-timed-setup] .funcional-setup-content{gap:12px;padding:4px 14px 14px}
+[data-timed-setup] .hiit-setup-hero,[data-timed-setup] .funcional-setup-hero{padding:14px;text-align:left;background:#fff;border:1px solid #dce4ef;border-radius:22px}
+[data-timed-setup] .hiit-setup-duration,[data-timed-setup] .funcional-setup-duration{font-size:1rem;line-height:1.2;color:#0066e5;letter-spacing:.01em;font-weight:750}
+[data-timed-setup] .hiit-setup-hero h2,[data-timed-setup] .funcional-setup-hero h2{font-size:1.55rem;line-height:1.2;margin-top:5px;color:#111e33}
+[data-timed-setup] .hiit-setup-hero p:not(.hiit-setup-duration),[data-timed-setup] .funcional-setup-hero p:not(.funcional-setup-duration){font-size:.8rem;margin-top:3px}
+[data-timed-setup] .hiit-setup-timeline,[data-timed-setup] .funcional-setup-timeline{margin:10px 0 5px}
+[data-timed-setup] .hiit-setup-intensity,[data-timed-setup] .funcional-setup-intensity,[data-timed-setup] .hiit-setup-section,[data-timed-setup] .funcional-setup-section,[data-timed-setup] .hiit-setup-safety,[data-timed-setup] .funcional-setup-safety{background:#fff;border:1px solid #dce4ef;border-radius:22px;padding:10px 13px}
+[data-timed-setup] fieldset legend{padding:0 5px;background:#f7f8fa}
+[data-timed-setup] .hiit-preview-block{margin-top:10px;padding-top:8px;border-top:1px solid #e6ecf4}
+.timed-setup-group-title{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:9px 0 3px;font-size:.83rem;font-weight:700;color:#111e33}
+.timed-setup-group-title small{font-weight:600;color:#53637a;font-size:.72rem}
+.timed-setup-list{display:block!important;padding:0!important;margin:4px 0!important;list-style:none}
+.timed-setup-row{min-width:0;list-style:none}
+.timed-setup-row+li{border-top:1px solid #e6ecf4}
+.timed-setup-row>button{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:5px 0;text-align:left;color:#0066e5;border-radius:9px}
+.timed-setup-thumb{width:56px;height:46px;display:grid;place-items:center;overflow:hidden;flex:none;border-radius:10px;background:#eff4fa}
+.timed-setup-thumb>span,.timed-setup-thumb>img{width:100%;height:100%;border-radius:0;object-fit:contain}
+.timed-setup-row-name{flex:1;min-width:0}
+.timed-setup-row-name strong{font-size:.85rem;font-weight:700;color:#111e33;line-height:1.18;display:block;overflow-wrap:anywhere}
+.timed-setup-row-name small{font-size:.72rem;font-weight:500;color:#53637a;display:block;line-height:1.2;margin-top:3px}
+.timed-setup-row>button:focus-visible{outline:2px solid #0066e5;outline-offset:2px}
+[data-timed-setup] .hiit-setup-dock,[data-timed-setup] .funcional-setup-dock{padding:6px 14px max(9px,env(safe-area-inset-bottom))}
+[data-timed-setup] .hiit-setup-dock>p,[data-timed-setup] .funcional-setup-dock>p{margin:0 0 6px;font-size:.69rem;line-height:1.25}
+[data-timed-setup] .hiit-level-guide,[data-timed-setup] .funcional-level-guide{font-size:.7rem}
+[data-timed-setup] .hybrid-station-row{min-height:56px;padding:5px 0}
+[data-timed-setup] .hybrid-station-row img{width:56px;height:46px}
+[data-timed-setup] .hybrid-station-list{margin-top:4px}
+[data-timed-player] {--hiit-compact-padding:clamp(12px,3.8vw,24px);--hiit-compact-gap:clamp(6px,1.05dvh,10px)}
+[data-timed-player] > header{padding:max(6px,env(safe-area-inset-top)) var(--hiit-compact-padding) 6px;gap:6px}
+[data-timed-player] > header h1{font-size:clamp(1rem,4.65vw,1.4rem);line-height:1.15}
+[data-timed-player] [role="timer"]{font-size:clamp(2.95rem,8.1dvh,4.65rem);line-height:.94}
+[data-timed-player] [aria-label="Fase atual do treino"]{padding:0 var(--hiit-compact-padding) var(--hiit-compact-gap)}
+[data-timed-player] [aria-label="Fase atual do treino"] h2{font-size:clamp(1.18rem,5.3vw,1.75rem);line-height:1.13;overflow-wrap:anywhere;text-wrap:balance}
+.timed-player-content{flex:1 1 auto;min-height:0;min-width:0;display:flex;flex-direction:column;gap:var(--hiit-compact-gap);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--hiit-compact-padding) var(--hiit-compact-gap)}
+.timed-player-demonstration{flex:1 1 0;min-height:148px;min-width:0;max-height:clamp(190px,calc(90vw - 24px),450px);display:flex;justify-content:center;align-self:stretch}
+.timed-player-stage{position:relative;isolation:isolate;flex:1 1 auto;min-width:0;min-height:0;overflow:hidden;border-radius:1.45rem;display:flex;flex-direction:column;justify-content:center}
+.timed-player-stage>div:not(.timed-player-info){min-height:0;flex:1}
+.timed-player-stage .hybrid-video-figure,.timed-player-stage .hybrid-video-surface{height:100%;min-height:0;flex:1}
+.timed-player-stage .gymplan-media-frame,.timed-player-stage figure{min-height:0;flex:1}
+.timed-player-stage .gymplan-recovery{height:100%;min-height:0}
+.timed-player-stage .gymplan-recovery-visual{min-height:0;height:auto;flex:1}
+.timed-player-stage .gymplan-recovery-next{min-height:0;flex:1;display:flex;flex-direction:column}
+.timed-player-stage .gymplan-recovery-poster{max-height:100%;object-fit:contain}
+.timed-player-info{position:absolute;z-index:10;top:7px;right:7px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fffffff2;color:#153450;border:1px solid #c8d6e6;box-shadow:0 2px 9px #0f172a35;backdrop-filter:blur(10px);cursor:pointer}
+.timed-player-info:focus-visible{outline:3px solid #007aff;outline-offset:2px}
+.timed-player-info:disabled{opacity:.55}
+.timed-player-metrics{flex:none}
+.timed-player-metrics>div{padding:8px;border-radius:16px;line-height:1.15}
+.timed-player-next{min-height:36px;flex:none;display:flex;align-items:center;gap:7px;padding:4px 2px 0;border-top-width:1px;font-size:.85rem}
+.timed-player-next-name{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:650}
+.timed-player-dock{padding:4px var(--hiit-compact-padding) max(7px,env(safe-area-inset-bottom))}
+.timed-player-controls{padding:5px 0 1px;gap:8px}
+.timed-player-controls button{gap:3px;line-height:1.18;min-width:44px;min-height:44px}
+.timed-player-controls button>span{width:46px;height:46px}
+.timed-player-controls button>span.hiit-glass-primary,.timed-player-controls button>span.funcional-glass-primary{width:59px;height:59px}
+.timed-player-controls button>span svg{width:21px;height:21px}
+.timed-player-controls button>span.hiit-glass-primary svg,.timed-player-controls button>span.funcional-glass-primary svg{width:28px;height:28px}
+.timed-guide-backdrop{position:fixed;inset:0;z-index:1150;display:flex;align-items:flex-end;justify-content:center;background:#0f172a70}
+.timed-guide{display:flex;flex-direction:column;width:min(100%,640px);max-height:90dvh;background:#f7f8fa;border-radius:28px 28px 0 0;color:#111e33;overflow:hidden}
+.timed-guide[data-theme="dark"]{background:#111d2d;color:#f4f8fe}
+.timed-guide>header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px 8px}
+.timed-guide h2{font-weight:750;font-size:1.25rem}
+.timed-guide>header p{font-size:.8rem}
+.timed-guide>header button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid #94a3b8}
+.timed-guide-body{padding:6px 16px;display:grid;gap:10px;overflow:auto;min-height:0;font-size:.82rem;line-height:1.45}
+.timed-guide-body>section{border:1px solid #94a3b855;border-radius:15px;padding:12px;background:#fff}
+.timed-guide[data-theme="dark"] .timed-guide-body>section{background:#152133}
+.timed-guide-body h3{font-size:.93rem;font-weight:700;margin-bottom:6px}
+.timed-guide-body h3:not(:first-child){margin-top:9px}
+.timed-guide-body a{color:#0066e5;text-decoration:underline}
+.timed-guide[data-theme="dark"] a{color:#79b8ff}
+.timed-guide-safety{background:#fff8eb!important;color:#80500e;font-weight:550}
+.timed-guide[data-theme="dark"] .timed-guide-safety{background:#263245!important;color:#f0d6a9}
+.timed-guide>footer{padding:10px 16px max(12px,env(safe-area-inset-bottom))}
+.timed-guide>footer button{min-height:48px;width:100%;border-radius:24px;background:#0066e5;color:white;font-weight:700}
+.timed-guide-attribution button{min-height:44px;min-width:44px;border:1px solid #94a3b8;border-radius:10px;padding:4px 12px;margin-top:7px}
+@media(max-width:420px){.timed-player-metrics svg{display:none}}
+@media(min-width:768px){.timed-player-demonstration{width:min(100%,660px);margin-inline:auto;max-height:clamp(230px,48dvh,510px)}}
+@media(prefers-reduced-transparency:reduce){.timed-player-info{background:#fff;backdrop-filter:none}}
+.timed-player-stage .gymplan-recovery{display:flex;flex-direction:column}
+.timed-player-stage .gymplan-recovery-visual{display:flex;flex-direction:column;overflow:hidden}
+.timed-player-stage .gymplan-recovery-poster{height:100%;aspect-ratio:auto;min-height:0}
+.timed-player-stage .gymplan-recovery-visual[data-has-poster="true"] .gymplan-recovery-meta{right:50px}
+.timed-player-stage .gymplan-recovery-title{font-size:.92rem}
+.timed-player-stage .gymplan-recovery-copy p:last-child{font-size:.72rem}

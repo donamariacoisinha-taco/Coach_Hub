@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Play} from 'lucide-react';
+import {TimedMediaCaption} from './TimedWorkoutLayout';
 import type {FuncionalExercise,FuncionalPhase} from '../../domain/workout/funcional15';
 import {GYMPLAN_CHOICES,GYMPLAN_MOBILITY,GYMPLAN_SOURCE} from '../../domain/workout/gymplan15';
 
@@ -53,7 +54,7 @@ export function GymPlan15Preview({exercise}:{exercise:FuncionalExercise}){
 }
 
 /** Only the reviewed GymPlan files may ever appear in this player. */
-export function GymPlan15Media({phase,running,dark=false,nextPhase}:{phase:FuncionalPhase;running:boolean;dark?:boolean;nextPhase?:FuncionalPhase}){
+export function GymPlan15Media({phase,running,dark=false,nextPhase,compact=false,detailsHost}:{phase:FuncionalPhase;running:boolean;dark?:boolean;nextPhase?:FuncionalPhase;compact?:boolean;detailsHost?:HTMLElement|null}){
   const movement=gymplanMovement(phase.movement?.id);
   const ref=useRef<HTMLVideoElement>(null);
   const [failed,setFailed]=useState(false);
@@ -80,14 +81,14 @@ export function GymPlan15Media({phase,running,dark=false,nextPhase}:{phase:Funci
   const tone=dark?'bg-[#152133] text-[#9BAEC9] border-[#243248]':'bg-white text-slate-600 border-[#E1E7F0]';
   if(!movement)return <GymPlanRecovery nextPhase={nextPhase} dark={dark}/>;
   return <figure className={'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[1.65rem] border '+tone}>
-    <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden" style={{background:'#161b23'}}>
+    <div className={compact?"relative min-h-0 flex-1 w-full overflow-hidden":"relative aspect-[4/3] w-full shrink-0 overflow-hidden"} style={{background:'#161b23'}}>
       {failed?<img alt={'Referência: '+phase.name} src={movement.image_url} className="h-full w-full object-contain"/>:
         <video ref={ref} aria-label={'Demonstração: '+phase.name} src={movement.video_url} poster={movement.image_url} muted loop playsInline preload={playback?'auto':'metadata'} className="h-full w-full object-contain" onError={()=>setFailed(true)} onPlaying={()=>setBlocked(false)}/>}
       {!failed&&running&&(!playback||blocked)&&<button type="button" className="absolute inset-0 m-auto flex h-11 w-fit items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-slate-900 shadow-sm" onClick={play}><Play aria-hidden="true" className="size-4"/>Reproduzir demonstração</button>}
-      {!failed&&running&&playback&&!blocked&&<span aria-hidden="true" className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[#09111E]/90 px-2 py-1 text-[10px] font-bold text-white"><span className="size-1.5 rounded-full bg-emerald-300"/>EM LOOP</span>}
+      {!failed&&running&&playback&&!blocked&&<span aria-hidden="true" className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[#09111E]/90 px-2 py-1 text-[10px] font-bold text-white"><span className="size-1.5 rounded-full bg-emerald-300"/>EM LOOP{compact?' · IA':''}</span>}
     </div>
-    <figcaption className="min-h-9 shrink-0 px-3 py-2 text-center text-[11px] leading-tight">
+    <TimedMediaCaption compact={compact} host={detailsHost} className="min-h-9 shrink-0 px-3 py-2 text-center text-[11px] leading-tight">
       <GymPlanCredit still={failed}/>
-    </figcaption>
+    </TimedMediaCaption>
   </figure>;
 }

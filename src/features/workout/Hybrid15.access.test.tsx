@@ -270,9 +270,12 @@ describe('Acesso ao Híbrido 15', () => {
   it('mantém aviso visual sincronizado ao vídeo e descarta sem modificar o histórico', () => {
     render(<Hybrid15/>);
     fireEvent.click(screen.getByRole('button',{name:'Iniciar · 15:00'}));
-    expect(screen.getByRole('button',{name:'Ativar aviso sonoro'}).getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('button',{name:'Silenciar narração e aviso sonoro'}).getAttribute('aria-pressed')).toBe('true');
     const video=screen.getByLabelText('Vídeo: Marcha no lugar') as HTMLVideoElement;
     expect(video.muted).toBe(false);
+    expect(screen.queryByRole('button',{name:'Silenciar narração'})).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'Silenciar narração e aviso sonoro'}));expect(video.muted).toBe(true);
+    fireEvent.click(screen.getByRole('button',{name:'Ativar narração e aviso sonoro'}));expect(video.muted).toBe(false);
     expect(video.getAttribute('poster')).toBe('/hybrid15-media/marcha-no-lugar-poster.webp');
     video.currentTime=34;fireEvent.timeUpdate(video);
     expect(screen.queryByTestId('hybrid-countdown-warning')).toBeNull();
