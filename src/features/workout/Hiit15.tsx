@@ -1,16 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Pause, Play, ShieldCheck, Moon, Sun, SkipBack, SkipForward, MoreHorizontal, ArrowLeftRight, BookOpen, X, Volume2, VolumeX, Image as ImageIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, ShieldCheck, Moon, Sun, SkipBack, SkipForward, MoreHorizontal, ArrowLeftRight, BookOpen, X, Volume2, VolumeX, Image as ImageIcon, CheckCircle2, Timer, Flame, Flag } from 'lucide-react';
 import { useNavigation } from '../../navigation/navigation';
 import { useAuthStore } from '../../store/authStore';
 import { exerciseApi } from '../../lib/api/exerciseApi';
 import { useUserStore } from '../../store/userStore';
 import './hiit15Player.css';
+import './hiit15Compact.css';
 import { useWorkoutCountdownCue } from './useWorkoutCountdownCue';
 import { ExerciseReplaceScreen } from '../../components/ExerciseReplaceScreen';
 import { selectSetupDemo, SetupPreviewThumbnail, WorkoutSetupPreview } from './WorkoutSetupPreview';
-import { Hiit15Media, hiitMediaCandidates } from './Hiit15Media';
+import { Hiit15Media, HiitMediaAttribution, hiitMediaCandidates, type HiitMediaInfo } from './Hiit15Media';
 import type { Exercise } from '../../types';
-import { hybridDuration, hybridProgress, initialHybridClock, moveHybridClock, pauseHybridClock, resumeHybridClock, tickHybridClock, HYBRID_PHASE_LABEL, type HybridClock } from '../../domain/workout/hybrid15';
+import { hybridProgress, initialHybridClock, moveHybridClock, pauseHybridClock, resumeHybridClock, tickHybridClock, HYBRID_PHASE_LABEL, type HybridClock } from '../../domain/workout/hybrid15';
 import { defaultHiitPreference, enrichHiitExercise, HIIT_ALTERNATIVES, HIIT_DESCRIPTION, HIIT_LEVELS, HIIT_STANDARD, HIIT_TITLE, hiitPlan, readHiitHistory, readHiitPreference, saveHiitPreference, saveHiitSession, type HiitPhase, type HiitExercise, type HiitPreference, type HiitSession } from '../../domain/workout/hiit15';
 import { accrueHiitEnergy, estimateActiveHiitCalories, hasPersonalRestingEstimate, plannedHiitEnergy, zeroHiitEnergy, type EnergyProfile } from '../../domain/workout/hiit15Energy';
 
@@ -18,17 +19,11 @@ const primary = 'min-h-12 rounded-2xl bg-slate-900 px-4 py-3 font-semibold text-
 const secondary = 'min-h-12 rounded-xl border border-slate-200 bg-white px-3 py-2 font-semibold text-slate-700 text-sm disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-600';
 const card = 'rounded-3xl border border-slate-100 bg-white p-5 shadow-sm';
 const format = (seconds: number) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+const effortDescription=(value:number)=>value<=2?'Muito leve':value<=4?'Leve':value<=6?'Moderado':value<=8?'Intenso':value===9?'Muito intenso':'Máximo';
 const safety = 'Técnica antes da velocidade. Escolha a intensidade conforme seu preparo; se estiver retomando, comece moderado e aqueça por mais tempo se necessário. Não force dor. Pare e procure avaliação se tiver dor no peito, sensação de desmaio, tontura ou falta de ar desproporcional.';
 
 const urgentSafety = 'Dor no peito, sensação de desmaio, tontura ou falta de ar desproporcional? Pare e procure avaliação.';
 const actionDock = 'shrink-0 border-t border-slate-200/80 bg-white px-3 pt-2 sm:px-6 [padding-bottom:max(0.5rem,env(safe-area-inset-bottom))]';
-
-function SafetyDetails({ dark = false }: { dark?: boolean }) {
-  return <details className={'group rounded-xl px-3 text-xs leading-relaxed ' + (dark ? 'border border-[#344157] bg-[#111D2D] text-[#F1C26D]' : 'border border-amber-200/70 bg-amber-50/60 text-amber-950')}>
-    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden"><ShieldCheck aria-hidden="true" className="size-4 shrink-0" /><span className="flex-1">Orientações de segurança</span><ChevronRight aria-hidden="true" className="size-4 shrink-0 group-open:rotate-90" /></summary>
-    <p className="pb-3">{safety}</p>
-  </details>;
-}
 
 function MetricRing({ fraction, dark, recovery = false }: { fraction: number; dark: boolean; recovery?: boolean }) {
   const safe = Math.max(0,Math.min(1,fraction));
@@ -73,7 +68,7 @@ function useFinishedSwipe(onFinish: (direction: -1 | 1, event: React.PointerEven
   };
 }
 
-function SetupSheet({ title, subtitle, children, onClose, initialFocus }: { title: string; subtitle?: string; children: React.ReactNode; onClose: () => void; initialFocus?: string }) {
+function SetupSheet({ title, subtitle, children, onClose, initialFocus, playerGuide = false }: { title: string; subtitle?: string; children: React.ReactNode; onClose: () => void; initialFocus?: string; playerGuide?: boolean }) {
   const panel=useRef<HTMLDivElement>(null);
   const close=useRef<HTMLButtonElement>(null);
   const drag=useRef<number|null>(null);
@@ -91,7 +86,7 @@ function SetupSheet({ title, subtitle, children, onClose, initialFocus }: { titl
     else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
   };
   return <div className="hiit-setup-sheet-backdrop" onClick={event=>{if(event.target===event.currentTarget)onClose();}}>
-    <div ref={panel} className="hiit-setup-sheet" role="dialog" aria-modal="true" aria-label={title} onKeyDown={keyDown}>
+    <div ref={panel} className={'hiit-setup-sheet'+(playerGuide?' hiit-player-guide':'')} role="dialog" aria-modal="true" aria-label={title} onKeyDown={keyDown}>
       <div className="hiit-sheet-handle" aria-hidden="true" onPointerDown={e=>{drag.current=e.clientY;try{e.currentTarget.setPointerCapture?.(e.pointerId);}catch{}}} onPointerCancel={()=>{drag.current=null;}} onPointerUp={e=>{if(drag.current!==null&&e.clientY-drag.current>65)onClose();drag.current=null;}}><span/></div>
       <header className="hiit-sheet-header"><div><h2>{title}</h2>{subtitle&&<p>{subtitle}</p>}</div><button ref={close} type="button" aria-label={'Fechar '+title.toLocaleLowerCase('pt-BR')} className="hiit-glass-control hiit-sheet-close" onClick={onClose}><X aria-hidden="true" className="size-5"/></button></header>
       <div className="hiit-sheet-content">{children}</div>
@@ -230,6 +225,9 @@ export default function Hiit15() {
   const [playerTheme, setPlayerTheme] = useState<'light' | 'dark'>('light');
   const [sessionId, setSessionId] = useState('');
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [guideOpen,setGuideOpen] = useState(false);
+  const [mediaInfo,setMediaInfo] = useState<HiitMediaInfo|null>(null);
+  const guideOpener=useRef<HTMLButtonElement|null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [endedEarly, setEndedEarly] = useState(false);
   const [effort, setEffort] = useState<number | ''>('');
@@ -263,14 +261,14 @@ export default function Hiit15() {
   const energyProfile: EnergyProfile = {weightKg: Number(weight), age: Number(age), heightCm: Number(height), sex};
   const estimate = estimateActiveHiitCalories(plannedHiitEnergy(hiitPlan(preference.level, stations), preference.level), energyProfile);
   const liveKcal = estimateActiveHiitCalories(energy, energyProfile);
-  const darkPlayer = screen === 'player' && playerTheme === 'dark';
+  const darkPlayer = screen !== 'setup' && playerTheme === 'dark';
   const playerText = darkPlayer ? 'text-[#F4F8FE]' : 'text-[#111E33]';
   const playerMuted = darkPlayer ? 'text-[#9BAEC9]' : 'text-[#53637A]';
   const playerLine = darkPlayer ? 'border-[#243248]' : 'border-[#E1E7F0]';
   const playerSurface = darkPlayer ? 'bg-[#152133]' : 'bg-white';
   const playerAccent = darkPlayer ? 'text-[#79B8FF]' : 'text-[#0066E5]';
   const playerRecovery = darkPlayer ? 'text-[#75DEBB]' : 'text-[#087F78]';
-  const metricCard = 'min-w-0 rounded-[1.15rem] border px-2 py-2 sm:px-3 sm:py-3 ' + (darkPlayer ? 'border-[#253953] bg-[#152133]' : 'border-[#D8E2EF] bg-white');
+  const metricCard = 'hiit-player-stat min-w-0 rounded-[1.15rem] border ' + (darkPlayer ? 'border-[#253953] bg-[#152133]' : 'border-[#D8E2EF] bg-white');
   const glassControl = 'hiit-glass-control ' + playerText;
   const changePreference = (next: HiitPreference) => {
     setPreference(next); setError('');
@@ -300,7 +298,7 @@ export default function Hiit15() {
       previousUser.current = user;
       sessionOwner.current = undefined;
       const next = user ? readHiitPreference(localStorage, user) : defaultHiitPreference();
-      setPreference(next); setScreen('setup'); setSessionId(''); setConfirmEnd(false); setConfirmDiscard(false);
+      setPreference(next); setScreen('setup'); setSessionId(''); setConfirmEnd(false); setConfirmDiscard(false); setGuideOpen(false); setMediaInfo(null);guideOpener.current=null;
       setEndedEarly(false); setEffort(''); setError(''); setRunningPhases([]); setFavorites([]); setReplacing(null); setExpandedStation(null);setRevealedStation(null);setSetupSheet(null);setPreviewPhase(null);sheetOpener.current=null;returnStationFocus.current=null;
       setPlayerState({clock:initialHybridClock(hiitPlan(next.level,next.stations)),energy:zeroHiitEnergy()});
     }
@@ -357,7 +355,7 @@ export default function Hiit15() {
     const plan = hiitPlan(preference.level, stations);
     sessionOwner.current = user;
     setSetupSheet(null);setPreviewPhase(null);setRevealedStation(null);setExpandedStation(null);
-    setRunningPhases(plan); setEndedEarly(false); setConfirmEnd(false); setConfirmDiscard(false); setEffort(''); setError('');
+    setRunningPhases(plan); setEndedEarly(false); setConfirmEnd(false); setConfirmDiscard(false); setGuideOpen(false); setMediaInfo(null);guideOpener.current=null; setEffort(''); setError('');
     setSessionId(crypto.randomUUID()); setPlayerState({clock: resumeHybridClock(initialHybridClock(plan), plan, performance.now()), energy: zeroHiitEnergy()}); setScreen('player');
   };
   const phase = runningPhases[clock.index];
@@ -369,6 +367,15 @@ export default function Hiit15() {
     const image = new Image(); image.src = next.poster;
   }, [screen,nextPhase,catalog]);
   const nextMovement = runningPhases.slice(clock.index + 1).find(item => item.kind === 'work');
+  const openPlayerGuide=(opener:HTMLButtonElement)=>{
+    guideOpener.current=opener;
+    updateClock((c,now)=>pauseHybridClock(c,runningPhases,now));
+    setGuideOpen(true);
+  };
+  useEffect(()=>{
+    if(screen!=='player'){setGuideOpen(false);guideOpener.current=null;return;}
+    if(!guideOpen&&guideOpener.current){const target=guideOpener.current;guideOpener.current=null;if(target.isConnected)target.focus();}
+  },[screen,guideOpen]);
   useEffect(() => {
     // Each new phase starts at its timer and demonstration, even if the previous instructions were scrolled.
     if (contentScroll.current) contentScroll.current.scrollTop = 0;
@@ -380,9 +387,12 @@ export default function Hiit15() {
   const phaseLabel = phase?.kind === 'rest' ? 'Recuperação ativa' : phase ? HYBRID_PHASE_LABEL[phase.kind] : '';
   const immersive = screen === 'setup' || screen === 'player';
   const done = !endedEarly && clock.completedWork.length === 10 && clock.index === runningPhases.length;
+  // Accrued running time excludes skips and pauses, unlike planned position shown in the player.
+  const actualSeconds=Math.floor(Math.max(0,energy.seconds)+0.000001);
+  const hiddenBySheet=(screen==='setup'&&setupSheet!==null)||(screen==='player'&&guideOpen);
   const discard = () => {
     sessionOwner.current = undefined;
-    setConfirmDiscard(false); setEndedEarly(false); setEffort(''); setError('');
+    setConfirmDiscard(false); setEndedEarly(false); setEffort(''); setError(''); setGuideOpen(false);setMediaInfo(null);guideOpener.current=null;
     setSessionId(''); setRunningPhases([]); setPlayerState({clock:initialHybridClock(hiitPlan(preference.level, stations)), energy:zeroHiitEnergy()}); setScreen('setup');
   };
   const save = () => {
@@ -392,23 +402,24 @@ export default function Hiit15() {
       setScreen('saved'); setError('');
     } catch { setError('Não foi possível salvar a sessão neste aparelho. Tente novamente.'); }
   };
-  return <main data-testid="hiit-main" data-player-theme={screen === 'player' ? playerTheme : screen === 'setup' ? 'light' : undefined} data-hiit-setup={screen==='setup'?true:undefined} className={'mx-auto min-w-0 ' + (immersive ? (screen === 'player' ? 'max-w-5xl' : 'max-w-2xl') + ' flex h-full max-h-[100dvh] min-h-0 flex-col overflow-hidden ' + (darkPlayer ? 'bg-[#09111E]' : 'bg-[#F7F8FA]') : 'max-w-2xl space-y-4 px-4 pb-12 pt-6 sm:px-6')} style={immersive ? { height: '100dvh' } : undefined}>
-    <header inert={screen==='setup'&&setupSheet!==null} aria-hidden={screen==='setup'&&setupSheet!==null?true:undefined} className={'flex items-center justify-between gap-1.5 ' + (immersive ? 'shrink-0 px-4 py-2 sm:px-6 sm:py-3' : '')}>
+  return <main data-testid="hiit-main" data-player-theme={screen === 'setup'?'light':playerTheme} data-hiit-setup={screen==='setup'?true:undefined} data-hiit-player={screen==='player'?true:undefined} data-hiit-summary={screen==='summary'||screen==='saved'?true:undefined} className={'mx-auto min-w-0 ' + (immersive ? (screen === 'player' ? 'max-w-5xl' : 'max-w-2xl') + ' flex h-full max-h-[100dvh] min-h-0 flex-col overflow-hidden ' + (darkPlayer ? 'bg-[#09111E]' : 'bg-[#F7F8FA]') : 'max-w-2xl hiit-summary-shell ' + (darkPlayer?'bg-[#09111E]':'bg-[#F7F8FA]'))} style={immersive ? { height: '100dvh' } : undefined}>
+    <header inert={hiddenBySheet} aria-hidden={hiddenBySheet?true:undefined} className={'flex items-center justify-between gap-1.5 ' + (immersive ? 'shrink-0 px-4 py-2 sm:px-6 sm:py-3' : 'hiit-summary-header')}>
       {screen==='setup'&&<button type="button" aria-label="Voltar" className="hiit-glass-control hiit-setup-back" onClick={goBack}><ChevronLeft aria-hidden="true" className="size-5"/></button>}
-      <div className="min-w-0 flex-1">{(screen === 'player'||screen==='setup') && <p className={'text-[10px] font-bold uppercase tracking-wide ' + playerMuted}>Kyron / HIIT 15</p>}<h1 className={(screen === 'player' ? 'text-[clamp(1.15rem,5.3vw,1.6rem)] leading-tight ' + playerText : (immersive ? 'text-lg leading-tight sm:text-xl' : 'text-2xl') + ' text-slate-900') + ' font-bold tracking-tight'}>{screen === 'player' ? 'Cardio intenso' : screen==='setup'?'Preparar treino':HIIT_TITLE}</h1></div>
-      {screen === 'player' && <><button type="button" aria-label={countdown.soundEnabled?'Desativar aviso sonoro':'Ativar aviso sonoro'} aria-pressed={countdown.soundEnabled} title={countdown.soundEnabled?'Aviso sonoro ativado':'Aviso sonoro desativado'} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 '+glassControl} onClick={countdown.toggleSound}>{countdown.soundEnabled?<Volume2 aria-hidden="true" className="size-5"/>:<VolumeX aria-hidden="true" className="size-5"/>}</button><button type="button" aria-label={darkPlayer ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-pressed={darkPlayer} title={darkPlayer ? 'Tema claro' : 'Tema escuro'} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 ' + glassControl} onClick={() => setPlayerTheme(theme => theme === 'light' ? 'dark' : 'light')}>{darkPlayer ? <Sun aria-hidden="true" className="size-5" /> : <Moon aria-hidden="true" className="size-5" />}</button>
-      <button type="button" aria-label="Encerrar treino" className={'hiit-glass-end min-h-11 shrink-0 rounded-full px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-red-600 disabled:opacity-50 ' + (darkPlayer ? 'text-[#FF9A9D]' : 'text-[#A82D36]')} disabled={confirmEnd} onClick={() => { updateClock((c, now) => pauseHybridClock(c, runningPhases, now)); setConfirmEnd(true); }}>Encerrar</button></>}
+      <div className="min-w-0 flex-1"><p className={'hiit-player-kicker text-[10px] font-bold uppercase tracking-wide ' + playerMuted}>Kyron / HIIT 15</p><h1 className={(screen === 'player' ? 'hiit-player-title ' + playerText : screen==='setup'?'text-lg leading-tight sm:text-xl text-slate-900':'hiit-summary-title '+playerText) + ' font-bold tracking-tight'}>{screen === 'setup'?'Preparar treino':screen==='player'?'Cardio intenso':'Resultado do treino'}</h1></div>
+      {screen === 'player' && <button type="button" aria-label={countdown.soundEnabled?'Desativar aviso sonoro':'Ativar aviso sonoro'} aria-pressed={countdown.soundEnabled} title={countdown.soundEnabled?'Aviso sonoro ativado':'Aviso sonoro desativado'} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 '+glassControl} onClick={countdown.toggleSound}>{countdown.soundEnabled?<Volume2 aria-hidden="true" className="size-5"/>:<VolumeX aria-hidden="true" className="size-5"/>}</button>}
+      {screen!=='setup' && <button type="button" aria-label={darkPlayer ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-pressed={darkPlayer} title={darkPlayer ? 'Tema claro' : 'Tema escuro'} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 ' + glassControl} onClick={() => setPlayerTheme(theme => theme === 'light' ? 'dark' : 'light')}>{darkPlayer ? <Sun aria-hidden="true" className="size-5" /> : <Moon aria-hidden="true" className="size-5" />}</button>}
+      {screen==='player'&&<button type="button" aria-label="Encerrar treino" className={'hiit-glass-end min-h-11 shrink-0 rounded-full px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-red-600 disabled:opacity-50 ' + (darkPlayer ? 'text-[#FF9A9D]' : 'text-[#A82D36]')} disabled={confirmEnd} onClick={() => { updateClock((c, now) => pauseHybridClock(c, runningPhases, now)); setConfirmEnd(true); }}>Encerrar</button>}
     </header>
-    {screen === 'player' && phase && <section data-testid="hiit-timer-panel" aria-label="Fase atual do treino" className="shrink-0 px-4 pb-2 sm:px-6">
-      <div className="flex min-w-0 items-start justify-between gap-2">
-        <h2 aria-live="polite" aria-atomic="true" className={'min-w-0 flex-1 break-words text-[clamp(1.2rem,3.6dvh,1.75rem)] font-bold leading-tight tracking-tight ' + playerText}>{phase.name}</h2>
-        <div className={'shrink-0 space-y-0.5 text-right text-[10px] font-bold uppercase leading-tight ' + playerMuted}>
+    {screen === 'player' && phase && <section data-testid="hiit-timer-panel" aria-label="Fase atual do treino" inert={hiddenBySheet} aria-hidden={hiddenBySheet?true:undefined} className="hiit-player-timer shrink-0">
+      <div className="hiit-player-phase-line">
+        <h2 aria-live="polite" aria-atomic="true" className={'hiit-player-phase-name font-bold tracking-tight ' + playerText}>{phase.name}</h2>
+        <div className={'hiit-player-phase-meta text-right font-bold uppercase leading-tight ' + playerMuted}>
           <p>{phase.round ? 'Volta ' + phase.round + '/2 · Estação ' + phase.station + '/5' : selected.label + ' · 15 min'}</p>
           <p className={'inline-flex items-center gap-1 ' + ((phase.kind === 'rest' || phase.kind === 'cooldown') ? playerRecovery : playerAccent)}><span aria-hidden="true" className="size-2 rounded-full bg-current"/>{phase.kind === 'work' ? 'Atividade' : phase.kind === 'rest' ? 'Recuperação' : phaseLabel}</p>
         </div>
       </div>
-      <div className="mt-1.5 grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] items-end gap-2">
-        <p role="timer" aria-live="off" aria-label="Tempo restante" className={'text-[clamp(3.25rem,9.3dvh,4.85rem)] font-bold leading-[0.9] tracking-[-0.055em] tabular-nums ' + (countdown.warning ? countdownColor : playerText)} data-countdown-warning={countdown.warning || undefined}>{format(Math.ceil(clock.remainingMs / 1000))}</p>
+      <div className="hiit-player-clock-line">
+        <p role="timer" aria-live="off" aria-label="Tempo restante" className={'hiit-player-clock font-bold tracking-[-0.055em] tabular-nums ' + (countdown.warning ? countdownColor : playerText)} data-countdown-warning={countdown.warning || undefined}>{format(Math.ceil(clock.remainingMs / 1000))}</p>
         <div className="min-w-0 text-right">
           <p className={'text-[11px] font-bold uppercase leading-tight ' + playerText}>{running ? (countdown.warning ? <span role="status" data-testid="hiit-countdown-warning" className={countdownColor}>Últimos 5 segundos</span> : 'Tempo restante') : <span role="status">Pausado</span>}</p>
           <p className={'mt-1 text-[11px] ' + playerMuted}>Fase de {phase.seconds} s</p>
@@ -418,7 +429,7 @@ export default function Hiit15() {
         </div>
       </div>
     </section>}
-    <div ref={contentScroll} inert={screen==='setup'&&setupSheet!==null} aria-hidden={screen==='setup'&&setupSheet!==null?true:undefined} data-testid="hiit-scroll-content" className={screen==='setup'?'hiit-setup-content':immersive ? 'min-h-0 min-w-0 flex-1 space-y-2 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-2 sm:px-6' : 'space-y-4'}>
+    <div ref={contentScroll} inert={hiddenBySheet} aria-hidden={hiddenBySheet?true:undefined} data-testid="hiit-scroll-content" className={screen==='setup'?'hiit-setup-content':screen==='player'?'hiit-player-content':'hiit-summary-content'}>
 
     {screen === 'setup' && <>
       <section className="hiit-setup-hero" aria-label="Duração e estrutura do treino">
@@ -468,20 +479,12 @@ export default function Hiit15() {
       <details className="hiit-setup-safety"><summary><ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-teal-700"/><span>Orientações de segurança</span><ChevronRight aria-hidden="true" className="size-4 shrink-0"/></summary><p>{safety} Sem esforço máximo; reduza a velocidade se perder o controle.</p></details>
     </>}
     {screen === 'player' && phase && <>
-      <section aria-label="Demonstração e execução" className="grid min-w-0 gap-2 md:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] md:items-start">
-        <div key={phase.id} data-testid="hiit-demonstration-stage" data-phase-kind={phase.kind} className={'relative isolate min-w-0 overflow-hidden rounded-[1.65rem] ' + (hiitMediaCandidates(phase,catalog)[0]?.url.startsWith('/hiit15-real/') && !hiitMediaCandidates(phase,catalog)[0]?.url.includes('/mountain-climbers-') ? 'h-[clamp(220px,calc(75vw_+_8px),360px)] sm:h-[clamp(255px,46dvh,470px)]' : 'h-[clamp(200px,34dvh,300px)] sm:h-[clamp(255px,40dvh,420px)]')}>
-          <Hiit15Media phase={phase} running={running} catalog={catalog} dark={darkPlayer} />
+      <section aria-label="Demonstração e execução" className="hiit-player-demonstration">
+        <div key={phase.id} data-testid="hiit-demonstration-stage" data-phase-kind={phase.kind} className="hiit-player-stage">
+          <Hiit15Media phase={phase} running={running} catalog={catalog} dark={darkPlayer} compact onMediaInfo={setMediaInfo}/>
         </div>
-        <section aria-label="Como executar" className={'min-w-0 px-1 py-0.5 ' + playerMuted}>
-          <p className={'text-[12px] leading-snug sm:text-sm ' + playerText}>{phase.instruction}</p>
-          {((phase.movement?.technical_tips && phase.movement.technical_tips !== phase.instruction) || (phase.movement?.equipment && phase.movement.equipment.toLocaleLowerCase('pt-BR') !== 'peso corporal')) && <details key={phase.id} className="group text-xs">
-            <summary className={'flex min-h-11 cursor-pointer list-none items-center gap-1 font-semibold [&::-webkit-details-marker]:hidden ' + playerAccent}>Técnica e adaptações <ChevronRight aria-hidden="true" className="size-3.5 group-open:rotate-90" /></summary>
-            {phase.movement?.technical_tips && phase.movement.technical_tips !== phase.instruction && <p className="pb-1 leading-relaxed">{phase.movement.technical_tips}</p>}
-            {phase.movement?.equipment && phase.movement.equipment.toLocaleLowerCase('pt-BR') !== 'peso corporal' && <p className="pb-1">Equipamento: {phase.movement.equipment}</p>}
-          </details>}
-        </section>
       </section>
-      <section aria-label="Indicadores do treino" data-testid="hiit-metrics" className="grid min-w-0 grid-cols-3 gap-1.5 sm:gap-2">
+      <section aria-label="Indicadores do treino" data-testid="hiit-metrics" className="hiit-player-metrics grid min-w-0 grid-cols-3 gap-1.5 sm:gap-2">
         <div className={metricCard} role="progressbar" aria-label="Progresso do treino" aria-valuemin={0} aria-valuemax={900} aria-valuenow={elapsed} aria-valuetext={format(elapsed) + ' de 15 minutos programados'}>
           <p className={'text-[10px] font-bold leading-tight ' + playerMuted}>Posição no treino</p><div className="flex min-w-0 items-center justify-between gap-1"><p className={'text-[clamp(1rem,4.6vw,1.35rem)] font-bold tabular-nums ' + playerText}>{format(elapsed)}</p><MetricRing dark={darkPlayer} fraction={elapsed/900}/></div><p className={'text-[10px] leading-tight ' + playerMuted}>de 15 min</p>
         </div>
@@ -492,31 +495,46 @@ export default function Hiit15() {
           <p className={'text-[10px] font-bold leading-tight ' + playerMuted}>Estações</p><div className="flex min-w-0 items-center justify-between gap-1"><p title="Só conta estações executadas até o fim" data-testid="hiit-completed-stations" className={'text-[clamp(1rem,4.6vw,1.35rem)] font-bold tabular-nums ' + playerText}>{clock.completedWork.length}/10</p><MetricRing dark={darkPlayer} recovery fraction={clock.completedWork.length/10}/></div><p className={'text-[10px] leading-tight ' + playerMuted}>concluídas</p>
         </div>
       </section>
-      <section aria-label="Próxima fase" className={'flex min-h-11 items-center gap-2 border-t px-1 py-2 ' + playerLine}>
-        <div className="min-w-0 flex-1">
-          <p className={'text-[10px] font-bold uppercase tracking-wide ' + playerRecovery}>A seguir</p>
-          <p className={'break-words text-[17px] font-semibold leading-tight ' + playerText}>{nextPhase?.name || 'Registro da sessão'}</p>
-          {nextMovement && nextMovement !== nextPhase && <p className={'break-words text-[11px] ' + playerMuted}>Depois: {nextMovement.name}</p>}
-        </div>
-        {nextPhase && <span className={'shrink-0 text-[clamp(1.3rem,5vw,1.7rem)] font-bold tabular-nums ' + (nextPhase.kind === 'rest' || nextPhase.kind === 'cooldown' ? playerRecovery : playerText)}>{format(nextPhase.seconds)}</span>}
+      <section aria-label="Próxima fase" className={'hiit-player-next ' + playerLine}>
+        <span className={'hiit-next-label font-bold uppercase tracking-wide ' + playerRecovery}>A seguir</span>
+        <p className={'hiit-next-name font-semibold leading-tight ' + playerText}>{nextPhase?.name || 'Registro da sessão'}</p>
+        {nextPhase && <span className={'hiit-next-time shrink-0 font-bold tabular-nums ' + (nextPhase.kind === 'rest' || nextPhase.kind === 'cooldown' ? playerRecovery : playerText)}>{format(nextPhase.seconds)}</span>}
       </section>
-      <SafetyDetails dark={darkPlayer} />
     </>}
-    {screen === 'summary' && <section className={card + ' space-y-4'}>
-      <h2 className="text-xl font-bold text-slate-900">{done ? 'Treino concluído' : 'Sessão parcial'}</h2>
-      <p className="text-sm text-slate-600">{selected.label} · {clock.completedWork.length}/10 estações concluídas.</p>
-      <label className="block text-sm font-semibold text-slate-800">Esforço percebido (1–10)<select className="mt-2 block min-h-12 w-full rounded-xl border border-slate-200 p-2" value={effort} onChange={e => setEffort(e.target.value ? Number(e.target.value) : '')}><option value="">Selecione</option>{Array.from({ length: 10 }, (_, i) => i + 1).map(i => <option key={i} value={i}>{i}</option>)}</select></label>
-      {liveKcal && <p className="text-sm font-semibold text-slate-900">≈ {liveKcal[0]}–{liveKcal[1]} kcal ativas estimadas</p>}<p className="text-xs text-slate-600">O registro fica neste aparelho, sem alterar métricas de musculação.</p>
-      <button className={primary + ' w-full'} disabled={effort === '' || !user || confirmDiscard} onClick={save}>Salvar sessão</button>
-      {confirmDiscard ? <div role="group" aria-label="Confirmar descarte" className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3"><p className="text-sm text-slate-700">Descartar esta sessão sem salvar? Seu histórico anterior não será alterado.</p><div className="grid grid-cols-2 gap-2"><button type="button" className={secondary} onClick={() => setConfirmDiscard(false)}>Cancelar</button><button type="button" className={primary + ' !bg-red-700'} onClick={discard}>Descartar sessão</button></div></div> : <button type="button" className={secondary + ' w-full'} onClick={() => setConfirmDiscard(true)}>Voltar à ficha sem salvar</button>}
+    {screen === 'summary' && <section className="hiit-result" data-result={done?'complete':'partial'}>
+      <div className="hiit-result-hero">
+        <div className="hiit-result-emblem" aria-hidden="true">{done?<CheckCircle2 size={38} strokeWidth={2.1}/>:<Flag size={32} strokeWidth={2.1}/>}</div>
+        <p className="hiit-result-kicker">{done?'CONQUISTA DE HOJE':'SEU PROGRESSO DE HOJE'}</p>
+        <h2 className={'hiit-result-heading '+playerText}>{done?'Treino concluído':'Sessão parcial'}</h2>
+        <p className={'hiit-result-subtitle '+playerMuted}>{selected.label} · {done?'Você completou as estações previstas.':'Cada etapa realizada conta.'}</p>
+      </div>
+      <dl className="hiit-result-metrics" aria-label="Resumo da sessão">
+        <div className="hiit-result-metric"><Timer aria-hidden="true" className="hiit-result-icon hiit-result-blue"/><dt>Tempo realizado</dt><dd><span data-testid="hiit-summary-duration">{format(actualSeconds)}</span><small>em atividade e recuperação</small></dd></div>
+        <div className="hiit-result-metric"><CheckCircle2 aria-hidden="true" className="hiit-result-icon hiit-result-green"/><dt>Estações</dt><dd><span data-testid="hiit-summary-stations">{clock.completedWork.length}/10</span><small>concluídas</small></dd></div>
+        <div className="hiit-result-metric"><Flame aria-hidden="true" className="hiit-result-icon hiit-result-amber"/><dt>Kcal ativas</dt><dd><span data-testid="hiit-summary-kcal">{liveKcal?'≈ '+liveKcal[0]+'–'+liveKcal[1]:'—'}</span><small>{liveKcal?'estimativa':'sem estimativa'}</small></dd></div>
+      </dl>
+      <div className="hiit-effort-card">
+        <div className="hiit-effort-heading">
+          <div><label htmlFor="hiit-effort" className="hiit-effort-label">Esforço percebido (1–10)</label><p id="hiit-effort-hint">Como você se sentiu? Deslize ou toque na escala.</p></div>
+          <output htmlFor="hiit-effort" data-testid="hiit-effort-value" className="hiit-effort-value">{effort===''?'—':effort}<small>/10</small></output>
+        </div>
+        <input id="hiit-effort" type="range" min={1} max={10} step={1} value={effort===''?5:effort} aria-describedby="hiit-effort-hint hiit-effort-description" aria-valuetext={effort===''?'Não informado. Use as setas para ajustar ou Enter para confirmar 5.':effort+' de 10, '+effortDescription(effort)} className="hiit-effort-slider" data-unselected={effort===''} style={{'--hiit-effort-percent':effort===''?'0%':((effort-1)/9*100)+'%'} as React.CSSProperties} onChange={e=>setEffort(Number(e.currentTarget.value))} onPointerUp={e=>{if(effort==='')setEffort(Number(e.currentTarget.value));}} onKeyDown={e=>{if(effort===''&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setEffort(Number(e.currentTarget.value));}}}/>
+        <div className="hiit-effort-scale" aria-hidden="true"><span>1 · Muito leve</span><span>10 · Máximo</span></div>
+        <p id="hiit-effort-description" data-testid="hiit-effort-description" className="hiit-effort-description">{effort===''?'Selecione um número':effortDescription(effort)}</p>
+      </div>
+      <p className={'hiit-result-note '+playerMuted}>O registro fica neste aparelho, sem alterar métricas de musculação.</p>
+      <div className="hiit-result-actions">
+        <button type="button" className="hiit-result-save" disabled={effort === '' || !user || confirmDiscard} onClick={save}>Salvar sessão</button>
+        {confirmDiscard ? <div role="group" aria-label="Confirmar descarte" className={'space-y-2 rounded-xl border p-3 '+playerSurface+' '+playerLine}><p className={'text-sm '+playerText}>Descartar esta sessão sem salvar? Seu histórico anterior não será alterado.</p><div className="grid grid-cols-2 gap-2"><button type="button" className={secondary} onClick={() => setConfirmDiscard(false)}>Cancelar</button><button type="button" className={primary + ' !bg-red-700'} onClick={discard}>Descartar sessão</button></div></div> : <button type="button" className="hiit-result-discard" onClick={() => setConfirmDiscard(true)}>Voltar à ficha sem salvar</button>}
+      </div>
     </section>}
-    {screen === 'saved' && <section className={card + ' space-y-4'}><h2 className="text-xl font-bold text-slate-900">Sessão registrada</h2><p className="text-sm text-slate-600">Inclua dias de recuperação entre sessões intensas.</p><button className={primary + ' w-full'} onClick={() => navigate('history', { tab: 'timed' })}>Ver histórico</button><button className={secondary + ' w-full'} onClick={() => navigate('dashboard')}>Voltar ao início</button></section>}
+    {screen === 'saved' && <section className="hiit-result" data-result="complete"><div className="hiit-result-hero"><div className="hiit-result-emblem" aria-hidden="true"><CheckCircle2 size={38}/></div><h2 className={'hiit-result-heading '+playerText}>Sessão registrada</h2><p className={playerMuted}>Inclua dias de recuperação entre sessões intensas.</p></div><div className="hiit-result-actions"><button className="hiit-result-save" onClick={() => navigate('history', { tab: 'timed' })}>Ver histórico</button><button className="hiit-result-discard" onClick={() => navigate('dashboard')}>Voltar ao início</button></div></section>}
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     </div>
-    {immersive && <div data-testid="hiit-action-dock" role="group" aria-label={screen === 'setup' ? 'Iniciar o treino' : 'Controles do treino'} inert={screen==='setup'&&setupSheet!==null} aria-hidden={screen==='setup'&&setupSheet!==null?true:undefined} className={screen === 'setup' ? actionDock+' hiit-setup-dock' : 'shrink-0 border-t px-4 pt-1.5 sm:px-6 [padding-bottom:max(0.5rem,env(safe-area-inset-bottom))] ' + playerLine + ' hiit-glass-dock'}>
-      <p className={'mb-1 text-[11px] font-medium leading-tight ' + (screen === 'player' ? (darkPlayer ? 'text-[#D8C4A4]' : 'text-[#80500E]') : 'text-[#80500E]')}>{urgentSafety}</p>
+    {immersive && <div data-testid="hiit-action-dock" role="group" aria-label={screen === 'setup' ? 'Iniciar o treino' : 'Controles do treino'} inert={hiddenBySheet} aria-hidden={hiddenBySheet?true:undefined} className={screen === 'setup' ? actionDock+' hiit-setup-dock' : 'hiit-player-dock shrink-0 border-t ' + playerLine + ' hiit-glass-dock'}>
+      {screen==='setup'?<p className="mb-1 text-[11px] font-medium leading-tight text-[#80500E]">{urgentSafety}</p>:<button type="button" className="hiit-player-guide-button" aria-label="Guia: técnica, segurança e fonte do vídeo" aria-describedby="hiit-player-warning" aria-expanded={guideOpen} aria-haspopup="dialog" disabled={confirmEnd} onClick={e=>openPlayerGuide(e.currentTarget)}><ShieldCheck aria-hidden="true" className="hiit-guide-shield"/><span id="hiit-player-warning">{urgentSafety}</span><span aria-hidden="true" className="hiit-guide-label">Guia <ChevronRight className="size-3.5"/></span></button>}
       {screen === 'setup' ? <button type="button" className="hiit-glass-primary hiit-setup-start" onClick={start}><Play aria-hidden="true" className="size-5"/><span>Iniciar treino · 15 min</span></button> : <>
-        <div className="mx-auto grid max-w-md grid-cols-3 items-end gap-2 text-center">
+        <div className="hiit-player-controls mx-auto grid max-w-md grid-cols-3 items-end gap-2 text-center">
           <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={clock.index === 0 || confirmEnd} onClick={() => updateClock((c, now) => moveHybridClock(c, runningPhases, -1, now))}><span className={'grid size-[54px] place-items-center rounded-full ' + glassControl}><SkipBack aria-hidden="true" className="size-6"/></span>Voltar fase</button>
           <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-xs font-bold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerText} disabled={confirmEnd} onClick={() => updateClock((c, now) => c.endAt === null ? resumeHybridClock(c, runningPhases, now) : pauseHybridClock(c, runningPhases, now))}><span className={'hiit-glass-primary grid size-[72px] place-items-center rounded-full ' + (darkPlayer ? 'text-[#092038]' : 'text-white')}>{running ? <Pause aria-hidden="true" className="size-8"/> : <Play aria-hidden="true" className="size-8"/>}</span>{running ? 'Pausar' : 'Retomar'}</button>
           <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={confirmEnd} onClick={() => updateClock((c, now) => moveHybridClock(c, runningPhases, 1, now))}><span className={'grid size-[54px] place-items-center rounded-full ' + glassControl}><SkipForward aria-hidden="true" className="size-6"/></span>Pular fase</button>
@@ -525,6 +543,15 @@ export default function Hiit15() {
       </>}
     </div>}
 
+    {screen==='player'&&guideOpen&&phase&&<SetupSheet title="Guia do exercício" subtitle={phase.name+' · treino pausado'} playerGuide onClose={()=>setGuideOpen(false)}>
+      <div className="hiit-player-guide-content">
+        <section aria-label="Como executar"><h3>Como executar</h3><p>{phase.instruction}</p>{phase.movement?.technical_tips&&phase.movement.technical_tips!==phase.instruction&&<><h3>Técnica e adaptações</h3><p>{phase.movement.technical_tips}</p></>}{phase.movement?.equipment&&phase.movement.equipment.toLocaleLowerCase('pt-BR')!=='peso corporal'&&<p><b>Equipamento:</b> {phase.movement.equipment}</p>}</section>
+        {nextMovement&&nextMovement!==nextPhase&&<section><h3>Depois da próxima fase</h3><p>{nextMovement.name}</p></section>}
+        <section className="hiit-player-guide-safety"><h3><ShieldCheck aria-hidden="true" className="size-4"/> Orientações de segurança</h3><p>{safety}</p></section>
+        {mediaInfo&&<section aria-label="Fonte do vídeo"><h3>Fonte da demonstração</h3><p><HiitMediaAttribution info={mediaInfo} showLicense/></p></section>}
+        <p className="hiit-guide-reminder">Ao fechar este guia, o treino continua pausado. Toque em Retomar quando estiver pronto.</p>
+      </div>
+    </SetupSheet>}
     {screen==='setup'&&setupSheet==='preview'&&previewPhase&&<SetupSheet title={previewPhase.name} subtitle={'Demonstração e técnica · '+previewPhase.seconds+'s'+(previewPhase.kind==='rest'?' após cada estação':'')} onClose={closeSetupSheet}>
       <WorkoutSetupPreview key={previewPhase.id} name={previewPhase.name} media={phaseSetupMedia(previewPhase,catalog)} instruction={previewPhase.instruction} technique={previewPhase.movement?.technical_tips} equipment={previewPhase.movement?.equipment} impact={previewPhase.movement?.impact}/>
     </SetupSheet>}
