@@ -9,12 +9,10 @@ export function useWorkoutCountdownCue(phaseKey: string | undefined, remainingMs
   function toggleSound(){
     if(soundEnabled){setSoundEnabled(false);return;}
     try{
-      if(typeof window.AudioContext==='function'){
-        const audio=(context.current as AudioContext|null)??new window.AudioContext();
-        context.current=audio;
-        void audio.resume().catch(()=>{});
-      }
-      setSoundEnabled(true);
+      if(typeof window.AudioContext!=='function')return;
+      const audio=(context.current as AudioContext|null)??new window.AudioContext();
+      context.current=audio;
+      void audio.resume().then(()=>setSoundEnabled(audio.state==='running')).catch(()=>setSoundEnabled(false));
     }catch{setSoundEnabled(false);}
   }
   useEffect(()=>{
