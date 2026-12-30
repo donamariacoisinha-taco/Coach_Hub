@@ -200,6 +200,23 @@ describe('Acesso ao HIIT 15', () => {
       act(()=>vi.advanceTimersByTime(20000)); expect(value()).not.toBe(paused);
     } finally {vi.useRealTimers();}
   });
+  it('destaca somente os últimos cinco segundos, sem alterar o relógio e som opcional por padrão desligado',async()=>{
+    render(<Hiit15/>);
+    await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
+    vi.useFakeTimers({toFake:['setInterval','clearInterval','performance']});
+    try{
+      fireEvent.click(screen.getByRole('button',{name:startName}));
+      expect(screen.getByRole('button',{name:'Ativar aviso sonoro'}).getAttribute('aria-pressed')).toBe('false');
+      act(()=>vi.advanceTimersByTime(54000));
+      expect(screen.queryByTestId('hiit-countdown-warning')).toBeNull();
+      act(()=>vi.advanceTimersByTime(1000));
+      expect(screen.getByTestId('hiit-countdown-warning')).toBeTruthy();
+      expect(screen.getByRole('timer').textContent).toBe('0:05');
+      act(()=>vi.advanceTimersByTime(5000));
+      expect(screen.queryByTestId('hiit-countdown-warning')).toBeNull();
+      expect(screen.getByRole('timer').textContent).toBe('1:00');
+    }finally{vi.useRealTimers();}
+  });
   it('aproveita peso, idade, altura e sexo do perfil sem gravar alterações', async () => {
     mocks.profile={id:'test-user',weight:89,age:49,height:1.81,sex:'masculino'};
     render(<Hiit15 />);openEnergy();

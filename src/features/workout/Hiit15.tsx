@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Pause, Play, ShieldCheck, Moon, Sun, SkipBack, SkipForward, MoreHorizontal, ArrowLeftRight, BookOpen, X, Image as ImageIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, ShieldCheck, Moon, Sun, SkipBack, SkipForward, MoreHorizontal, ArrowLeftRight, BookOpen, X, Volume2, VolumeX, Image as ImageIcon } from 'lucide-react';
 import { useNavigation } from '../../navigation/navigation';
 import { useAuthStore } from '../../store/authStore';
 import { exerciseApi } from '../../lib/api/exerciseApi';
 import { useUserStore } from '../../store/userStore';
 import './hiit15Player.css';
+import { useWorkoutCountdownCue } from './useWorkoutCountdownCue';
 import { ExerciseReplaceScreen } from '../../components/ExerciseReplaceScreen';
 import { Hiit15Media, hiitMediaCandidates } from './Hiit15Media';
 import type { Exercise } from '../../types';
@@ -143,7 +144,7 @@ function StationThumbnail({ movement, catalog, index, showIndex = true }: { move
   const candidates = hiitMediaCandidates({ id: 'setup-thumbnail', kind: 'work', name: movement.name, seconds: 1, instruction: '', movement }, catalog);
   // Built-ins have exact original posters; an arbitrary catalog replacement only gets its actual catalog image.
   const source = movement.id.startsWith('hiit15:')
-    ? (candidates.find(item => item.source === 'real')?.poster ?? candidates.find(item => item.source === 'approved')?.poster ?? candidates.find(item => item.kind === 'image' && item.source === 'poster')?.url)
+    ? (candidates.find(item => (item.source === 'real' || item.source === 'synthetic' || item.source === 'approved') && item.poster)?.poster ?? candidates.find(item => item.kind === 'image' && item.source === 'poster')?.url)
     : candidates.find(item => item.kind === 'image' && item.source === 'catalog')?.url;
   const [failedSource, setFailedSource] = useState<string | undefined>();
   return <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-100 sm:h-14 sm:w-14">
@@ -336,6 +337,8 @@ export default function Hiit15() {
     if (contentScroll.current) contentScroll.current.scrollTop = 0;
   }, [screen, phase?.id]);
   const running = clock.endAt !== null;
+  const countdown = useWorkoutCountdownCue(screen === 'player' ? phase?.id : undefined, clock.remainingMs, running);
+  const countdownColor = darkPlayer ? 'text-[#FFD37C]' : 'text-[#9A5800]';
   const elapsed = Math.floor(hybridProgress(clock, runningPhases));
   const phaseLabel = phase?.kind === 'rest' ? 'Recuperação ativa' : phase ? HYBRID_PHASE_LABEL[phase.kind] : '';
   const immersive = screen === 'setup' || screen === 'player';
@@ -356,7 +359,7 @@ export default function Hiit15() {
     <header inert={screen==='setup'&&setupSheet!==null} aria-hidden={screen==='setup'&&setupSheet!==null?true:undefined} className={'flex items-center justify-between gap-1.5 ' + (immersive ? 'shrink-0 px-4 py-2 sm:px-6 sm:py-3' : '')}>
       {screen==='setup'&&<button type="button" aria-label="Voltar" className="hiit-glass-control hiit-setup-back" onClick={goBack}><ChevronLeft aria-hidden="true" className="size-5"/></button>}
       <div className="min-w-0 flex-1">{(screen === 'player'||screen==='setup') && <p className={'text-[10px] font-bold uppercase tracking-wide ' + playerMuted}>Kyron / HIIT 15</p>}<h1 className={(screen === 'player' ? 'text-[clamp(1.15rem,5.3vw,1.6rem)] leading-tight ' + playerText : (immersive ? 'text-lg leading-tight sm:text-xl' : 'text-2xl') + ' text-slate-900') + ' font-bold tracking-tight'}>{screen === 'player' ? 'Cardio intenso' : screen==='setup'?'Preparar treino':HIIT_TITLE}</h1></div>
-      {screen === 'player' && <><button type="button" aria-label={darkPlayer ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-pressed={darkPlayer} title={darkPlayer ? 'Tema claro' : 'Tema escuro'} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 ' + glassControl} onClick={() => setPlayerTheme(theme => theme === 'light' ? 'dark' : 'light')}>{darkPlayer ? <Sun aria-hidden="true" className="size-5" /> : <Moon aria-hidden="true" className="size-5" />}</button>
+      {screen === 'player' && <><button type="button" aria-label={countdown.soundEnabled?'Desativar aviso sonoro':'Ativar aviso sonoro'} aria-pressed={countdown.soundEnabled} title={countdown.soundEnabled?'Aviso sonoro ativado':'Aviso sonoro desativado'} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 '+glassControl} onClick={countdown.toggleSound}>{countdown.soundEnabled?<Volume2 aria-hidden="true" className="size-5"/>:<VolumeX aria-hidden="true" className="size-5"/>}</button><button type="button" aria-label={darkPlayer ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-pressed={darkPlayer} title={darkPlayer ? 'Tema claro' : 'Tema escuro'} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 ' + glassControl} onClick={() => setPlayerTheme(theme => theme === 'light' ? 'dark' : 'light')}>{darkPlayer ? <Sun aria-hidden="true" className="size-5" /> : <Moon aria-hidden="true" className="size-5" />}</button>
       <button type="button" aria-label="Encerrar treino" className={'hiit-glass-end min-h-11 shrink-0 rounded-full px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-red-600 disabled:opacity-50 ' + (darkPlayer ? 'text-[#FF9A9D]' : 'text-[#A82D36]')} disabled={confirmEnd} onClick={() => { updateClock((c, now) => pauseHybridClock(c, runningPhases, now)); setConfirmEnd(true); }}>Encerrar</button></>}
     </header>
     {screen === 'player' && phase && <section data-testid="hiit-timer-panel" aria-label="Fase atual do treino" className="shrink-0 px-4 pb-2 sm:px-6">
@@ -368,12 +371,12 @@ export default function Hiit15() {
         </div>
       </div>
       <div className="mt-1.5 grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] items-end gap-2">
-        <p role="timer" aria-live="off" aria-label="Tempo restante" className={'text-[clamp(3.25rem,9.3dvh,4.85rem)] font-bold leading-[0.9] tracking-[-0.055em] tabular-nums ' + playerText}>{format(Math.ceil(clock.remainingMs / 1000))}</p>
+        <p role="timer" aria-live="off" aria-label="Tempo restante" className={'text-[clamp(3.25rem,9.3dvh,4.85rem)] font-bold leading-[0.9] tracking-[-0.055em] tabular-nums ' + (countdown.warning ? countdownColor : playerText)} data-countdown-warning={countdown.warning || undefined}>{format(Math.ceil(clock.remainingMs / 1000))}</p>
         <div className="min-w-0 text-right">
-          <p className={'text-[11px] font-bold uppercase leading-tight ' + playerText}>{running ? 'Tempo restante' : <span role="status">Pausado</span>}</p>
+          <p className={'text-[11px] font-bold uppercase leading-tight ' + playerText}>{running ? (countdown.warning ? <span role="status" data-testid="hiit-countdown-warning" className={countdownColor}>Últimos 5 segundos</span> : 'Tempo restante') : <span role="status">Pausado</span>}</p>
           <p className={'mt-1 text-[11px] ' + playerMuted}>Fase de {phase.seconds} s</p>
           <div data-testid="hiit-phase-progress" role="progressbar" aria-label="Tempo restante da fase" aria-valuemin={0} aria-valuemax={phase.seconds} aria-valuenow={Math.ceil(clock.remainingMs / 1000)} aria-valuetext={Math.ceil(clock.remainingMs / 1000) + ' de ' + phase.seconds + ' segundos restantes'} className={'mt-1.5 h-1.5 overflow-hidden rounded-full ' + (darkPlayer ? 'bg-[#243248]' : 'bg-[#DCE5EF]')}>
-            <div className={'h-full rounded-full ' + (phase.kind === 'rest' || phase.kind === 'cooldown' ? (darkPlayer ? 'bg-[#75DEBB]' : 'bg-[#087F78]') : (darkPlayer ? 'bg-[#79B8FF]' : 'bg-[#0066E5]'))} style={{width:Math.max(0,Math.min(100,clock.remainingMs/(phase.seconds*1000)*100)) + '%'}}/>
+            <div className={'h-full rounded-full ' + (countdown.warning ? (darkPlayer ? 'bg-[#FFD37C]' : 'bg-[#B86D09]') : phase.kind === 'rest' || phase.kind === 'cooldown' ? (darkPlayer ? 'bg-[#75DEBB]' : 'bg-[#087F78]') : (darkPlayer ? 'bg-[#79B8FF]' : 'bg-[#0066E5]'))} style={{width:Math.max(0,Math.min(100,clock.remainingMs/(phase.seconds*1000)*100)) + '%'}}/>
           </div>
         </div>
       </div>
@@ -424,7 +427,7 @@ export default function Hiit15() {
     </>}
     {screen === 'player' && phase && <>
       <section aria-label="Demonstração e execução" className="grid min-w-0 gap-2 md:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] md:items-start">
-        <div key={phase.id} data-testid="hiit-demonstration-stage" data-phase-kind={phase.kind} className={'relative isolate min-w-0 overflow-hidden rounded-[1.65rem] ' + (hiitMediaCandidates(phase,catalog)[0]?.source === 'real' && !hiitMediaCandidates(phase,catalog)[0]?.url.includes('/mountain-climbers-') ? 'h-[clamp(220px,calc(75vw_+_8px),360px)] sm:h-[clamp(255px,46dvh,470px)]' : 'h-[clamp(200px,34dvh,300px)] sm:h-[clamp(255px,40dvh,420px)]')}>
+        <div key={phase.id} data-testid="hiit-demonstration-stage" data-phase-kind={phase.kind} className={'relative isolate min-w-0 overflow-hidden rounded-[1.65rem] ' + (hiitMediaCandidates(phase,catalog)[0]?.url.startsWith('/hiit15-real/') && !hiitMediaCandidates(phase,catalog)[0]?.url.includes('/mountain-climbers-') ? 'h-[clamp(220px,calc(75vw_+_8px),360px)] sm:h-[clamp(255px,46dvh,470px)]' : 'h-[clamp(200px,34dvh,300px)] sm:h-[clamp(255px,40dvh,420px)]')}>
           <Hiit15Media phase={phase} running={running} catalog={catalog} dark={darkPlayer} />
         </div>
         <section aria-label="Como executar" className={'min-w-0 px-1 py-0.5 ' + playerMuted}>
