@@ -131,3 +131,7 @@
 @media (max-width:340px) {.funcional-setup-content,.funcional-sheet-content {padding-left:14px;padding-right:14px;} .funcional-setup-overview-row{gap:3px;} .funcional-level-guide{font-size:.61rem;} .funcional-swipe-row[data-revealed="true"] .funcional-station-identity {padding:7px;gap:5px;} .funcional-swipe-row[data-revealed="true"] .funcional-station-identity>span:first-child {width:34px;height:34px;} .funcional-revealed-actions{width:51%;} }
 @media (prefers-reduced-motion:reduce) {.funcional-level-thumb{transition:none;}}
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more) {.funcional-level-thumb {background:#0066e5;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;} .funcional-setup-sheet-backdrop {background:rgba(19,36,58,.55);} }
+
+/* The GymPlan collection uses reviewed 4:3 videos, with no duplicated blurred
+   athlete or cropped feet. The existing scroll surface preserves the fixed timer/dock. */
+.gymplan-media-stage {width:100%; max-width:560px; margin-inline:auto; height:auto;}
