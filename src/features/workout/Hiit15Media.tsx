@@ -129,7 +129,9 @@ const mediaVersion = '?v=3d-20261226';
 const clipPoster = (id: string) => illustratedRoot + id + '.webp' + mediaVersion;
 const approved = (file: string): Demo => ({ kind: 'video', source: 'approved', url: approvedRoot + file, poster: '/hiit15-real/approved-' + file.replace('-40s.mp4','.webp'), repeat: true });
 const illustration = (id: string): Demo[] => [
+  ...(id==='step-burpee'?[{kind:'video',source:'illustrated',url:'/hiit15-media/step-burpee-crop-v1.mp4',poster:'/hiit15-media/step-burpee-crop-v1.webp',repeat:true} as Demo]:[]),
   { kind: 'video', source: 'illustrated', url: illustratedRoot + id + '.mp4' + mediaVersion, repeat: true },
+  ...(id==='step-burpee'?[{kind:'image',source:'poster',url:'/hiit15-media/step-burpee-crop-v1.webp'} as Demo]:[]),
   { kind: 'image', source: 'poster', url: clipPoster(id) },
 ];
 const exactMovements: Record<string, { names: readonly string[]; approved?: string }> = {
@@ -267,7 +269,7 @@ export function Hiit15Media({ phase, running, catalog, dark = false }: { phase: 
     media.kind === 'image' ? 'Imagem de referência' :
     'Vídeo de referência · siga seu ritmo';
   const showPlay = running && isVideo && (!motionAllowed || ended || blocked);
-  const expandedReal = media?.kind === 'video' && media.url.startsWith('/hiit15-real/') && !media.url.includes('/mountain-climbers-');
+  const expandedReal = media?.kind === 'video' && ((media.url.startsWith('/hiit15-real/') && !media.url.includes('/mountain-climbers-')) || media.url.includes('/step-burpee-crop-v1.mp4'));
   return <figure className={'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[1.65rem] border ' + (dark ? 'border-[#243248] bg-[#0E1A2C]' : 'border-[#E1E7F0] bg-[#EDF2F8]')}>
     <div className="relative min-h-0 flex-1 overflow-hidden" data-framing={expandedReal ? 'expanded' : undefined}>
       {/* A soft, matching frame fills any remaining aspect-ratio gaps without cropping the athlete. */}

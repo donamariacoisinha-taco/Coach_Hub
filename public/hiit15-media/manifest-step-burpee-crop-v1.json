@@ -1,0 +1,25 @@
+{
+  "source": "Kyron local 3D demonstration (original step-burpee.mp4)",
+  "description": "Reframing only. Same 132 frames, 24fps, 5.5s, no audio; crop 392×344 at x104,y12 from 640×360, Lanczos scale to 784×688. Complete athlete preserved in every decoded frame; thresholded dark-pixel bounds x96–647 y80–672; minimum margin 15px. Not photorealistic; original files retained as fallback.",
+  "original": {
+    "file": "step-burpee.mp4",
+    "sha256": "98b0b6f7af5ceab18351764f32f1f1ef89002b72ccbca105db70c13e4e0da64e"
+  },
+  "fps": 24,
+  "frames": 132,
+  "durationSeconds": 5.5,
+  "width": 784,
+  "height": 688,
+  "assets": [
+    {
+      "file": "step-burpee-crop-v1.mp4",
+      "bytes": 251446,
+      "sha256": "0475b6636bdfcd27b6082fee42dfa94cd3932f28d61a8f42068845dbb4e39bec"
+    },
+    {
+      "file": "step-burpee-crop-v1.webp",
+      "bytes": 7328,
+      "sha256": "0a960d4a0870eb71ba3cd285dcf4a487f49492961e5dab87b4aa88c56f93eacd"
+    }
+  ]
+}

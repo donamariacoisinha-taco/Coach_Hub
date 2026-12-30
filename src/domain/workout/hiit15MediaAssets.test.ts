@@ -30,4 +30,11 @@ describe('Vídeos 3D originais HIIT 15', () => {
     }
     expect(manifest.clips.reduce((sum, clip) => sum + clip.videoBytes + clip.posterBytes, 0)).toBeLessThan(1_500_000);
   });
+  it('preserva o burpee 3D original e valida o reenquadramento sem mudança no tempo do movimento',()=>{
+    const m=JSON.parse(readFileSync(resolve(root,'manifest-step-burpee-crop-v1.json'),'utf8'));
+    expect(m).toMatchObject({fps:24,frames:132,durationSeconds:5.5,width:784,height:688});
+    expect(hash(readFileSync(resolve(root,m.original.file)))).toBe(m.original.sha256);
+    for(const asset of m.assets){const data=readFileSync(resolve(root,asset.file));expect(data.length).toBe(asset.bytes);expect(hash(data)).toBe(asset.sha256);}
+  });
+
 });
