@@ -187,9 +187,20 @@ describe('Demonstrações do HIIT 15', () => {
     expect(screen.getByText(/realista gerada por IA/)).toBeTruthy();
     for (const phase of [hiitPlan('moderate')[0],hiitPlan('moderate')[2]]) {
       const candidates=hiitMediaCandidates(phase,[]);
-      expect(candidates[0].source).toBe('approved');
+      expect(candidates[0].source).toBe('real');
       expect(candidates.some(x=>/\/hiit15-real\/(gentle-)?march-v2/.test(x.url))).toBe(false);
     }
+  });
+  it('usa uma corrida leve real distinta da marcha, sem alterar recuperação ou Funcional',()=>{
+    const hiit=hiitPlan('moderate'),funcional=funcionalPlan('moderate');
+    expect(hiitMediaCandidates(hiit[0],[])[0]).toMatchObject({source:'real',url:'/hiit15-real/gentle-march-nilov-v9.mp4'});
+    expect(hiitMediaCandidates(hiit[2],[])[0]).toMatchObject({source:'real',url:'/hiit15-real/light-jog-olsen-v9.mp4'});
+    expect(hiitMediaCandidates(funcional[2],[])[0].url).toBe('/hiit15-real/march-v4.mp4');
+    expect(hiitMediaCandidates(funcional[0],[])[0].url).toBe('/hiit15-real/gentle-march-nilov-v9.mp4');
+    expect(hiitMediaCandidates(hiit.find(p=>p.kind==='rest')!,[])[0].url).toBe('/hiit15-real/gentle-march-hd-v3.mp4');
+    expect(hiit[0].seconds).toBe(60);expect(hiit[2].seconds).toBe(60);
+    render(<Hiit15Media phase={hiit[2]} running catalog={[]}/>);
+    expect(screen.getByLabelText('Demonstração: Corrida leve ou marcha rápida').parentElement?.getAttribute('data-framing')).toBe('wide-real');
   });
   it('respeita redução de movimento e só reproduz mediante ação explícita durante o treino', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
@@ -203,9 +214,9 @@ describe('Demonstrações do HIIT 15', () => {
     const phase = hiitPlan('moderate')[0];
     const { rerender } = render(<Hiit15Media phase={phase} running={true} catalog={[]} />);
     const media = screen.getByLabelText('Demonstração: Marcha progressiva');
-    expect(media.getAttribute('src')).toBe('/hiit15-real/gentle-march-hd-v3.mp4');
-    expect(media.getAttribute('poster')).toBe('/hiit15-real/gentle-march-hd-v3.webp');
-    expect(media.parentElement?.getAttribute('data-framing')).toBe('wide-hd');
+    expect(media.getAttribute('src')).toBe('/hiit15-real/gentle-march-nilov-v9.mp4');
+    expect(media.getAttribute('poster')).toBe('/hiit15-real/gentle-march-nilov-v9.webp');
+    expect(media.parentElement?.getAttribute('data-framing')).toBe('wide-real');
     expect(media.parentElement?.querySelector('.blur-xl')).toBeNull();
     expect((media as HTMLVideoElement).loop).toBe(true);
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
@@ -214,10 +225,14 @@ describe('Demonstrações do HIIT 15', () => {
     const previousPlays = vi.mocked(HTMLMediaElement.prototype.play).mock.calls.length;
     rerender(<Hiit15Media phase={phase} running={true} catalog={[]} />);
     expect(vi.mocked(HTMLMediaElement.prototype.play).mock.calls.length).toBeGreaterThan(previousPlays);
-    expect(screen.getByText(/Demonstração ilustrativa/)).toBeTruthy();
+    expect(screen.getByText(/Vídeo real · siga seu ritmo/)).toBeTruthy();
     fireEvent.ended(media);
     expect((media as HTMLVideoElement).currentTime).toBe(0);
     fireEvent.error(media);
+    const hd=screen.getByLabelText('Demonstração: Marcha progressiva');
+    expect(hd.getAttribute('src')).toBe('/hiit15-real/gentle-march-hd-v3.mp4');
+    expect(hd.getAttribute('poster')).toBe('/hiit15-real/gentle-march-hd-v3.webp');
+    fireEvent.error(hd);
     const wide = screen.getByLabelText('Demonstração: Marcha progressiva');
     expect(wide.getAttribute('src')).toBe('/hiit15-real/gentle-march-wide-v2.mp4');
     expect(wide.getAttribute('poster')).toBe('/hiit15-real/gentle-march-wide-v2.webp');

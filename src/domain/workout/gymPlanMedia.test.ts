@@ -85,6 +85,21 @@ describe('Vídeos GymPlan revisados e alternativas silenciosas',()=>{
     expect(m.sequence[1].end).toBe(m.duration);
     expect(m.frames).toBe(m.sequence[0].frames+m.sequence[1].frames);
   });
+  it('confere as duas novas demos de marcha e corrida leve, suas fontes e bytes',()=>{
+    const root=resolve(process.cwd(),'public/hiit15-real');
+    const m=JSON.parse(readFileSync(resolve(root,'manifest-v9-march-jog.json'),'utf8'));
+    expect(m.clips.map((c:any)=>c.id)).toEqual(['gentle-march','light-jog']);
+    for(const c of m.clips){
+      expect(c.source).toBe('real');expect([c.width,c.height,c.tracks]).toEqual([1232,814,1]);
+      expect([c.sar,c.dar]).toEqual(['1:1','56:37']);
+      const encoded=readFileSync(resolve(root,c.file));
+      const pasp=encoded.indexOf('pasp');expect(pasp).toBeGreaterThan(0);
+      expect(encoded.readUInt32BE(pasp+4)).toBe(1);expect(encoded.readUInt32BE(pasp+8)).toBe(1);
+      expect(createHash('sha256').update(readFileSync(resolve(root,c.file))).digest('hex')).toBe(c.videoSha256);
+      expect(createHash('sha256').update(readFileSync(resolve(root,c.poster))).digest('hex')).toBe(c.posterSha256);
+      expect(c.licenseUrl).toBe('https://www.pexels.com/license/');
+    }
+  });
   it('confere hashes e pôsteres dos três novos vídeos revisados',()=>{
     const root=resolve(process.cwd(),'public/hiit15-real');
     const manifest=JSON.parse(readFileSync(resolve(root,'manifest-v6-priority.json'),'utf8'));
