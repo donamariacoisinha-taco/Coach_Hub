@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HIIT_STANDARD, HIIT_ALTERNATIVES, hiitPlan } from '../../domain/workout/hiit15';
 import { funcionalPlan } from '../../domain/workout/funcional15';
-import { Hiit15Media, hiitMediaCandidates } from './Hiit15Media';
+import { Hiit15Media, HiitMediaAttribution, hiitMediaCandidates } from './Hiit15Media';
 const phaseFor = (movement: (typeof HIIT_STANDARD)[number]) => ({ ...hiitPlan('moderate')[3], movement, name: movement.name });
 describe('Demonstrações do HIIT 15', () => {
   beforeEach(() => {
@@ -262,4 +262,32 @@ describe('Demonstrações do HIIT 15', () => {
     fireEvent.error(illustrated);
     expect(screen.getByRole('img', { name: 'Demonstração: Marcha progressiva' }).getAttribute('src')).toContain('gentle-march.webp');
   });
+  it('modo compacto elimina faixa de fonte, mantém rotulagem e reporta a mídia realmente exibida inclusive fallback',()=>{
+    const phase=phaseFor(HIIT_STANDARD[0]);
+    const onMediaInfo=vi.fn();
+    render(<Hiit15Media phase={phase} running catalog={[]} compact onMediaInfo={onMediaInfo}/>);
+    const media=screen.getByLabelText('Demonstração: '+phase.name) as HTMLVideoElement;
+    expect(media.getAttribute('src')).toBe('/hiit15-real/high-knees-v6.mp4');
+    expect(screen.getByText('EM LOOP · VÍDEO REAL')).toBeTruthy();
+    expect(media.closest('figure')?.querySelector('figcaption')?.classList.contains('sr-only')).toBe(true);
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(onMediaInfo).toHaveBeenLastCalledWith(expect.objectContaining({credit:expect.objectContaining({creator:'MART PRODUCTION',provider:'Pexels'})}));
+    fireEvent.error(media);
+    expect(onMediaInfo).toHaveBeenLastCalledWith(expect.objectContaining({credit:expect.objectContaining({creator:'Yaroslav Shuraev',provider:'Pexels'})}));
+    const info=onMediaInfo.mock.calls.at(-1)?.[0];
+    cleanup();render(<HiitMediaAttribution info={info} showLicense/>);
+    expect(screen.getByRole('link',{name:'Yaroslav Shuraev / Pexels'}).getAttribute('href')).toContain('pexels.com/video/');
+    expect(screen.getByRole('link',{name:'Licença de uso'}).getAttribute('href')).toBe('https://www.pexels.com/license/');
+  });
+  it('mantém origem de IA / Creative Commons e nota legal DVIDS quando exibidas no guia',()=>{
+    const media=hiitMediaCandidates(phaseFor(HIIT_STANDARD[4]),[])[0];
+    render(<HiitMediaAttribution info={{caption:'Demonstração realista gerada por IA',credit:media.credit}} showLicense/>);
+    expect(screen.getByText('Demonstração realista gerada por IA')).toBeTruthy();
+    expect(screen.getByRole('link',{name:'GymPlan / namnq / CC0'}).getAttribute('href')).toContain('workout-free-videos');
+    expect(screen.getByRole('link',{name:'Licença de uso'}).getAttribute('href')).toBe('https://creativecommons.org/publicdomain/zero/1.0/');
+    cleanup();render(<HiitMediaAttribution info={{caption:'Vídeo real',credit:{creator:'Capt. Matthew Holfinger',provider:'DVIDS',url:'https://www.dvidshub.net/video/549347/lateral-squat-jump'}}} showLicense/>);
+    expect(screen.getByText(/does not imply or constitute DoW endorsement/)).toBeTruthy();
+    expect(screen.getByRole('link',{name:'Capt. Matthew Holfinger / DVIDS'})).toBeTruthy();
+  });
+
 });

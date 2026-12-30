@@ -185,7 +185,11 @@ describe('Acesso ao HIIT 15', () => {
     for (let i = 0; i < 5; i++) fireEvent.click(screen.getByRole('button', { name: 'Pular fase' }));
     expect(screen.getByRole('heading', { name: 'Cardio da biblioteca' })).toBeTruthy();
     expect(screen.getByLabelText('Tempo restante').textContent).toBe('0:45');
-    expect(screen.getByText('Movimento controlado')).toBeTruthy();
+    const guideButton=screen.getByRole('button',{name:'Guia: técnica, segurança e fonte do vídeo'});
+    fireEvent.click(guideButton);expect(within(screen.getByRole('dialog')).getByText('Movimento controlado')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button',{name:'Concluir'}));expect(document.activeElement).toBe(guideButton);
+    expect(screen.getByRole('button',{name:'Retomar'})).toBeTruthy();
+    fireEvent.click(screen.getByRole('button',{name:'Retomar'}));
     fireEvent.click(screen.getByRole('button', { name: 'Pausar' }));
     expect(screen.getByRole('button', { name: 'Retomar' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Encerrar treino' }));
@@ -212,7 +216,7 @@ describe('Acesso ao HIIT 15', () => {
     expect(screen.getByRole('timer', { name: 'Tempo restante' })).toBeTruthy();
     expect(screen.getByRole('progressbar', {name: 'Tempo restante da fase'})).toBeTruthy();
     expect(screen.getByTestId('hiit-metrics')).toBeTruthy();
-    expect(screen.getByText('Orientações de segurança')).toBeTruthy();
+    expect(screen.getByRole('button',{name:'Guia: técnica, segurança e fonte do vídeo'})).toBeTruthy();
     const dock = screen.getByTestId('hiit-action-dock');
     const content = screen.getByTestId('hiit-scroll-content');
     expect(content.contains(dock)).toBe(false);
@@ -413,4 +417,91 @@ describe('Acesso ao HIIT 15', () => {
     closeSheet();openSheet();
     expect(document.activeElement).toBe(screen.getByRole('button',{name:'Fechar editar ficha'}));
   });
+  it('mantém resumo e controles na grade compacta e abre guia modal que pausa e devolve foco',async()=>{
+    render(<Hiit15/>);await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
+    fireEvent.click(screen.getByRole('button',{name:startName}));
+    const main=screen.getByTestId('hiit-main');
+    expect(main.hasAttribute('data-hiit-player')).toBe(true);
+    const content=screen.getByTestId('hiit-scroll-content');
+    const dock=screen.getByTestId('hiit-action-dock');
+    expect(content.classList.contains('hiit-player-content')).toBe(true);
+    expect(content.contains(screen.getByTestId('hiit-demonstration-stage'))).toBe(true);
+    expect(content.contains(screen.getByTestId('hiit-metrics'))).toBe(true);
+    expect(content.contains(screen.getByRole('region',{name:'Próxima fase'}))).toBe(true);
+    expect(content.contains(dock)).toBe(false);
+    expect(screen.queryByText(/Comece com passos leves/)).toBeNull();
+    const guide=within(dock).getByRole('button',{name:/Guia: técnica/});
+    expect(guide.getAttribute('aria-describedby')).toBe('hiit-player-warning');
+    expect(guide.textContent).toContain('Pare e procure avaliação');
+    fireEvent.click(guide);
+    const modal=screen.getByRole('dialog',{name:'Guia do exercício'});
+    expect(modal.getAttribute('aria-modal')).toBe('true');
+    expect(within(modal).getByText(/Comece com passos leves/)).toBeTruthy();
+    expect(within(modal).getByText(/Técnica antes da velocidade/)).toBeTruthy();
+    expect(content.hasAttribute('inert')).toBe(true);
+    expect(dock.hasAttribute('inert')).toBe(true);
+    expect(screen.getByTestId('mock-hiit-media').getAttribute('data-running')).toBe('false');
+    fireEvent.keyDown(modal,{key:'Escape'});
+    expect(document.activeElement).toBe(guide);
+    expect(screen.getByRole('button',{name:'Retomar'})).toBeTruthy();
+    fireEvent.click(screen.getByRole('button',{name:'Retomar'}));
+    expect(screen.getByTestId('mock-hiit-media').getAttribute('data-running')).toBe('true');
+    fireEvent.click(screen.getByRole('button',{name:'Ativar tema escuro'}));
+    fireEvent.click(guide);
+    expect(main.getAttribute('data-player-theme')).toBe('dark');
+    expect(screen.getByRole('dialog',{name:'Guia do exercício'})).toBeTruthy();
+  });
+  it('resultado parcial usa apenas tempo efetivamente contado, kcal reais ou ausência de estimativa, slider sem valor inicial e sem salvar por si',async()=>{
+    render(<Hiit15/>);await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
+    vi.useFakeTimers({toFake:['setInterval','clearInterval','performance']});
+    try{
+      fireEvent.click(screen.getByRole('button',{name:startName}));
+      act(()=>vi.advanceTimersByTime(12000));
+      fireEvent.click(screen.getByRole('button',{name:'Pausar'}));
+      act(()=>vi.advanceTimersByTime(25000));
+      fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
+      fireEvent.click(screen.getByRole('button',{name:'Encerrar treino'}));
+      fireEvent.click(screen.getByRole('button',{name:'Encerrar'}));
+      expect(screen.getByRole('heading',{name:'Sessão parcial'})).toBeTruthy();
+      expect(screen.getByTestId('hiit-summary-duration').textContent).toBe('0:12');
+      expect(screen.getByTestId('hiit-summary-stations').textContent).toBe('0/10');
+      expect(screen.getByTestId('hiit-summary-kcal').textContent).toBe('—');
+      const slider=screen.getByRole('slider',{name:'Esforço percebido (1–10)'}) as HTMLInputElement;
+      expect(slider.type).toBe('range');expect(slider.min).toBe('1');expect(slider.max).toBe('10');expect(slider.step).toBe('1');
+      expect(screen.getByTestId('hiit-effort-value').textContent).toBe('—/10');
+      const save=screen.getByRole('button',{name:'Salvar sessão'}) as HTMLButtonElement;
+      expect(save.disabled).toBe(true);
+      fireEvent.keyDown(slider,{key:'Enter'});
+      expect(screen.getByTestId('hiit-effort-value').textContent).toBe('5/10');expect(save.disabled).toBe(false);
+      fireEvent.change(slider,{target:{value:'8'}});
+      expect(screen.getByTestId('hiit-effort-description').textContent).toBe('Intenso');
+      expect(slider.getAttribute('aria-valuetext')).toBe('8 de 10, Intenso');
+      fireEvent.click(screen.getByRole('button',{name:'Ativar tema escuro'}));
+      expect(screen.getByTestId('hiit-main').getAttribute('data-player-theme')).toBe('dark');
+      fireEvent.click(screen.getByRole('button',{name:'Voltar à ficha sem salvar'}));
+      expect(save.disabled).toBe(true);
+      fireEvent.click(screen.getByRole('button',{name:'Descartar sessão'}));
+      expect(readHiitHistory(localStorage,'test-user')).toEqual([]);
+    }finally{vi.useRealTimers();}
+  });
+  it('conquista completa mostra duração e estações do relógio e mesma estimativa ativa calculada, sem mudar o histórico',async()=>{
+    render(<Hiit15/>);await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
+    openEnergy();fireEvent.change(screen.getByLabelText('Seu peso (kg) para ativar o contador'),{target:{value:'80'}});closeSheet();
+    vi.useFakeTimers({toFake:['setInterval','clearInterval','performance']});
+    try{
+      fireEvent.click(screen.getByRole('button',{name:startName}));
+      // All timed phases, no skips. Last tick changes screen to summary.
+      act(()=>vi.advanceTimersByTime(900000));
+      expect(screen.getByRole('heading',{name:'Treino concluído'})).toBeTruthy();
+      expect(screen.getByTestId('hiit-summary-duration').textContent).toBe('15:00');
+      expect(screen.getByTestId('hiit-summary-stations').textContent).toBe('10/10');
+      expect(screen.getByTestId('hiit-summary-kcal').textContent).toMatch(/^≈ \d+–\d+$/);
+      expect(screen.getByRole('button',{name:'Salvar sessão'}).hasAttribute('disabled')).toBe(true);
+      fireEvent.change(screen.getByRole('slider'),{target:{value:'7'}});
+      fireEvent.click(screen.getByRole('button',{name:'Salvar sessão'}));
+      expect(screen.getByRole('heading',{name:'Sessão registrada'})).toBeTruthy();
+      expect(readHiitHistory(localStorage,'test-user')[0]).toMatchObject({effort:7,completedStations:10,status:'complete'});
+    }finally{vi.useRealTimers();}
+  });
+
 });
