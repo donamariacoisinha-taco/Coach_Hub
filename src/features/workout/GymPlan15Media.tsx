@@ -14,16 +14,19 @@ function GymPlanRecovery({nextPhase,dark}:{nextPhase?:FuncionalPhase;dark:boolea
   const [failedPoster,setFailedPoster]=useState<string>();
   const tone=dark?'bg-[#152133] text-[#9BAEC9] border-[#243248]':'bg-white text-slate-600 border-[#E1E7F0]';
   const headingTone=dark?'text-[#F4F8FE]':'text-[#111E33]';
-  const accent=dark?'text-[#75DEBB]':'text-[#087F78]';
+  const hasPoster=Boolean(next?.image_url&&failedPoster!==next.image_url);
   return <section data-testid="gymplan-recovery-preview" data-has-next={Boolean(next)} aria-label="Recuperação e próxima fase" className={'gymplan-recovery rounded-[1.65rem] border '+tone}>
+    {next&&<figure className="gymplan-recovery-next">
+      <div className="gymplan-recovery-visual" data-has-poster={hasPoster}>
+        {hasPoster&&<img src={next.image_url} alt={'Prévia estática: '+next.name} onError={()=>setFailedPoster(next.image_url)} decoding="async" className="gymplan-recovery-poster"/>}
+        <div className="gymplan-recovery-meta"><p className="gymplan-recovery-label">A seguir</p>{nextPhase&&<span aria-label={'Duração: '+nextPhase.seconds+' segundos'} className="gymplan-recovery-duration">{Math.floor(nextPhase.seconds/60)}:{String(nextPhase.seconds%60).padStart(2,'0')}</span>}</div>
+      </div>
+      <figcaption><p className={'gymplan-recovery-name '+headingTone}>{next.name}</p></figcaption>
+    </figure>}
     <div className="gymplan-recovery-copy">
       <p className={'gymplan-recovery-title '+headingTone}>Recupere o fôlego</p>
-      <p className="mt-1 text-xs sm:text-sm">Respire com calma. Prepare-se sem iniciar o próximo exercício.</p>
+      <p className="mt-1 text-xs sm:text-sm">Respire com calma. Prepare-se sem iniciar o próximo exercício. Pause se precisar.</p>
     </div>
-    {next&&<figure className="gymplan-recovery-next">
-      {next.image_url&&failedPoster!==next.image_url&&<img src={next.image_url} alt={'Prévia estática: '+next.name} onError={()=>setFailedPoster(next.image_url)} decoding="async" className="gymplan-recovery-poster"/>}
-      <figcaption><p className={'gymplan-recovery-label '+accent}>A seguir</p><p className={'gymplan-recovery-name '+headingTone}>{next.name}</p></figcaption>
-    </figure>}
   </section>;
 }
 

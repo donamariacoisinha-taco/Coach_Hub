@@ -53,6 +53,18 @@ describe('GymPlan 15 — fluxo de preparação e treino',()=>{
   expect(within(recovery).getByAltText('Prévia estática: Flexão de braços no solo').getAttribute('src')).toBe('/gymplan15-media/push-up.webp');
   expect(within(recovery).getByText('A seguir')).toBeTruthy();
   expect(within(recovery).getByText(/sem iniciar o próximo exercício/)).toBeTruthy();
+  expect(within(recovery).getByText(/Pause se precisar/)).toBeTruthy();
+  expect(within(recovery).getByText('0:30')).toBeTruthy();
+  expect(within(recovery).getByLabelText('Duração: 30 segundos').parentElement?.closest('[data-has-poster]')?.getAttribute('data-has-poster')).toBe('true');
+  expect(screen.getAllByText('A seguir')).toHaveLength(1);
+  expect(screen.queryByText('Respire naturalmente e prepare a próxima estação. Pause se precisar de mais tempo.')).toBeNull();
+  expect(screen.queryByRole('region',{name:'Próxima fase'})).toBeNull();
+  expect(within(screen.getByTestId('funcional-action-dock')).queryByText(/Dor no peito/)).toBeNull();
+  const security=screen.getByText('Orientações de segurança',{exact:true}).closest('details')!;
+  expect(security.textContent).toContain('Dor no peito, sensação de desmaio, tontura ou falta de ar desproporcional? Pare e procure avaliação.');
+  expect(security.open).toBe(false);
+  fireEvent.click(security.querySelector('summary')!);
+  expect(security.open).toBe(true);
   expect(document.querySelector('video')).toBeNull();
   fireEvent.click(screen.getByRole('button',{name:'Encerrar treino'}));
   fireEvent.click(within(screen.getByRole('group',{name:'Confirmar encerramento'})).getByRole('button',{name:'Encerrar'}));
