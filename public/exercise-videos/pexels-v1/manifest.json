@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "license": "https://www.pexels.com/license/",
+  "sourceHelp": "https://help.pexels.com/hc/en-us/articles/360042295214-Can-I-use-the-photos-and-videos-for-a-commercial-project",
+  "note": "Demonstrações instrucionais, não endosso do aplicativo. Nenhum vídeo existente foi substituído; originais preservados. Vinculação só após implantação oficial e revalidação do catálogo público.",
+  "verifiedPublicCatalogCount": 1149,
+  "assets": [
+    {
+      "exerciseId": "4f0a57ac-38f7-42ef-9ff6-9c1bf93b6b14",
+      "name": "Gato-Camelo (Mobilidade de Coluna)",
+      "path": "/exercise-videos/pexels-v1/cat-cow-nilov-7531379.mp4",
+      "videoUrl": "https://kyron.uno/exercise-videos/pexels-v1/cat-cow-nilov-7531379.mp4",
+      "sha256": "cbf16c99f1048e779f2ee697d65c2fbdd9e23c613115656d5fd9ffaad4acf743",
+      "bytes": 380531,
+      "video": {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 540,
+        "height": 790,
+        "pix_fmt": "yuv420p",
+        "duration": "14.250000"
+      },
+      "existingStaticAsset": false,
+      "credit": {
+        "creator": "Mikhail Nilov",
+        "sourceUrl": "https://www.pexels.com/video/elderly-woman-exercising-7531379/",
+        "license": "Pexels License",
+        "licenseUrl": "https://www.pexels.com/license/",
+        "changes": "Recorte vertical moderado, comprimido e sem áudio; quatro apoios, flexão e extensão de coluna visíveis."
+      }
+    },
+    {
+      "exerciseId": "8cece536-e18a-4542-9b5b-732e2ea62805",
+      "name": "Alongamento de ombro cruzado",
+      "path": "/exercise-videos/pexels-v1/cross-body-shoulder-stretch-nilov-8456769.mp4",
+      "videoUrl": "https://kyron.uno/exercise-videos/pexels-v1/cross-body-shoulder-stretch-nilov-8456769.mp4",
+      "sha256": "5f4f02cd35fe3b1ac3d173f23ed66070eab850ce8de28f80ee0e545ea34405b4",
+      "bytes": 287671,
+      "video": {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 640,
+        "height": 360,
+        "pix_fmt": "yuv420p",
+        "duration": "8.000000"
+      },
+      "existingStaticAsset": false,
+      "credit": {
+        "creator": "Mikhail Nilov",
+        "sourceUrl": "https://www.pexels.com/video/a-woman-stretching-her-arms-8456769/",
+        "license": "Pexels License",
+        "licenseUrl": "https://www.pexels.com/license/",
+        "changes": "Trecho de 8 s que mostra a troca de braços, sem áudio."
+      }
+    },
+    {
+      "exerciseId": "b1cda976-418d-4f7e-a04e-68db46f084b1",
+      "name": "Alongamento sentado de posteriores unilateral",
+      "path": "/exercise-videos/pexels-v1/seated-hamstring-stretch-nilov-8456791.mp4",
+      "videoUrl": "https://kyron.uno/exercise-videos/pexels-v1/seated-hamstring-stretch-nilov-8456791.mp4",
+      "sha256": "3d7fede97e7827dda9c6dc42789bb20c874c74d3ffe63b8ce60aa607af734a54",
+      "bytes": 226737,
+      "video": {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 640,
+        "height": 360,
+        "pix_fmt": "yuv420p",
+        "duration": "9.916667"
+      },
+      "existingStaticAsset": false,
+      "credit": {
+        "creator": "Mikhail Nilov",
+        "sourceUrl": "https://www.pexels.com/video/woman-doing-stretching-8456791/",
+        "license": "Pexels License",
+        "licenseUrl": "https://www.pexels.com/license/",
+        "changes": "Ciclo de 9,9 s; uma perna estendida e a outra flexionada. Troque de lado, mantenha coluna neutra e amplitude confortável."
+      }
+    },
+    {
+      "exerciseId": "bfa8aa00-9d67-44f4-8277-184b556fb0d1",
+      "name": "Flexão com mãos elevadas no banco",
+      "path": "/exercise-videos/pexels-v1/incline-pushup-rdne-8402109.mp4",
+      "videoUrl": "https://kyron.uno/exercise-videos/pexels-v1/incline-pushup-rdne-8402109.mp4",
+      "sha256": "1ae0b74edad864786d762fec75b279185ff85dd27aadf7ea81754cedd875ecd9",
+      "bytes": 276617,
+      "video": {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 720,
+        "height": 406,
+        "pix_fmt": "yuv420p",
+        "duration": "6.916667"
+      },
+      "existingStaticAsset": false,
+      "credit": {
+        "creator": "RDNE Stock Project",
+        "sourceUrl": "https://www.pexels.com/video/a-woman-doing-push-ups-on-the-wooden-bench-8402109/",
+        "license": "Pexels License",
+        "licenseUrl": "https://www.pexels.com/license/",
+        "changes": "Ciclo usado no Híbrido, versão silenciosa e comprimida para o catálogo."
+      }
+    },
+    {
+      "exerciseId": "f40c434d-1723-4ba9-b7e8-79b8d339c4f3",
+      "name": "Postura da criança",
+      "path": "/funcional15-media/childs-pose-pexels-v1.mp4",
+      "videoUrl": "https://kyron.uno/funcional15-media/childs-pose-pexels-v1.mp4",
+      "sha256": "9a84bc9dcc7831e4ff8c658b013576b7cb097ded594f911d80a679e403e15507",
+      "bytes": 970167,
+      "video": {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1280,
+        "height": 720,
+        "pix_fmt": "yuv420p",
+        "duration": "11.120000"
+      },
+      "existingStaticAsset": true,
+      "credit": {
+        "creator": "Mikhail Nilov",
+        "sourceUrl": "https://www.pexels.com/video/side-view-of-an-elderly-man-doing-the-child-s-pose-7500544/",
+        "license": "Pexels License",
+        "licenseUrl": "https://www.pexels.com/license/",
+        "changes": "Arquivo já validado do Funcional, sem duplicação; entrada e saída da postura."
+      }
+    },
+    {
+      "exerciseId": "6b785405-b375-4c78-89be-ed6968233ddd",
+      "name": "Mountain climber",
+      "path": "/hiit15-real/mountain-climbers-v1.mp4",
+      "videoUrl": "https://kyron.uno/hiit15-real/mountain-climbers-v1.mp4",
+      "sha256": "b010f3f5194a9bd37d5a8c5c1e0bf0b4d4269a79ab08a6222d783ca21a89ad6b",
+      "bytes": 61638,
+      "video": {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 630,
+        "height": 402,
+        "pix_fmt": "yuv420p",
+        "duration": "2.208333"
+      },
+      "existingStaticAsset": true,
+      "credit": {
+        "creator": "Polina Tankilevitch",
+        "sourceUrl": "https://www.pexels.com/video/woman-doing-mountain-climbers-exercise-6525469/",
+        "license": "Pexels License",
+        "licenseUrl": "https://www.pexels.com/license/",
+        "changes": "Arquivo já validado do HIIT, recortado e sem áudio."
+      }
+    },
+    {
+      "exerciseId": "861dddd2-cc61-4aee-a25f-eb077c5ffb67",
+      "name": "Burpee",
+      "path": "/hiit15-real/burpees-v3.mp4",
+      "videoUrl": "https://kyron.uno/hiit15-real/burpees-v3.mp4",
+      "sha256": "698fdd0530f6fff6feb6205cdc4f40c760072a9c557d9cdddaf58a73a6e30bba",
+      "bytes": 505623,
+      "video": {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 640,
+        "height": 444,
+        "pix_fmt": "yuv420p",
+        "duration": "5.000000"
+      },
+      "existingStaticAsset": true,
+      "credit": {
+        "creator": "Pavel Danilyuk",
+        "sourceUrl": "https://www.pexels.com/video/a-man-doing-burpees-8858142/",
+        "license": "Pexels License",
+        "licenseUrl": "https://www.pexels.com/license/",
+        "changes": "Arquivo já validado do HIIT, recortado e sem áudio; flexão e salto visíveis."
+      }
+    },
+    {
+      "exerciseId": null,
+      "name": "Afundo reverso com peso corporal",
+      "path": "/exercise-videos/pexels-v1/reverse-lunge-nilov-8456719.mp4",
+      "videoUrl": "https://kyron.uno/exercise-videos/pexels-v1/reverse-lunge-nilov-8456719.mp4",
+      "sha256": "6cd57a66f29c93aa3994fa443e393c7ce9c9759c39b3ed0c1306d2bb679b3404",
+      "bytes": 431692,
+      "video": {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 540,
+        "height": 790,
+        "pix_fmt": "yuv420p",
+        "duration": "12.000000"
+      },
+      "existingStaticAsset": false,
+      "credit": {
+        "creator": "Mikhail Nilov",
+        "sourceUrl": "https://www.pexels.com/video/a-woman-doing-reverse-lunges-8456719/",
+        "license": "Pexels License",
+        "licenseUrl": "https://www.pexels.com/license/",
+        "changes": "Duas repetições alternadas, 12 s, recorte vertical moderado e sem áudio."
+      }
+    }
+  ],
+  "proposedNewExercise": {
+    "name": "Afundo reverso com peso corporal",
+    "commercial_alias": "Bodyweight Reverse Lunge",
+    "muscle_group": "Pernas",
+    "muscle_group_id": "5fb8f656-5104-4850-ae17-9644461bedf3",
+    "type": "bodyweight",
+    "equipment": "Peso corporal",
+    "difficulty_level": "beginner",
+    "movement_pattern": "lunge",
+    "plane": "sagittal",
+    "training_goal": "hypertrophy",
+    "tags": "lunge, peso corporal, quadríceps, glúteos",
+    "description": "Afundo alternado dando um passo para trás, sem carga externa.",
+    "instructions": "Em pé, dê um passo para trás e flexione os dois joelhos até uma amplitude confortável. Apoie bem o pé da frente, mantenha o joelho alinhado ao pé e retorne com controle. Alterne as pernas. Use apoio para equilíbrio se necessário.",
+    "secondary_muscles": [
+      "Glúteos"
+    ],
+    "video_url": "https://kyron.uno/exercise-videos/pexels-v1/reverse-lunge-nilov-8456719.mp4",
+    "is_active": true,
+    "user_id": null
+  },
+  "preservedExisting": [
+    {
+      "id": "17f6fd9a-ed73-4c29-b8df-e99dc306680f",
+      "name": "Agachamento búlgaro",
+      "reason": "Já tem vídeo GymPlan equivalente; não substituir."
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ownGymVideoCredit } from './ownGymCatalogMedia';
+import { pexelsVideoCredit } from './pexelsCatalogMedia';
 
 export function exerciseVideoKind(value?: string | null): 'native' | 'youtube' | null {
   if (!value) return null;
@@ -24,6 +25,7 @@ export default function ExerciseMediaPreview({ name, image, video }: { key?: str
   const kind = exerciseVideoKind(video);
   const native = kind === 'native' && !failed;
   const ownGym = ownGymVideoCredit(video);
+  const pexels = pexelsVideoCredit(video);
   return <div className="w-full h-full flex flex-col items-center justify-center gap-2">
     {native && !playingImage ? <video
       aria-label={`Demonstração de ${name}`}
@@ -35,6 +37,10 @@ export default function ExerciseMediaPreview({ name, image, video }: { key?: str
     {ownGym && <div className="text-xs text-inherit text-center opacity-80">
       <p>Animação 3D · <a href={ownGym.catalogUrl} target="_blank" rel="noopener noreferrer" className="underline">{ownGym.creator}</a> · <a href={ownGym.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline">{ownGym.license}</a></p>
       <p><a href={ownGym.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">Fonte original: {ownGym.sourceExercise}</a>. {ownGym.changes}</p>
+    </div>}
+    {pexels && <div className="text-xs text-inherit text-center opacity-80">
+      <p>Vídeo demonstrativo · <a href={pexels.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">{pexels.creator} / Pexels</a> · <a href={pexels.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline">{pexels.license}</a></p>
+      <p>{pexels.changes}</p>
     </div>}
     {native && image && <button className="min-h-11 px-4 rounded-xl bg-slate-500/20 text-xs font-semibold text-inherit" onClick={() => setPlayingImage(!playingImage)}>{playingImage ? 'Ver vídeo' : 'Ver imagem'}</button>}
     {kind === 'youtube' && <a href={video!} target="_blank" rel="noopener noreferrer" className="min-h-11 flex items-center px-4 rounded-xl bg-slate-500/20 text-sm font-semibold">Ver vídeo no YouTube</a>}
