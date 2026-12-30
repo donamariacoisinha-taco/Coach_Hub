@@ -234,4 +234,20 @@ describe('Ficha Garmin',()=>{
   fireEvent.click(screen.getByRole('button',{name:'Reiniciar fase atual'}));
   expect(screen.getByRole('timer').textContent).toBe('1:00');expect(audio.currentTime).toBe(0);
  });
+
+ it('só após Salvar exibe resumo real, sem contar pausas ou fases puladas',()=>{
+  render(<Garmin15/>);fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
+  act(()=>vi.advanceTimersByTime(12000));
+  fireEvent.click(screen.getByRole('button',{name:'Pausar'}));act(()=>vi.advanceTimersByTime(5000));
+  fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
+  fireEvent.click(screen.getByRole('button',{name:'Continuar'}));act(()=>vi.advanceTimersByTime(5000));
+  fireEvent.click(screen.getByRole('button',{name:'Encerrar treino'}));fireEvent.click(screen.getByRole('button',{name:'Confirmar'}));
+  expect(readGarminHistory(localStorage,'guest-test')).toHaveLength(0);
+  expect(screen.queryByRole('region',{name:'Resumo da sessão salva'})).toBeNull();
+  fireEvent.click(screen.getByRole('button',{name:'Salvar sessão'}));
+  const history=readGarminHistory(localStorage,'guest-test');expect(history).toHaveLength(1);
+  expect(history[0]).toMatchObject({activeSeconds:17,recoverySeconds:0,completedStations:0,calories:null});
+  expect(screen.getByRole('region',{name:'Resumo da sessão salva'})).toBeTruthy();
+  expect(screen.getByRole('img',{name:'0:17 de movimento, 0:00 de recuperação'})).toBeTruthy();
+ });
 });

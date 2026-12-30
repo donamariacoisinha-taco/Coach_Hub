@@ -1,4 +1,4 @@
-import { type HybridClock, type HybridPhase, tickHybridClock, moveHybridClock } from './hybrid15';
+import { type HybridClock, type HybridPhase, addRecordedPhaseTime, tickHybridClock, moveHybridClock } from './hybrid15';
 
 const videoNames: Record<string,string> = {
   'warm-1':'marcha-no-lugar', 'warm-2':'mobilidade', 'warm-3':'passo-lateral',
@@ -54,8 +54,8 @@ export function syncHybridVideo(clock: HybridClock, phases: HybridPhase[], phase
   const phase = phases[clock.index];
   if (!phase || phase.id !== phaseId || !videoForPhase(phase) || !Number.isFinite(elapsed)) return clock;
   if (ended && clock.endAt !== null) {
-    return tickHybridClock({...clock, endAt:now, remainingMs:0}, phases, now);
+    return tickHybridClock({...addRecordedPhaseTime(clock,phase,clock.remainingMs), endAt:now, remainingMs:0}, phases, now);
   }
   const remainingMs = Math.max(0, Math.min(phase.seconds*1000, (phase.seconds-elapsed)*1000));
-  return remainingMs === clock.remainingMs ? clock : {...clock,remainingMs};
+  return remainingMs === clock.remainingMs ? clock : {...addRecordedPhaseTime(clock,phase,clock.endAt===null?0:Math.max(0,clock.remainingMs-remainingMs)),remainingMs};
 }

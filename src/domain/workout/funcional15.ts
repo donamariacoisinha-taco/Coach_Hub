@@ -101,6 +101,7 @@ export function saveFuncionalPreference(storage: StoragePort, user: string, pref
 export interface FuncionalSession {
   id: string; completedAt: string; level: FuncionalLevel; names: string[];
   completedStations: number; status: 'complete' | 'partial'; effort: number;
+  activeSeconds?:number; recoverySeconds?:number;
 }
 export function readFuncionalHistory(storage: StoragePort, user: string): FuncionalSession[] {
   if (!user) return [];
