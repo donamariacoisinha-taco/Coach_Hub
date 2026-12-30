@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ownGymVideoCredit } from './ownGymCatalogMedia';
 
 export function exerciseVideoKind(value?: string | null): 'native' | 'youtube' | null {
   if (!value) return null;
@@ -22,6 +23,7 @@ export default function ExerciseMediaPreview({ name, image, video }: { key?: str
   const [failed, setFailed] = useState(false);
   const kind = exerciseVideoKind(video);
   const native = kind === 'native' && !failed;
+  const ownGym = ownGymVideoCredit(video);
   return <div className="w-full h-full flex flex-col items-center justify-center gap-2">
     {native && !playingImage ? <video
       aria-label={`Demonstração de ${name}`}
@@ -30,6 +32,10 @@ export default function ExerciseMediaPreview({ name, image, video }: { key?: str
       className="max-h-[55vh] min-h-0 w-full object-contain rounded-2xl"
     /> : image ? <img src={image} alt={name} className="min-h-0 max-h-[55vh] w-full object-contain rounded-2xl" referrerPolicy="no-referrer"/> : <p className="text-sm text-white">Demonstração indisponível.</p>}
     {isGymPlanVideo(video) && <p className="text-xs text-inherit text-center opacity-80">Demonstração por IA · Gym Plan (CC0)</p>}
+    {ownGym && <div className="text-xs text-inherit text-center opacity-80">
+      <p>Animação 3D · <a href={ownGym.catalogUrl} target="_blank" rel="noopener noreferrer" className="underline">{ownGym.creator}</a> · <a href={ownGym.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline">{ownGym.license}</a></p>
+      <p><a href={ownGym.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">Fonte original: {ownGym.sourceExercise}</a>. {ownGym.changes}</p>
+    </div>}
     {native && image && <button className="min-h-11 px-4 rounded-xl bg-slate-500/20 text-xs font-semibold text-inherit" onClick={() => setPlayingImage(!playingImage)}>{playingImage ? 'Ver vídeo' : 'Ver imagem'}</button>}
     {kind === 'youtube' && <a href={video!} target="_blank" rel="noopener noreferrer" className="min-h-11 flex items-center px-4 rounded-xl bg-slate-500/20 text-sm font-semibold">Ver vídeo no YouTube</a>}
     {failed && image && <p className="text-xs opacity-80">Vídeo indisponível; mostrando a imagem.</p>}
