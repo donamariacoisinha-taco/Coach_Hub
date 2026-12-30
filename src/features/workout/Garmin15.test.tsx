@@ -42,6 +42,21 @@ describe('Ficha Garmin',()=>{
   fireEvent.error(video);expect(screen.getByAltText('Referência de duas posições: Alternância de pernas cruzada').getAttribute('src')).toBe('/garmin15-media/crossclimber.png');
   expect(readGarminHistory(localStorage,'guest-test')).toHaveLength(0);
  });
+ it('apresenta duas repetições em vídeo silencioso do agachamento do prisioneiro, preservando a imagem de reserva e a narração',()=>{
+  render(<Garmin15/>);fireEvent.click(screen.getByRole('button',{name:'Ver técnica de Agachamento do prisioneiro'}));
+  let video=screen.getByLabelText('Demonstração: Agachamento do prisioneiro') as HTMLVideoElement;
+  expect(video.getAttribute('src')).toBe('/garmin15-media/prisoner-squat-flow-v1.mp4');
+  expect(video.getAttribute('poster')).toBe('/garmin15-media/prisoner-squat-flow-v1.webp');
+  expect(video.muted&&video.loop).toBe(true);expect(screen.getByText(/Google Flow/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Fechar'}));fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
+  for(let i=0;i<3;i++)fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
+  video=screen.getByLabelText('Demonstração: Agachamento do prisioneiro') as HTMLVideoElement;
+  expect(video.getAttribute('src')).toBe('/garmin15-media/prisoner-squat-flow-v1.mp4');
+  expect(document.querySelector('audio')?.getAttribute('src')).toBe('/garmin15-audio/continuous/s4.mp3');
+  expect(screen.getByRole('timer').textContent).toBe('1:00');
+  fireEvent.error(video);expect(screen.getByAltText('Referência de duas posições: Agachamento do prisioneiro').getAttribute('src')).toBe('/garmin15-media/prisoner.png');
+  expect(readGarminHistory(localStorage,'guest-test')).toHaveLength(0);
+ });
  it('começa em 60s e respeita a pausa; pula sem completar estações; encerra com slider e descarta sem salvar',()=>{
   render(<Garmin15/>);fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
   expect(screen.getByRole('timer').textContent).toBe('1:00');expect(screen.getByRole('heading',{name:'Agachamento'})).toBeTruthy();
