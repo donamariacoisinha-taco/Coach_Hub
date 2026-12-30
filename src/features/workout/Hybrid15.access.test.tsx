@@ -60,7 +60,7 @@ describe('Acesso ao Híbrido 15', () => {
     }
   });
   it('associa os 27 vídeos originais às quatro semanas e alternativa 35/25', () => {
-    const names: Record<string,string> = {'warm-1':'marcha-no-lugar','warm-2':'mobilidade','warm-3':'passo-lateral','station-1':'agachamento-cadeira','station-2':'flexao-inclinada-pexels-v1','station-3':'remada-mochila','station-4':'marcha-rapida','station-5':'dead-bug-owngym-v1','cool-1':'panturrilha','cool-2':'quadriceps','cool-3':'peito','cool-4':'posterior'};
+    const names: Record<string,string> = {'warm-1':'marcha-no-lugar','warm-2':'mobilidade-shared-v4','warm-3':'passo-lateral','station-1':'agachamento-cadeira','station-2':'flexao-inclinada-pexels-v1','station-3':'remada-mochila','station-4':'marcha-rapida-shared-v4','station-5':'dead-bug-owngym-v1','cool-1':'panturrilha-owngym-v1','cool-2':'quadriceps','cool-3':'peito','cool-4':'posterior'};
     const used = new Set<string>();
     for (const [week,alternative] of [[1,false],[2,false],[3,false],[4,false],[4,true]] as const) {
       const plan = hybridPlan(week,alternative);
@@ -95,7 +95,7 @@ describe('Acesso ao Híbrido 15', () => {
     const deadBug = plan.find(p=>p.kind==='work'&&p.station===5)!;
     rerender(<Hybrid15Media phase={deadBug} running narration={false} onNarrationChange={onNarrationChange} onVideoProgress={onVideoProgress}/>);
     expect(screen.getByLabelText('Vídeo: Dead bug alternado').getAttribute('src')).toBe('/hybrid15-media/dead-bug-owngym-v1-25s.mp4');
-    for (const [id,name] of [['cool-1','panturrilha'],['cool-2','quadriceps'],['cool-3','peito'],['cool-4','posterior']]) {
+    for (const [id,name] of [['cool-1','panturrilha-owngym-v1'],['cool-2','quadriceps'],['cool-3','peito'],['cool-4','posterior']]) {
       const stretch=plan.find(p=>p.id===id)!;
       expect(stretch.seconds).toBe(30);
       rerender(<Hybrid15Media phase={stretch} running narration={false} onNarrationChange={onNarrationChange} onVideoProgress={onVideoProgress}/>);
@@ -134,6 +134,20 @@ describe('Acesso ao Híbrido 15', () => {
     fireEvent.error(video);
     expect(video.getAttribute('src')).toBe('/hybrid15-media/dead-bug-25s.mp4');
   });
+  it('usa marcha sem salto, mobilidade real e panturrilha com dois lados, sem misturar as fases',()=>{
+    const phases=hybridPlan(1);
+    for(const [phase,expected] of [[phases.find(p=>p.kind==='work'&&p.station===4)!,'marcha-rapida-shared-v4-25s.mp4'],[phases.find(p=>p.id==='warm-2')!,'mobilidade-shared-v4-40s.mp4'],[phases.find(p=>p.id==='cool-1')!,'panturrilha-owngym-v1-30s.mp4']] as const){
+      const {unmount}=render(<Hybrid15Media phase={phase} running={false} narration={true} onNarrationChange={vi.fn()} onVideoProgress={vi.fn()}/>);
+      const video=screen.getByLabelText('Vídeo: '+phase.name) as HTMLVideoElement;
+      expect(video.getAttribute('src')).toContain(expected);
+      if(phase.id==='cool-1')expect(screen.getByText(/GIF convertido, ampliado e espelhado/)).toBeTruthy();
+      if(phase.id==='warm-2')expect(screen.getByText(/Polina Tankilevitch/)).toBeTruthy();
+      fireEvent.error(video);
+      expect(video.getAttribute('src')).not.toContain(expected);
+      expect(video.muted).toBe(false);
+      unmount();
+    }
+  });
   it('segue o tempo real do vídeo e muda de fase somente quando termina', () => {
     render(<Hybrid15 />);
     fireEvent.click(screen.getByRole('button', { name: 'Iniciar · 15:00' }));
@@ -151,7 +165,7 @@ describe('Acesso ao Híbrido 15', () => {
     fireEvent.timeUpdate(v);
     expect(screen.getByLabelText('Vídeo: Marcha no lugar')).toBeTruthy();
     fireEvent.ended(v);
-    expect(screen.getByLabelText('Vídeo: Mobilidade + agachamento parcial').getAttribute('src')).toBe('/hybrid15-media/mobilidade-40s.mp4');
+    expect(screen.getByLabelText('Vídeo: Mobilidade + agachamento parcial').getAttribute('src')).toBe('/hybrid15-media/mobilidade-shared-v4-40s.mp4');
     expect(screen.getByLabelText('Tempo restante').textContent).toBe('0:40');
   });
   it('preserva protocolo narrado, semanas, alternativa e técnica acessível na preparação', () => {

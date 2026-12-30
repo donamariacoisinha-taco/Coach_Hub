@@ -1,0 +1,218 @@
+[
+  {
+    "id": "marcha-rapida",
+    "creator": "Kyron",
+    "source": "public/hiit15-real/march-v4.mp4",
+    "license": "Original Kyron",
+    "licenseUrl": null,
+    "changes": "Clipo narrado original da marcha no lugar, recorte alternado aprovado na HIIT e velocidade 1,35×; repetido no tempo da estação, narração desta estação preservada. Corpo completo, um pé apoiado.",
+    "additionalSources": [],
+    "poster": {
+      "file": "marcha-rapida-shared-v4-poster.webp",
+      "bytes": 11834,
+      "sha256": "c6ddc0f45a9ba57999aca4f20069e1549c528b9b1e3d0135378b1634fd31c18e"
+    },
+    "videos": [
+      {
+        "seconds": 25,
+        "original": {
+          "file": "marcha-rapida-25s.mp4",
+          "bytes": 3718847,
+          "sha256": "0dd24b638a4fa1c03e66388884bbdc3635a3b9ea2dfab8c500d6671e58ced1c4",
+          "audioSha256": "256e0aa587f1470fbcefc12d497f4b950fe79c7dfb9b0615d247b1ef875e77d8",
+          "audioStart": "0.276780",
+          "audioDuration": "24.729252",
+          "videoDuration": "25.000000",
+          "formatDuration": "25.006032",
+          "width": 720,
+          "height": 1280
+        },
+        "updated": {
+          "file": "marcha-rapida-shared-v4-25s.mp4",
+          "bytes": 1804192,
+          "sha256": "bbd2b3c62c886042d30c583890c600cdeded85753cb994e2dd1f18bab469c059",
+          "audioSha256": "256e0aa587f1470fbcefc12d497f4b950fe79c7dfb9b0615d247b1ef875e77d8",
+          "audioStart": "0.276780",
+          "audioDuration": "24.729252",
+          "videoDuration": "25.000000",
+          "formatDuration": "25.006032",
+          "width": 540,
+          "height": 960
+        }
+      },
+      {
+        "seconds": 30,
+        "original": {
+          "file": "marcha-rapida-30s.mp4",
+          "bytes": 4386645,
+          "sha256": "b177c26f18785fb8f059f9977a2a0e8445b0e3f471687a26307d1f77101df5c8",
+          "audioSha256": "f74e57d23d2a61afd477f62c8a2cb7cf24ca2f45bb9c50c5b8bbd445b057e353",
+          "audioStart": "0.276780",
+          "audioDuration": "29.744762",
+          "videoDuration": "30.000000",
+          "formatDuration": "30.021542",
+          "width": 720,
+          "height": 1280
+        },
+        "updated": {
+          "file": "marcha-rapida-shared-v4-30s.mp4",
+          "bytes": 2096325,
+          "sha256": "795eb14a35f15100e4d03334cfa92540aa88e6e9eef7fc459d69919a7be38a3c",
+          "audioSha256": "f74e57d23d2a61afd477f62c8a2cb7cf24ca2f45bb9c50c5b8bbd445b057e353",
+          "audioStart": "0.276780",
+          "audioDuration": "29.744762",
+          "videoDuration": "30.000000",
+          "formatDuration": "30.021542",
+          "width": 540,
+          "height": 960
+        }
+      },
+      {
+        "seconds": 35,
+        "original": {
+          "file": "marcha-rapida-35s.mp4",
+          "bytes": 5091770,
+          "sha256": "ada9b72a475e03ff1cd5e998530a6efc04d2c75516613007e27d334201d38e3c",
+          "audioSha256": "0391c50b303af5f7a0412100f7be4d79685db0d49010c528fcf4a74f3d8fbfba",
+          "audioStart": "0.276780",
+          "audioDuration": "34.737052",
+          "videoDuration": "35.000000",
+          "formatDuration": "35.013832",
+          "width": 720,
+          "height": 1280
+        },
+        "updated": {
+          "file": "marcha-rapida-shared-v4-35s.mp4",
+          "bytes": 2388743,
+          "sha256": "a8de507fc972f9ec702a7c6c5c01d03259461bd7d4567b885feaaefda23d8df4",
+          "audioSha256": "0391c50b303af5f7a0412100f7be4d79685db0d49010c528fcf4a74f3d8fbfba",
+          "audioStart": "0.276780",
+          "audioDuration": "34.737052",
+          "videoDuration": "35.000000",
+          "formatDuration": "35.013832",
+          "width": 540,
+          "height": 960
+        }
+      },
+      {
+        "seconds": 40,
+        "original": {
+          "file": "marcha-rapida-40s.mp4",
+          "bytes": 5743348,
+          "sha256": "dc9a4228c908b85ceab04e8354a8791abd32adb53c476fe7b4f79d277dc68598",
+          "audioSha256": "4a7f306fd91fb75c6f77d6183d05080268f9a44dc81aba36d9578677747a489a",
+          "audioStart": "0.276780",
+          "audioDuration": "39.729342",
+          "videoDuration": "40.000000",
+          "formatDuration": "40.006122",
+          "width": 720,
+          "height": 1280
+        },
+        "updated": {
+          "file": "marcha-rapida-shared-v4-40s.mp4",
+          "bytes": 2680500,
+          "sha256": "24a2ae3b18bf7992340b6f790cceaf3c23570ebd4d32e59524da46149eba8faf",
+          "audioSha256": "4a7f306fd91fb75c6f77d6183d05080268f9a44dc81aba36d9578677747a489a",
+          "audioStart": "0.276780",
+          "audioDuration": "39.729342",
+          "videoDuration": "40.000000",
+          "formatDuration": "40.006122",
+          "width": 540,
+          "height": 960
+        }
+      }
+    ]
+  },
+  {
+    "id": "mobilidade",
+    "creator": "Polina Tankilevitch",
+    "source": "https://www.pexels.com/video/woman-warming-up-6525515/",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "changes": "Montagem revisada HIIT mobility-v4: mobilidade de quadris, tronco, ombros e agachamento curto. Repetição para fase 40 s e AAC original.",
+    "additionalSources": [
+      "https://www.pexels.com/video/6525463/",
+      "https://www.pexels.com/video/6525522/",
+      "https://www.pexels.com/video/6525519/"
+    ],
+    "poster": {
+      "file": "mobilidade-shared-v4-poster.webp",
+      "bytes": 9284,
+      "sha256": "9b392441c8a6fbfb430e28616b0af7e781c3a3897f9c95961a00e750bdf94da8"
+    },
+    "videos": [
+      {
+        "seconds": 40,
+        "original": {
+          "file": "mobilidade-40s.mp4",
+          "bytes": 5852139,
+          "sha256": "838e871ba48582897ed41c708334185167e3c349671c1ca4f4f14e025af65251",
+          "audioSha256": "c74df36288970cccecab3352e4e5151e0f5088dc64d5d84d7180418465076d1f",
+          "audioStart": "0.276780",
+          "audioDuration": "39.729342",
+          "videoDuration": "40.000000",
+          "formatDuration": "40.006122",
+          "width": 720,
+          "height": 1280
+        },
+        "updated": {
+          "file": "mobilidade-shared-v4-40s.mp4",
+          "bytes": 1674405,
+          "sha256": "0f571de3516265cb7bc2d24eee6708ab3cc6e246ea5fd0ccaaf838fcd902f922",
+          "audioSha256": "c74df36288970cccecab3352e4e5151e0f5088dc64d5d84d7180418465076d1f",
+          "audioStart": "0.276780",
+          "audioDuration": "39.729342",
+          "videoDuration": "40.000000",
+          "formatDuration": "40.006122",
+          "width": 768,
+          "height": 576
+        }
+      }
+    ]
+  },
+  {
+    "id": "panturrilha",
+    "creator": "OwnGym exercise library",
+    "source": "https://owngym-assets.pages.dev/gifs/female/wall-calf-stretch.gif",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Animação 3D anatômica; GIF convertido em MP4, ampliado e clareado, pausa mostrando alongamento com calcanhar posterior no chão, lado espelhado com instrução Troque o lado. AAC original preservada.",
+    "additionalSources": [
+      "https://assets.owngym.app/developers/"
+    ],
+    "poster": {
+      "file": "panturrilha-owngym-v1-poster.webp",
+      "bytes": 9870,
+      "sha256": "bab4cdab648739f4eab2afae9f6d49551829b4ce0025b7be787cbdabb7573c26"
+    },
+    "videos": [
+      {
+        "seconds": 30,
+        "original": {
+          "file": "panturrilha-30s.mp4",
+          "bytes": 2130620,
+          "sha256": "08df5bbf9126907df394ddae2075cbc9e546ed7c20c9559e4cc1b3ea96da7b57",
+          "audioSha256": "9e10e47ad090a55a1f801c52f1ffaeaee279615f560cfd7aa67a8624a96c0342",
+          "audioStart": "0.276780",
+          "audioDuration": "29.744762",
+          "videoDuration": "30.000000",
+          "formatDuration": "30.021542",
+          "width": 720,
+          "height": 1280
+        },
+        "updated": {
+          "file": "panturrilha-owngym-v1-30s.mp4",
+          "bytes": 707620,
+          "sha256": "79d14e82573c7f2155725db1f23e8161ee0ba51999aa328bf32dbad3f2392f7f",
+          "audioSha256": "9e10e47ad090a55a1f801c52f1ffaeaee279615f560cfd7aa67a8624a96c0342",
+          "audioStart": "0.276780",
+          "audioDuration": "29.744762",
+          "videoDuration": "30.000000",
+          "formatDuration": "30.021542",
+          "width": 720,
+          "height": 720
+        }
+      }
+    ]
+  }
+]

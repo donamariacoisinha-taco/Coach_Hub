@@ -76,7 +76,8 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
 
   const poster = activeSrc.replace(/-\d+s\.mp4$/, '-poster.webp');
   const isPexels = activeSrc.includes('flexao-inclinada-pexels-v1-');
-  const isOwnGym = activeSrc.includes('dead-bug-owngym-v1-');
+  const isOwnGym = activeSrc.includes('dead-bug-owngym-v1-') || activeSrc.includes('panturrilha-owngym-v1-');
+  const isMobility = activeSrc.includes('mobilidade-shared-v4-');
   const handleError = () => {
     const original = originalHybridVideoForPhase(phase);
     if(original && activeSrc !== original) {
@@ -106,7 +107,7 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
       {failed && <p role="alert" className={'hybrid-video-notice ' + tone}>Não foi possível carregar o vídeo. O cronômetro está aguardando a reprodução. Tente carregar novamente ou pule a fase.</p>}
       {running && buffering && !failed && !blocked && <p role="status" className={'hybrid-video-notice ' + tone}>Carregando vídeo… O cronômetro aguarda a reprodução.</p>}
     </div>
-    <figcaption className="hybrid-video-caption"><span>Vídeo narrado · tempo sincronizado{isPexels&&<> · <a href="https://www.pexels.com/video/a-woman-doing-push-ups-on-the-wooden-bench-8402109/" target="_blank" rel="noreferrer" className="underline">Vídeo: RDNE Stock Project / Pexels</a></>}{isOwnGym&&<> · Animação 3D anatômica: <a href="https://assets.owngym.app/developers/" target="_blank" rel="noreferrer" className="underline">OwnGym exercise library</a> / <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="underline">CC BY 4.0</a> · GIF convertido, desacelerado e ampliado</>}</span><button type="button" aria-pressed={narration} onClick={toggleNarration} disabled={failed} className={'hiit-glass-control min-h-11 rounded-full px-3 text-xs font-semibold disabled:opacity-50 ' + tone}>{narration ? 'Silenciar narração' : 'Ativar narração'}</button>{(blocked || failed) && <button type="button" disabled={!running} onClick={retry} className={'hiit-glass-control min-h-11 rounded-full px-3 text-xs font-semibold disabled:opacity-50 ' + tone}>{failed ? 'Tentar carregar vídeo' : 'Reproduzir vídeo'}</button>}</figcaption>
+    <figcaption className="hybrid-video-caption"><span>Vídeo narrado · tempo sincronizado{isPexels&&<> · <a href="https://www.pexels.com/video/a-woman-doing-push-ups-on-the-wooden-bench-8402109/" target="_blank" rel="noreferrer" className="underline">Vídeo: RDNE Stock Project / Pexels</a></>}{isOwnGym&&<> · Animação 3D anatômica: <a href="https://assets.owngym.app/developers/" target="_blank" rel="noreferrer" className="underline">OwnGym exercise library</a> / <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="underline">CC BY 4.0</a> · {activeSrc.includes('panturrilha-owngym')?'GIF convertido, ampliado e espelhado para o segundo lado':'GIF convertido, desacelerado e ampliado'}</>}{isMobility&&<> · <a href="https://www.pexels.com/video/woman-warming-up-6525515/" target="_blank" rel="noreferrer" className="underline">Vídeo: Polina Tankilevitch / Pexels</a></>}</span><button type="button" aria-pressed={narration} onClick={toggleNarration} disabled={failed} className={'hiit-glass-control min-h-11 rounded-full px-3 text-xs font-semibold disabled:opacity-50 ' + tone}>{narration ? 'Silenciar narração' : 'Ativar narração'}</button>{(blocked || failed) && <button type="button" disabled={!running} onClick={retry} className={'hiit-glass-control min-h-11 rounded-full px-3 text-xs font-semibold disabled:opacity-50 ' + tone}>{failed ? 'Tentar carregar vídeo' : 'Reproduzir vídeo'}</button>}</figcaption>
   </figure>;
 }
 
