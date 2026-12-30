@@ -60,7 +60,7 @@ export function funcionalPlan(level: FuncionalLevel, stationList: readonly Funci
   const stations = stationList.length === 5 ? stationList : FUNCIONAL_STANDARD;
   const phases: FuncionalPhase[] = [
     { id: 'warm-1', kind: 'warmup', name: 'Marcha progressiva', seconds: 120, instruction: 'Comece com passos leves e aumente aos poucos o ritmo, sem saltar.' },
-    { id: 'warm-2', kind: 'warmup', name: 'Mobilidade dinâmica', seconds: 120, instruction: 'Faça círculos suaves com os ombros; depois, agachamentos curtos e controlados para mobilizar quadris e tornozelos.' },
+    { id: 'warm-2', kind: 'warmup', name: 'Mobilidade dinâmica', seconds: 120, instruction: 'Mobilize os ombros alternando os braços à frente do peito (ou com círculos suaves); depois, faça agachamentos curtos e controlados.' },
     { id: 'warm-3', kind: 'warmup', name: 'Marcha rápida', seconds: 60, instruction: 'Aumente gradualmente a atividade; ainda deve ser possível conversar. Se precisar de mais aquecimento, continue por alguns minutos antes de iniciar o circuito.' },
   ];
   for (const round of [1, 2, 3]) {

@@ -144,3 +144,9 @@
 @container (min-aspect-ratio:1/1) and (max-aspect-ratio:1232/840) {
   [data-player-theme] [data-framing="wide-hd"] > video {object-fit:cover;}
 }
+
+/* Mobility v8 uses a native 1.80:1 canvas with original athlete range intact; safe cover crops only studio. */
+[data-player-theme] [data-framing="wide-mobility"] {container-type:size;background:#e3e7de;}
+@container (min-aspect-ratio:11/10) and (max-aspect-ratio:1466/814) {
+  [data-player-theme] [data-framing="wide-mobility"] > video {object-fit:cover;}
+}

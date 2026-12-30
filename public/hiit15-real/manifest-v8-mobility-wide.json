@@ -1,0 +1,50 @@
+{
+  "version": 8,
+  "id": "mobility",
+  "file": "mobility-wide-v8.mp4",
+  "poster": "mobility-wide-v8.webp",
+  "width": 1466,
+  "height": 814,
+  "duration": 11.041667,
+  "fps": 24,
+  "tracks": 1,
+  "videoBytes": 953398,
+  "posterBytes": 17872,
+  "videoSha256": "fc7e0fca16abcbda6208c315a7dda15c7f3dccf4ceb13df19d0175a578f3ff85",
+  "posterSha256": "67896da15fada37275709f1fc31fd5e8e25848984b0cbf75de4c6faa17bed0c0",
+  "source": "real",
+  "creator": "Polina Tankilevitch",
+  "licenseUrl": "https://www.pexels.com/license/",
+  "sources": [
+    {
+      "url": "https://www.pexels.com/video/woman-stretching-6525522/",
+      "sourceSha256": "bb5340e7bb99c3b253c5094da4ecc5b12f37f76fbd285739f6d2d2e4dd855bb8",
+      "range": "complete 4.2 s original bilateral cross-body shoulder mobility, no cut of athlete"
+    },
+    {
+      "url": "https://www.pexels.com/video/young-woman-exercising-6525519/",
+      "sourceSha256": "c1b4ce7b4605580c73ecf80dfbde1fffe8b825d04557d125b4b202b0ee760e59",
+      "fileCreation": "2021-01-17T18:07:59Z",
+      "range": "1.15–4.25 s, 2 repetitions of complete controlled squats, slowed 1.1×"
+    }
+  ],
+  "sequence": [
+    {
+      "movement": "Mobilidade de ombros alternando braços à frente do peito",
+      "start": 0,
+      "end": 4.208333,
+      "frames": 101,
+      "repeatCycles": 1
+    },
+    {
+      "movement": "Agachamentos controlados",
+      "start": 4.208333,
+      "end": 11.041667,
+      "frames": 164,
+      "repeatCycles": 2
+    }
+  ],
+  "notes": "Same woman, same studio and clothing. Full-body source 6525522 replaces the close shoulder circles that were clipped in the source. Both arms alternate fully before 2 controlled squats, retained from approved v7. Only neutral backdrop extended; no athlete duplication or cutoff. Wide cover safe between 1.10 and 1.80. Original v7 and prior assets preserved.",
+  "frames": 265,
+  "parentSha256": "ac0525bbd704b90470f95ec9a3251fb432e4f41f2a28ff8cc289494edf6afd4a"
+}
