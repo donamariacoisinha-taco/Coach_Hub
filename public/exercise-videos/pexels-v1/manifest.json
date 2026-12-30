@@ -196,6 +196,54 @@
         "licenseUrl": "https://www.pexels.com/license/",
         "changes": "Duas repetições alternadas, 12 s, recorte vertical moderado e sem áudio."
       }
+    },
+    {
+      "exerciseId": "589e1ba9-44fe-40b6-b867-e0061c16182a",
+      "name": "Corrida no lugar com elevação de joelhos",
+      "path": "/hiit15-real/high-knees-v6.mp4",
+      "videoUrl": "https://kyron.uno/hiit15-real/high-knees-v6.mp4",
+      "sha256": "5064c27278a09f58eeb7e1fc0bc2322d6dac396d0e3c4f0507043ad4560d3840",
+      "bytes": 1079400,
+      "video": {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1000,
+        "height": 814,
+        "pix_fmt": "yuv420p",
+        "duration": "3.840000"
+      },
+      "existingStaticAsset": true,
+      "credit": {
+        "creator": "MART PRODUCTION",
+        "sourceUrl": "https://www.pexels.com/video/a-man-exercising-at-home-8026937/",
+        "license": "Pexels License",
+        "licenseUrl": "https://www.pexels.com/license/",
+        "changes": "Trecho de 3,84 s com corrida no lugar, joelhos alternados e braços opostos; enquadramento de corpo inteiro e sem áudio."
+      }
+    },
+    {
+      "exerciseId": "cc1a5c35-fda0-4a93-867d-f19368fc6d50",
+      "name": "Alongamento lateral de tronco em pé",
+      "path": "/hiit15-real/breathing-v6.mp4",
+      "videoUrl": "https://kyron.uno/hiit15-real/breathing-v6.mp4",
+      "sha256": "4e67083f08649c00e90cdb1005c3e0e180d17984caa7f0483ac22d1e8220113a",
+      "bytes": 2040868,
+      "video": {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1000,
+        "height": 814,
+        "pix_fmt": "yuv420p",
+        "duration": "15.875000"
+      },
+      "existingStaticAsset": true,
+      "credit": {
+        "creator": "Monstera Production",
+        "sourceUrl": "https://www.pexels.com/video/woman-in-sports-bra-stretching-her-body-and-arms-5378783/",
+        "license": "Pexels License",
+        "licenseUrl": "https://www.pexels.com/license/",
+        "changes": "Trecho de 15,875 s com inclinação lateral alternada, braço elevado e retorno neutro; sem áudio. Não demonstra respiração diafragmática 90/90."
+      }
     }
   ],
   "proposedNewExercise": {

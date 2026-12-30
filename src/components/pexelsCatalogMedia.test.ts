@@ -7,10 +7,10 @@ const root=resolve(process.cwd(),'public');
 const manifest=JSON.parse(readFileSync(resolve(root,'exercise-videos/pexels-v1/manifest.json'),'utf8'));
 describe('Audited Pexels catalog media',()=>{
   it('covers exact official asset URLs, public existing IDs and one proposed new exercise',()=>{
-    expect(manifest.assets).toHaveLength(8);
-    expect(manifest.assets.filter((asset:any)=>asset.exerciseId!==null)).toHaveLength(7);
+    expect(manifest.assets).toHaveLength(10);
+    expect(manifest.assets.filter((asset:any)=>asset.exerciseId!==null)).toHaveLength(9);
     expect(manifest.assets.filter((asset:any)=>asset.exerciseId===null)).toHaveLength(1);
-    expect(new Set(manifest.assets.map((a:any)=>a.videoUrl)).size).toBe(8);
+    expect(new Set(manifest.assets.map((a:any)=>a.videoUrl)).size).toBe(10);
     expect(Object.keys(pexelsCatalogCredits).sort()).toEqual(manifest.assets.map((a:any)=>a.path).sort());
     expect(manifest.proposedNewExercise.user_id).toBeNull();
   });
