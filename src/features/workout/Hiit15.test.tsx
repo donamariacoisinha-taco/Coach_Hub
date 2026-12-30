@@ -29,6 +29,21 @@ vi.mock('./Hiit15Media', async () => {
 import Hiit15, { Hiit15CatalogCard, Hiit15History } from './Hiit15';
 import { readHiitHistory, readHiitPreference } from '../../domain/workout/hiit15';
 
+const startName='Iniciar treino · 15 min';
+const openSheet=()=>fireEvent.click(screen.getByRole('button',{name:'Editar ficha'}));
+const openEnergy=()=>fireEvent.click(screen.getByRole('button',{name:'Editar dados'}));
+const closeSheet=()=>fireEvent.click(screen.getByRole('button',{name:'Concluir'}));
+const reveal=(name:string)=>fireEvent.click(screen.getByRole('button',{name:'Ações de '+name}));
+const replaceStation=(name:string)=>{reveal(name);fireEvent.click(screen.getByRole('button',{name:'Substituir '+name}));};
+const swipe=(node:HTMLElement,x1:number,y1:number,x2:number,y2:number)=>{
+  const emit=(type:string,x:number,y:number)=>{
+    const evt=new MouseEvent(type,{bubbles:true,cancelable:true,button:0,clientX:x,clientY:y});
+    Object.defineProperties(evt,{pointerId:{value:1},isPrimary:{value:true}});
+    fireEvent(node,evt);
+  };
+  emit('pointerdown',x1,y1);emit('pointermove',x2,y2);emit('pointerup',x2,y2);
+};
+
 describe('Acesso ao HIIT 15', () => {
   beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); mocks.userId='test-user'; mocks.profile=null; });
   afterEach(() => { cleanup(); });
@@ -43,10 +58,13 @@ describe('Acesso ao HIIT 15', () => {
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
     const content = screen.getByTestId('hiit-scroll-content');
     const dock = screen.getByTestId('hiit-action-dock');
-    const list = screen.getByTestId('hiit-station-list');
     expect(content.contains(dock)).toBe(false);
-    expect(dock.contains(screen.getByRole('button', { name: 'Iniciar · 15:00' }))).toBe(true);
+    expect(dock.contains(screen.getByRole('button', { name: startName }))).toBe(true);
     expect(within(dock).getByText(/Dor no peito, sensação de desmaio/)).toBeTruthy();
+    expect(within(screen.getByTestId('hiit-station-preview')).getAllByRole('listitem')).toHaveLength(5);
+    expect(screen.queryByTestId('hiit-station-list')).toBeNull();
+    openSheet();
+    const list=screen.getByTestId('hiit-station-list');
     expect(within(list).getAllByRole('listitem')).toHaveLength(5);
     expect(within(list).queryByText(/segundos de esforço|30s esforço/)).toBeNull();
     expect(screen.getByTestId('hiit-global-work-rest').textContent).toContain('30s esforço · 30s recuperação');
@@ -58,12 +76,14 @@ describe('Acesso ao HIIT 15', () => {
     fireEvent.click(details);
     expect(details.getAttribute('aria-expanded')).toBe('false');
     expect(document.getElementById(details.getAttribute('aria-controls')!)?.hidden).toBe(true);
-    fireEvent.click(within(list).getByRole('button', { name: 'Substituir Burpee' }));
+    replaceStation('Burpee');
     fireEvent.click(screen.getByRole('button', { name: 'Cardio da biblioteca' }));
-    expect(within(list).getByRole('img', { name: 'Demonstração: Cardio da biblioteca' }).getAttribute('src')).toBe('https://example.test/cardio-reference.webp');
-    const actualImage = within(list).getByRole('img', { name: 'Demonstração: Cardio da biblioteca' });
+    const updatedList=screen.getByTestId('hiit-station-list');
+    expect(within(updatedList).getByRole('img', { name: 'Demonstração: Cardio da biblioteca' }).getAttribute('src')).toBe('https://example.test/cardio-reference.webp');
+    const actualImage = within(updatedList).getByRole('img', { name: 'Demonstração: Cardio da biblioteca' });
     fireEvent.error(actualImage);
-    expect(within(list).getByRole('img', { name: 'Sem imagem: Cardio da biblioteca' })).toBeTruthy();
+    expect(within(updatedList).getByRole('img', { name: 'Sem imagem: Cardio da biblioteca' })).toBeTruthy();
+    closeSheet();
     fireEvent.click(screen.getByRole('button', { name: /Alta 40/ }));
     expect(screen.getByTestId('hiit-global-work-rest').textContent).toContain('40s esforço · 20s recuperação');
   });
@@ -72,17 +92,19 @@ describe('Acesso ao HIIT 15', () => {
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: /Muito alta/ }));
     expect(screen.getByRole('button', { name: /Muito alta/ }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Iniciar · 15:00' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Substituir Burpee' }));
+    expect(screen.getByRole('button', { name: startName })).toBeTruthy();
+    openSheet();replaceStation('Burpee');
     const props = mocks.openSelector.mock.calls.at(-1)?.[0] as any;
     expect(props.replacingIndex).toBe(1);
     expect(props.currentExercise).toMatchObject({ name: 'Burpee', muscle_group: 'Cardio', movement_pattern: 'cardio', training_goal: 'endurance', replacement_context: 'cardio' });
     expect(props.favoriteIds.has('library-1')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Cardio da biblioteca' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Substituir Cardio da biblioteca' })).toBeTruthy();
+    expect(screen.queryByRole('dialog',{name:'Substituir estação'})).toBeNull();
+    expect(screen.getByRole('dialog',{name:'Editar ficha'})).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ações de Cardio da biblioteca' })).toBeTruthy();
     expect(readHiitPreference(localStorage, 'test-user').stations[1].id).toBe('library-1');
-    fireEvent.click(screen.getByRole('button', { name: 'Iniciar · 15:00' }));
+    closeSheet();
+    fireEvent.click(screen.getByRole('button', { name: startName }));
     expect(screen.getByRole('heading', { name: 'Marcha progressiva' })).toBeTruthy();
     for (let i = 0; i < 5; i++) fireEvent.click(screen.getByRole('button', { name: 'Pular fase' }));
     expect(screen.getByRole('heading', { name: 'Cardio da biblioteca' })).toBeTruthy();
@@ -104,7 +126,7 @@ describe('Acesso ao HIIT 15', () => {
   it('exibe a demonstração em todas as fases, mantém a segurança e pausa a mídia junto do relógio', async () => {
     render(<Hiit15 />);
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
-    fireEvent.click(screen.getByRole('button', { name: 'Iniciar · 15:00' }));
+    fireEvent.click(screen.getByRole('button', { name: startName }));
     const check = (kind: string, id: string) => {
       expect(screen.getByTestId('hiit-demonstration-stage').getAttribute('data-phase-kind')).toBe(kind);
       expect(screen.getByTestId('mock-hiit-media').getAttribute('data-phase-id')).toBe(id);
@@ -142,29 +164,29 @@ describe('Acesso ao HIIT 15', () => {
   it('usa perfil local do convidado sem consultar Supabase', async () => {
     mocks.userId='guest-user-id';
     mocks.profile={id:'guest-user-id',weight:80,age:40,height:175,gender:'female'};
-    render(<Hiit15 />);
+    render(<Hiit15 />);openEnergy();
     await waitFor(() => expect(screen.getByLabelText('Seu peso (kg) para ativar o contador')).toHaveProperty('value','80'));
     expect(screen.getByLabelText(/Sexo biológico/)).toHaveProperty('value','female');
   });
   it('não transfere dados nem grava sessão entre contas ao trocar de usuário', async () => {
     const {rerender}=render(<Hiit15/>);
     await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
-    fireEvent.change(screen.getByLabelText('Seu peso (kg) para ativar o contador'), {target:{value:'80'}});
-    fireEvent.click(screen.getByRole('button',{name:'Iniciar · 15:00'}));
+    openEnergy();fireEvent.change(screen.getByLabelText('Seu peso (kg) para ativar o contador'), {target:{value:'80'}});
+    closeSheet();fireEvent.click(screen.getByRole('button',{name:startName}));
     mocks.profile={id:'test-user',weight:80}; // stale profile of the previous account must not be reused
     mocks.userId='other-user';
     rerender(<Hiit15/>);
-    await waitFor(()=>expect(screen.getByRole('button',{name:'Iniciar · 15:00'})).toBeTruthy());
-    expect(screen.getByLabelText('Seu peso (kg) para ativar o contador')).toHaveProperty('value','');
+    await waitFor(()=>expect(screen.getByRole('button',{name:startName})).toBeTruthy());
+    openEnergy();expect(screen.getByLabelText('Seu peso (kg) para ativar o contador')).toHaveProperty('value','');
     expect(readHiitHistory(localStorage,'other-user')).toEqual([]);
   });
   it('conta kcal durante a execução, não durante pausa nem salto de fase', async () => {
     render(<Hiit15/>);
     await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
-    fireEvent.change(screen.getByLabelText('Seu peso (kg) para ativar o contador'),{target:{value:'89'}});
+    openEnergy();fireEvent.change(screen.getByLabelText('Seu peso (kg) para ativar o contador'),{target:{value:'89'}});closeSheet();
     vi.useFakeTimers({toFake:['setInterval','clearInterval','performance']});
     try {
-      fireEvent.click(screen.getByRole('button',{name:'Iniciar · 15:00'}));
+      fireEvent.click(screen.getByRole('button',{name:startName}));
       const value=()=>screen.getByTestId('hiit-live-kcal').textContent;
       expect(value()).toBe('≈ 0–0');
       act(()=>vi.advanceTimersByTime(20000));
@@ -179,7 +201,7 @@ describe('Acesso ao HIIT 15', () => {
   });
   it('aproveita peso, idade, altura e sexo do perfil sem gravar alterações', async () => {
     mocks.profile={id:'test-user',weight:89,age:49,height:1.81,sex:'masculino'};
-    render(<Hiit15 />);
+    render(<Hiit15 />);openEnergy();
     await waitFor(() => expect(screen.getByLabelText('Seu peso (kg) para ativar o contador')).toHaveProperty('value','89'));
     expect(screen.getByLabelText('Altura (cm)')).toHaveProperty('value','181');
     expect(screen.getByLabelText(/Sexo biológico/)).toHaveProperty('value','male');
@@ -188,12 +210,12 @@ describe('Acesso ao HIIT 15', () => {
   it('abre no tema claro, alterna escuro sem reiniciar e exibe estimativa ativa após informar peso', async () => {
     render(<Hiit15 />);
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
-    fireEvent.change(screen.getByLabelText('Seu peso (kg) para ativar o contador'), {target: {value: '89'}});
+    openEnergy();fireEvent.change(screen.getByLabelText('Seu peso (kg) para ativar o contador'), {target: {value: '89'}});
     fireEvent.change(screen.getByLabelText('Idade (anos)'), {target: {value: '49'}});
     fireEvent.change(screen.getByLabelText('Altura (cm)'), {target: {value: '181'}});
     fireEvent.change(screen.getByLabelText(/Sexo biológico/), {target: {value: 'male'}});
     expect(screen.getByText('Estimativa personalizada de repouso')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', {name:'Iniciar · 15:00'}));
+    closeSheet();fireEvent.click(screen.getByRole('button', {name:startName}));
     expect(screen.getByTestId('hiit-main').getAttribute('data-player-theme')).toBe('light');
     expect(screen.getByTestId('hiit-live-kcal').textContent).toContain('0–0');
     fireEvent.click(screen.getByRole('button', {name:'Ativar tema escuro'}));
@@ -206,7 +228,7 @@ describe('Acesso ao HIIT 15', () => {
   it('esclarece a posição programada e permite voltar à ficha sem gravar sessão após confirmação', async () => {
     render(<Hiit15 />);
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
-    fireEvent.click(screen.getByRole('button', { name: 'Iniciar · 15:00' }));
+    fireEvent.click(screen.getByRole('button', { name: startName }));
     expect(screen.getByText('Posição no treino')).toBeTruthy();
     expect(screen.getByRole('progressbar', { name: 'Progresso do treino' }).getAttribute('aria-valuetext')).toContain('programados');
     fireEvent.click(screen.getByRole('button', { name: 'Pular fase' }));
@@ -219,21 +241,62 @@ describe('Acesso ao HIIT 15', () => {
     expect(screen.getByRole('heading', { name: 'Sessão parcial' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Voltar à ficha sem salvar' }));
     fireEvent.click(screen.getByRole('button', { name: 'Descartar sessão' }));
-    expect(screen.getByRole('button', { name: 'Iniciar · 15:00' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: startName })).toBeTruthy();
     expect(readHiitHistory(localStorage, 'test-user')).toEqual([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Iniciar · 15:00' }));
+    fireEvent.click(screen.getByRole('button', { name: startName }));
     expect(screen.getByTestId('hiit-completed-stations').textContent).toBe('0/10');
   });
   it('mantém a ficha após retorno e permite restaurar o padrão', async () => {
     const { unmount } = render(<Hiit15 />);
     fireEvent.click(screen.getByRole('button', { name: /Alta 40/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Substituir Burpee' }));
+    openSheet();replaceStation('Burpee');
     fireEvent.click(screen.getByRole('button', { name: 'Burpee sem salto' }));
     unmount(); render(<Hiit15 />);
-    expect(screen.getByRole('button', { name: 'Substituir Burpee sem salto' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Alta 40/ }).getAttribute('aria-pressed')).toBe('true');
+    openSheet();
+    expect(screen.getByRole('button', { name: 'Ações de Burpee sem salto' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Restaurar padrão' }));
-    expect(screen.getByRole('button', { name: 'Substituir Burpee' })).toBeTruthy();
-    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Ações de Burpee' })).toBeTruthy();
+    expect(within(screen.getByTestId('hiit-station-list')).getAllByRole('listitem')).toHaveLength(5);
+    closeSheet();await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+  });
+
+  it('intensidade aceita toque, setas de teclado e gesto horizontal sem reagir a rolagem vertical', async ()=>{
+    render(<Hiit15/>);await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
+    const control=screen.getByTestId('hiit-level-control');
+    const moderate=screen.getByRole('button',{name:/Moderada 30/});
+    expect(moderate.getAttribute('aria-pressed')).toBe('true');
+    swipe(control,20,20,120,24);
+    expect(screen.getByRole('button',{name:/Alta 40/}).getAttribute('aria-pressed')).toBe('true');
+    swipe(control,120,10,123,120);
+    expect(screen.getByRole('button',{name:/Alta 40/}).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.keyDown(screen.getByRole('button',{name:/Alta 40/}),{key:'ArrowRight'});
+    expect(screen.getByRole('button',{name:/Muito alta/}).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(moderate);
+    expect(readHiitPreference(localStorage,'test-user').level).toBe('moderate');
+  });
+  it('a folha revela ações por gesto ou botão e nunca substitui automaticamente nem exclui uma estação', async ()=>{
+    render(<Hiit15/>);await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
+    const opener=screen.getByRole('button',{name:'Editar ficha'});fireEvent.click(opener);
+    const sheet=screen.getByRole('dialog',{name:'Editar ficha'});
+    expect(sheet.getAttribute('aria-modal')).toBe('true');
+    expect(screen.queryByRole('button',{name:startName})).toBeNull();
+    const row=screen.getByTestId('hiit-station-row-1').firstElementChild as HTMLElement;
+    swipe(row,220,10,215,100);
+    expect(screen.queryByRole('button',{name:'Substituir Burpee'})).toBeNull();
+    swipe(row,220,10,75,15);
+    expect(screen.getByRole('button',{name:'Substituir Burpee'})).toBeTruthy();
+    expect(screen.getByRole('button',{name:'Ver técnica de Burpee'})).toBeTruthy();
+    expect(mocks.openSelector).not.toHaveBeenCalled();
+    expect(readHiitPreference(localStorage,'test-user').stations).toHaveLength(5);
+    fireEvent.click(screen.getByRole('button',{name:'Ver técnica de Burpee'}));
+    expect(screen.getByRole('button',{name:'Detalhes de Burpee'}).getAttribute('aria-expanded')).toBe('true');
+    reveal('Saltos laterais');
+    expect(screen.queryByRole('button',{name:'Substituir Burpee'})).toBeNull();
+    expect(screen.getByRole('button',{name:'Substituir Saltos laterais'})).toBeTruthy();
+    expect(within(sheet).queryByRole('button',{name:/excluir/i})).toBeNull();
+    fireEvent.keyDown(sheet,{key:'Escape'});
+    expect(screen.queryByRole('dialog',{name:'Editar ficha'})).toBeNull();
+    expect(document.activeElement).toBe(opener);
   });
 });
