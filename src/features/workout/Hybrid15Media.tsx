@@ -19,23 +19,35 @@ interface MediaProps {
 
 function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoProgress, src, dark = false, compact=false, detailsHost }: MediaProps & {src:string}) {
   const ref = useRef<HTMLVideoElement>(null);
+  const voice = useRef<HTMLAudioElement>(null);
+  const voiceBlocked=useRef(false);
+  const voiceSrc = originalHybridVideoForPhase(phase)?.replace('/hybrid15-media/','/hybrid15-audio/natural-v1/').replace('.mp4','.mp3');
   const [activeSrc,setActiveSrc] = useState(src);
   const fallbackPosition = useRef<number|null>(null);
   const [failed, setFailed] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [buffering, setBuffering] = useState(true);
 
+  const syncVoice=()=>{
+    const audio=voice.current,video=ref.current;
+    if(!audio||!video)return;
+    if(!narration||!running||failed||video.paused||video.seeking||video.readyState<3||video.ended){audio.pause();return;}
+    if(audio.readyState>=1&&Math.abs(audio.currentTime-video.currentTime)>.3)audio.currentTime=video.currentTime;
+    if(audio.paused&&!voiceBlocked.current)void audio.play().catch(error=>{if(error instanceof DOMException&&error.name==='NotAllowedError'){voiceBlocked.current=true;onNarrationChange(false);}});
+  };
+  useEffect(()=>{const audio=voice.current;return()=>audio?.pause()},[]);
   useEffect(() => {
     const video = ref.current;
     if (!video || failed) return;
     let active = true;
-    video.muted = !narration;
-    if (!running) { video.pause(); return; }
+    video.muted = !!voiceSrc || !narration;
+    if (!running) { voice.current?.pause(); video.pause(); return; }
+    if(!narration){voice.current?.pause();voiceBlocked.current=false;} else syncVoice();
     if (video.ended) { onVideoProgress(phase.id,video.currentTime,true); return; }
     const play = async () => {
       try {
         await video.play();
-        if (active) setBlocked(false);
+        if (active) {setBlocked(false);syncVoice();}
       } catch (error) {
         if (!active || (error instanceof DOMException && error.name === 'AbortError')) return;
         if (narration) {
@@ -57,7 +69,8 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
     const video = ref.current;
     if (!video) return;
     const enabled = !narration;
-    video.muted = !enabled;
+    video.muted = !!voiceSrc || !enabled;
+    if(!enabled)voice.current?.pause(); else if(running&&voice.current){voice.current.currentTime=video.currentTime;void voice.current.play().catch(()=>{});}
     onNarrationChange(enabled);
     if (running) {
       void video.play().then(() => setBlocked(false)).catch(() => {
@@ -87,6 +100,7 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
   const widePosterior = activeSrc === '/hybrid15-media/posterior-wide-v2-30s.mp4';
   const isBackpack3d = activeSrc.includes('remada-mochila-rocketbox-v1-');
   const handleError = () => {
+    voice.current?.pause();
     const original = originalHybridVideoForPhase(phase);
     const fallback = backpackReference && activeSrc!==backpackReference && activeSrc!==original ? backpackReference : original;
     if(fallback && activeSrc !== fallback) {
@@ -102,15 +116,16 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
   return <figure aria-label={'Demonstração visual: ' + phase.name} className={'hybrid-video-figure m-0 overflow-hidden rounded-[1.65rem] border ' + tone}>
     <div className="hybrid-video-surface" data-framing={widePosterior ? 'wide' : undefined} style={widePosterior ? undefined : {backgroundImage:`url(${poster})`}}>
       {!widePosterior && <div className="hybrid-video-backdrop" aria-hidden="true" style={{backgroundImage:`url(${poster})`}}/>}
-      <video ref={ref} aria-label={(staticReference?'Narração sincronizada: ':'Vídeo: ') + phase.name} src={activeSrc} poster={poster} muted={!narration} playsInline preload="auto"
+      <audio ref={voice} src={voiceSrc} preload="auto" hidden aria-hidden="true" onLoadedMetadata={syncVoice} onError={()=>onNarrationChange(false)}/>
+      <video ref={ref} aria-label={(staticReference?'Narração sincronizada: ':'Vídeo: ') + phase.name} src={activeSrc} poster={poster} muted={!!voiceSrc || !narration} playsInline preload="auto"
         className={'hybrid-video-element ' + (failed ? 'hidden' : staticReference?'opacity-0 pointer-events-none':'')}
         onError={handleError}
         onLoadedMetadata={e=>{if(fallbackPosition.current!==null){e.currentTarget.currentTime=Math.min(fallbackPosition.current,e.currentTarget.duration||phase.seconds);fallbackPosition.current=null;}}}
-        onWaiting={() => setBuffering(true)}
-        onPlaying={() => { setBlocked(false); setBuffering(false); }}
-        onTimeUpdate={e => onVideoProgress(phase.id, e.currentTarget.currentTime, false)}
-        onPause={e => onVideoProgress(phase.id, e.currentTarget.currentTime, false)}
-        onEnded={e => onVideoProgress(phase.id, e.currentTarget.currentTime, true)}
+        onWaiting={() => {voice.current?.pause();setBuffering(true);}}
+        onPlaying={() => { setBlocked(false); setBuffering(false); syncVoice(); }}
+        onTimeUpdate={e => {syncVoice();onVideoProgress(phase.id, e.currentTarget.currentTime, false);}}
+        onPause={e => {voice.current?.pause();onVideoProgress(phase.id, e.currentTarget.currentTime, false);}}
+        onEnded={e => {voice.current?.pause();onVideoProgress(phase.id, e.currentTarget.currentTime, true);}}
       />
       {staticReference && <img src={poster} alt="Posições de referência da remada com mochila: braços estendidos e cotovelos para trás, mantendo o tronco inclinado" className="hybrid-video-element"/>}
       {!failed && <span className="hybrid-video-badge"><span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-300"/>{staticReference?(compact?'POSIÇÕES NARRADAS · IA':'POSIÇÕES NARRADAS'):isBackpack3d?'ANIMAÇÃO 3D':'VÍDEO GUIADO'}</span>}
@@ -118,7 +133,7 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
       {running && buffering && !failed && !blocked && <p role="status" className={'hybrid-video-notice ' + tone}>{staticReference?'Carregando narração…':'Carregando vídeo…'} O cronômetro aguarda a reprodução.</p>}
       {compact&&(blocked||failed)&&<button type="button" disabled={!running} onClick={retry} className={'absolute z-[4] left-2 top-14 rounded-xl px-3 min-h-11 border font-semibold '+tone}>{failed?'Tentar carregar vídeo':'Reproduzir vídeo'}</button>}
     </div>
-    <TimedMediaCaption compact={compact} host={detailsHost} className="hybrid-video-caption"><span>{staticReference?'Posições de referência · imagem fixa · narração sincronizada · geradas por IA':'Vídeo narrado · tempo sincronizado'}{isPexels&&<> · <a href="https://www.pexels.com/video/a-woman-doing-push-ups-on-the-wooden-bench-8402109/" target="_blank" rel="noreferrer" className="underline">Vídeo: RDNE Stock Project / Pexels</a></>}{isOwnGym&&<> · Animação 3D anatômica: <a href="https://assets.owngym.app/developers/" target="_blank" rel="noreferrer" className="underline">OwnGym exercise library</a> / <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="underline">CC BY 4.0</a> · {activeSrc.includes('panturrilha-owngym')?'GIF convertido, ampliado e espelhado para o segundo lado':'GIF convertido, desacelerado e ampliado'}</>}{isBackpack3d&&<> · Animação 3D original: <a href="https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Sports_Male_04" target="_blank" rel="noreferrer" className="underline">Kyron / Microsoft Rocketbox</a> / <a href="/funcional15-media/LICENSE-Microsoft-Rocketbox-MIT.txt" target="_blank" rel="noreferrer" className="underline">MIT</a> · Narração original preservada</>}{isMobility&&<> · <a href="https://www.pexels.com/video/woman-warming-up-6525515/" target="_blank" rel="noreferrer" className="underline">Vídeo: Polina Tankilevitch / Pexels</a></>}</span>{!compact&&<button type="button" aria-pressed={narration} onClick={toggleNarration} disabled={failed} className={'hiit-glass-control min-h-11 rounded-full px-3 text-xs font-semibold disabled:opacity-50 ' + tone}>{narration ? 'Silenciar narração' : 'Ativar narração'}</button>}{!compact&&(blocked || failed) && <button type="button" disabled={!running} onClick={retry} className={'hiit-glass-control min-h-11 rounded-full px-3 text-xs font-semibold disabled:opacity-50 ' + tone}>{failed ? (staticReference?'Tentar carregar narração':'Tentar carregar vídeo') : (staticReference?'Reproduzir narração':'Reproduzir vídeo')}</button>}</TimedMediaCaption>
+    <TimedMediaCaption compact={compact} host={detailsHost} className="hybrid-video-caption"><span>{staticReference?'Posições de referência · imagem fixa · narração sincronizada · geradas por IA':'Vídeo narrado · tempo sincronizado'}{isPexels&&<> · <a href="https://www.pexels.com/video/a-woman-doing-push-ups-on-the-wooden-bench-8402109/" target="_blank" rel="noreferrer" className="underline">Vídeo: RDNE Stock Project / Pexels</a></>}{isOwnGym&&<> · Animação 3D anatômica: <a href="https://assets.owngym.app/developers/" target="_blank" rel="noreferrer" className="underline">OwnGym exercise library</a> / <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="underline">CC BY 4.0</a> · {activeSrc.includes('panturrilha-owngym')?'GIF convertido, ampliado e espelhado para o segundo lado':'GIF convertido, desacelerado e ampliado'}</>}{isBackpack3d&&<> · Animação 3D original: <a href="https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Sports_Male_04" target="_blank" rel="noreferrer" className="underline">Kyron / Microsoft Rocketbox</a> / <a href="/funcional15-media/LICENSE-Microsoft-Rocketbox-MIT.txt" target="_blank" rel="noreferrer" className="underline">MIT</a> · Voz original reeditada com pausas</>}{isMobility&&<> · <a href="https://www.pexels.com/video/woman-warming-up-6525515/" target="_blank" rel="noreferrer" className="underline">Vídeo: Polina Tankilevitch / Pexels</a></>}</span>{!compact&&<button type="button" aria-pressed={narration} onClick={toggleNarration} disabled={failed} className={'hiit-glass-control min-h-11 rounded-full px-3 text-xs font-semibold disabled:opacity-50 ' + tone}>{narration ? 'Silenciar narração' : 'Ativar narração'}</button>}{!compact&&(blocked || failed) && <button type="button" disabled={!running} onClick={retry} className={'hiit-glass-control min-h-11 rounded-full px-3 text-xs font-semibold disabled:opacity-50 ' + tone}>{failed ? (staticReference?'Tentar carregar narração':'Tentar carregar vídeo') : (staticReference?'Reproduzir narração':'Reproduzir vídeo')}</button>}</TimedMediaCaption>
   </figure>;
 }
 

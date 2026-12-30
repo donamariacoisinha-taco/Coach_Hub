@@ -1,0 +1,704 @@
+{
+  "voice": "Narração original Híbrido (preservada)",
+  "files": [
+    {
+      "file": "agachamento-cadeira-25s.mp3",
+      "source": "agachamento-cadeira-40s.mp4",
+      "duration": 25,
+      "speech": [
+        [
+          0,
+          6.64
+        ],
+        [
+          10.62,
+          16.02
+        ],
+        [
+          20,
+          21.35
+        ]
+      ],
+      "sha256": "2c7648fd9005edfb8e271737be60aaad99425e3275278de7b1a34a2d44f31a5e",
+      "bytes": 85964
+    },
+    {
+      "file": "agachamento-cadeira-30s.mp3",
+      "source": "agachamento-cadeira-40s.mp4",
+      "duration": 30,
+      "speech": [
+        [
+          0,
+          6.64
+        ],
+        [
+          9.563,
+          14.963
+        ],
+        [
+          17.887,
+          22.077
+        ],
+        [
+          25,
+          26.35
+        ]
+      ],
+      "sha256": "27e70bab67e02db4dbda242cd0e856bc265243e7393acbe6328826b639c79a9e",
+      "bytes": 110420
+    },
+    {
+      "file": "agachamento-cadeira-35s.mp3",
+      "source": "agachamento-cadeira-40s.mp4",
+      "duration": 35,
+      "speech": [
+        [
+          0,
+          6.64
+        ],
+        [
+          11.23,
+          16.63
+        ],
+        [
+          21.22,
+          25.41
+        ],
+        [
+          30,
+          31.35
+        ]
+      ],
+      "sha256": "530a829f7740d500e66933bf299f7ba6d643490fa2a40d29fbde55ece17e0c95",
+      "bytes": 114572
+    },
+    {
+      "file": "agachamento-cadeira-40s.mp3",
+      "source": "agachamento-cadeira-40s.mp4",
+      "duration": 40,
+      "speech": [
+        [
+          0,
+          6.64
+        ],
+        [
+          10.233,
+          15.633
+        ],
+        [
+          19.225,
+          23.415
+        ],
+        [
+          27.008,
+          31.408
+        ],
+        [
+          35,
+          36.35
+        ]
+      ],
+      "sha256": "400312e64607284e8eaa675275e3c6afd569f00385d00ea276045ccebe4730f2",
+      "bytes": 139268
+    },
+    {
+      "file": "flexao-inclinada-25s.mp3",
+      "source": "flexao-inclinada-pexels-v1-40s.mp4",
+      "duration": 25,
+      "speech": [
+        [
+          0,
+          5.642
+        ],
+        [
+          10.721,
+          14.921
+        ],
+        [
+          20,
+          21.35
+        ]
+      ],
+      "sha256": "09cc602bdc11d7a449c206bb7baf2a05b3c57abfbf408e761a3712454b1cadb2",
+      "bytes": 78212
+    },
+    {
+      "file": "flexao-inclinada-30s.mp3",
+      "source": "flexao-inclinada-pexels-v1-40s.mp4",
+      "duration": 30,
+      "speech": [
+        [
+          0,
+          5.642
+        ],
+        [
+          9.785,
+          13.985
+        ],
+        [
+          18.127,
+          20.857
+        ],
+        [
+          25,
+          26.35
+        ]
+      ],
+      "sha256": "3588b3978cde17c0c56c6d10de5d59affcd379ca2799bd30150456a864725d58",
+      "bytes": 96044
+    },
+    {
+      "file": "flexao-inclinada-35s.mp3",
+      "source": "flexao-inclinada-pexels-v1-40s.mp4",
+      "duration": 35,
+      "speech": [
+        [
+          0,
+          5.642
+        ],
+        [
+          11.451,
+          15.651
+        ],
+        [
+          21.461,
+          24.191
+        ],
+        [
+          30,
+          31.35
+        ]
+      ],
+      "sha256": "0b4bf3472b35be96e2aa7a6016245ba0765e0285e545fba5cd8c37a6e9ee98e2",
+      "bytes": 99884
+    },
+    {
+      "file": "flexao-inclinada-40s.mp3",
+      "source": "flexao-inclinada-pexels-v1-40s.mp4",
+      "duration": 40,
+      "speech": [
+        [
+          0,
+          5.642
+        ],
+        [
+          10.269,
+          14.469
+        ],
+        [
+          19.096,
+          21.826
+        ],
+        [
+          26.453,
+          30.373
+        ],
+        [
+          35,
+          36.35
+        ]
+      ],
+      "sha256": "9bfbd3b94ad39d98752e06d008cabece6216f582059079ebaccdc3becd02e95f",
+      "bytes": 124196
+    },
+    {
+      "file": "remada-mochila-25s.mp3",
+      "source": "remada-mochila-rocketbox-v1-40s.mp4",
+      "duration": 25,
+      "speech": [
+        [
+          0,
+          5.363
+        ],
+        [
+          11.117,
+          14.247
+        ],
+        [
+          20,
+          21.38
+        ]
+      ],
+      "sha256": "bcbf5be1de5cd3b05627657f5f973a76a3dcd5c4036ae1489dc6d413d5a4c7c5",
+      "bytes": 72212
+    },
+    {
+      "file": "remada-mochila-30s.mp3",
+      "source": "remada-mochila-rocketbox-v1-40s.mp4",
+      "duration": 30,
+      "speech": [
+        [
+          0,
+          5.363
+        ],
+        [
+          9.932,
+          13.062
+        ],
+        [
+          17.631,
+          20.431
+        ],
+        [
+          25,
+          26.38
+        ]
+      ],
+      "sha256": "5fe72087cc7f4ae5ff774e747e86e9f2d4947be6056ecb7b8d62e8d589855d51",
+      "bytes": 91076
+    },
+    {
+      "file": "remada-mochila-35s.mp3",
+      "source": "remada-mochila-rocketbox-v1-40s.mp4",
+      "duration": 35,
+      "speech": [
+        [
+          0,
+          5.363
+        ],
+        [
+          11.599,
+          14.729
+        ],
+        [
+          20.964,
+          23.764
+        ],
+        [
+          30,
+          31.38
+        ]
+      ],
+      "sha256": "898afc82a2a71d0eaf24dc5b4df14a21f5c763c398ae57bb5f007593d26478f3",
+      "bytes": 95084
+    },
+    {
+      "file": "remada-mochila-40s.mp3",
+      "source": "remada-mochila-rocketbox-v1-40s.mp4",
+      "duration": 40,
+      "speech": [
+        [
+          0,
+          5.363
+        ],
+        [
+          10.307,
+          13.437
+        ],
+        [
+          18.382,
+          21.182
+        ],
+        [
+          26.126,
+          30.056
+        ],
+        [
+          35,
+          36.38
+        ]
+      ],
+      "sha256": "e42ff2b4be041e69caedcd8a2cb45ab907df4673a19c8d7328d7b2b37e7b3152",
+      "bytes": 118268
+    },
+    {
+      "file": "marcha-rapida-25s.mp3",
+      "source": "marcha-rapida-shared-v4-40s.mp4",
+      "duration": 25,
+      "speech": [
+        [
+          0,
+          4.411
+        ],
+        [
+          10.256,
+          14.156
+        ],
+        [
+          20,
+          21.4
+        ]
+      ],
+      "sha256": "e1eb15d7958c0b2907e431b2f390510e2a0a78656de937090734a70f7feb334c",
+      "bytes": 72116
+    },
+    {
+      "file": "marcha-rapida-30s.mp3",
+      "source": "marcha-rapida-shared-v4-40s.mp4",
+      "duration": 30,
+      "speech": [
+        [
+          0,
+          4.411
+        ],
+        [
+          8.754,
+          12.654
+        ],
+        [
+          16.997,
+          20.657
+        ],
+        [
+          25,
+          26.4
+        ]
+      ],
+      "sha256": "f005cb62e2ae327cd0f86811a9df354ea2e27d9e1b3f7f2d82691578ebaeb0a0",
+      "bytes": 94172
+    },
+    {
+      "file": "marcha-rapida-35s.mp3",
+      "source": "marcha-rapida-shared-v4-40s.mp4",
+      "duration": 35,
+      "speech": [
+        [
+          0,
+          4.411
+        ],
+        [
+          10.421,
+          14.321
+        ],
+        [
+          20.33,
+          23.99
+        ],
+        [
+          30,
+          31.4
+        ]
+      ],
+      "sha256": "88094dc9f42df91034dd3d57a195896e5c63429e82354665e344bf40f4ef8caa",
+      "bytes": 99332
+    },
+    {
+      "file": "marcha-rapida-40s.mp3",
+      "source": "marcha-rapida-shared-v4-40s.mp4",
+      "duration": 40,
+      "speech": [
+        [
+          0,
+          4.411
+        ],
+        [
+          9.511,
+          13.411
+        ],
+        [
+          18.511,
+          22.171
+        ],
+        [
+          27.27,
+          29.9
+        ],
+        [
+          35,
+          36.4
+        ]
+      ],
+      "sha256": "0745742ffa7ea85e1abfc063039ef8fd3cdfb9d73bbd650e5e2fcc4dfe69056c",
+      "bytes": 116012
+    },
+    {
+      "file": "dead-bug-25s.mp3",
+      "source": "dead-bug-owngym-v1-40s.mp4",
+      "duration": 25,
+      "speech": [
+        [
+          0,
+          4.968
+        ],
+        [
+          10.574,
+          14.394
+        ],
+        [
+          20,
+          21.33
+        ]
+      ],
+      "sha256": "1541d43213fc2be439623b6c16f893b57222fedb631f4fdeabbddd53c58e0b58",
+      "bytes": 73364
+    },
+    {
+      "file": "dead-bug-30s.mp3",
+      "source": "dead-bug-owngym-v1-40s.mp4",
+      "duration": 30,
+      "speech": [
+        [
+          0,
+          4.968
+        ],
+        [
+          8.839,
+          12.659
+        ],
+        [
+          16.529,
+          21.129
+        ],
+        [
+          25,
+          26.33
+        ]
+      ],
+      "sha256": "41e379c06b935819fd4423824da1a0e9d75f1f3e9723f5b01f4d7d58844687a9",
+      "bytes": 98108
+    },
+    {
+      "file": "dead-bug-35s.mp3",
+      "source": "dead-bug-owngym-v1-40s.mp4",
+      "duration": 35,
+      "speech": [
+        [
+          0,
+          4.968
+        ],
+        [
+          10.506,
+          14.326
+        ],
+        [
+          19.863,
+          24.463
+        ],
+        [
+          30,
+          31.33
+        ]
+      ],
+      "sha256": "876d36ce7ade0090eedd0f6f2c4cd3179e9f5ef89f36abbb7857ffc9bb782965",
+      "bytes": 103436
+    },
+    {
+      "file": "dead-bug-40s.mp3",
+      "source": "dead-bug-owngym-v1-40s.mp4",
+      "duration": 40,
+      "speech": [
+        [
+          0,
+          4.968
+        ],
+        [
+          9.284,
+          13.104
+        ],
+        [
+          17.419,
+          22.019
+        ],
+        [
+          26.335,
+          30.685
+        ],
+        [
+          35,
+          36.33
+        ]
+      ],
+      "sha256": "9118f3f948bb682a14bfc62ca721f35207b9238bdf492c070d32fa75088b36e8",
+      "bytes": 127172
+    },
+    {
+      "file": "marcha-no-lugar-40s.mp3",
+      "source": "marcha-no-lugar-40s.mp4",
+      "duration": 40,
+      "speech": [
+        [
+          0,
+          7.88
+        ],
+        [
+          14.36,
+          18.8
+        ],
+        [
+          25.28,
+          28.52
+        ],
+        [
+          35,
+          36.07
+        ]
+      ],
+      "sha256": "655de8389cc1bf741ad7b4d38b46c3d3245edcf8fd1e14d9e495d7c9292c2d31",
+      "bytes": 123836
+    },
+    {
+      "file": "mobilidade-40s.mp3",
+      "source": "mobilidade-shared-v4-40s.mp4",
+      "duration": 40,
+      "speech": [
+        [
+          0,
+          5.224
+        ],
+        [
+          9.173,
+          14.723
+        ],
+        [
+          18.672,
+          22.882
+        ],
+        [
+          26.831,
+          31.051
+        ],
+        [
+          35,
+          36.45
+        ]
+      ],
+      "sha256": "44162cf5f2ece51b4185531781c26f5aa3399d71ceb1e805efe56e364c345e21",
+      "bytes": 134780
+    },
+    {
+      "file": "passo-lateral-40s.mp3",
+      "source": "passo-lateral-40s.mp4",
+      "duration": 40,
+      "speech": [
+        [
+          0,
+          4.875
+        ],
+        [
+          9.662,
+          13.642
+        ],
+        [
+          18.428,
+          22.448
+        ],
+        [
+          27.234,
+          30.214
+        ],
+        [
+          35,
+          36.29
+        ]
+      ],
+      "sha256": "497e9e233fb02932ebf9b44561d1fa804395370f61e2e8a9598a9d285e987fc6",
+      "bytes": 119660
+    },
+    {
+      "file": "panturrilha-30s.mp3",
+      "source": "panturrilha-owngym-v1-30s.mp4",
+      "duration": 30,
+      "speech": [
+        [
+          0,
+          4.086
+        ],
+        [
+          6.9,
+          10.2
+        ],
+        [
+          14.3,
+          16
+        ],
+        [
+          19,
+          22.27
+        ],
+        [
+          25,
+          26.34
+        ]
+      ],
+      "sha256": "524a4f272e3191865fa28f37346c974bbcddb3c821e4a3141185e6e638d981ea",
+      "bytes": 92780
+    },
+    {
+      "file": "quadriceps-30s.mp3",
+      "source": "quadriceps-30s.mp4",
+      "duration": 30,
+      "speech": [
+        [
+          0,
+          5.19
+        ],
+        [
+          6.9,
+          11.13
+        ],
+        [
+          14.3,
+          15.86
+        ],
+        [
+          19,
+          21.66
+        ],
+        [
+          25,
+          26.45
+        ]
+      ],
+      "sha256": "d94a9f1295305a5079d32678ebee8322b1730b9303a0c981883b77a4b2a423f4",
+      "bytes": 101588
+    },
+    {
+      "file": "peito-30s.mp3",
+      "source": "peito-30s.mp4",
+      "duration": 30,
+      "speech": [
+        [
+          0,
+          3.9
+        ],
+        [
+          6.625,
+          9.815
+        ],
+        [
+          12.54,
+          16.65
+        ],
+        [
+          19.375,
+          22.275
+        ],
+        [
+          25,
+          26.4
+        ]
+      ],
+      "sha256": "fb409bed199bbb7e64b80adb19c9946e318b347fb6ba860f1123fd93c31da3b5",
+      "bytes": 106148
+    },
+    {
+      "file": "posterior-30s.mp3",
+      "source": "posterior-wide-v2-30s.mp4",
+      "duration": 30,
+      "speech": [
+        [
+          0,
+          4.36
+        ],
+        [
+          6.9,
+          9.96
+        ],
+        [
+          14.3,
+          15.56
+        ],
+        [
+          19,
+          22.18
+        ],
+        [
+          25,
+          26.43
+        ]
+      ],
+      "sha256": "199118ac13d79993ef627cfe92757edeec85e178c92442c50ae59fb1262585cb",
+      "bytes": 95684
+    }
+  ]
+}
