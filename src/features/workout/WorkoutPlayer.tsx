@@ -33,7 +33,9 @@ import {
   LayoutList,
   Info,
   StickyNote,
-  TrendingUp
+  TrendingUp,
+  Sun,
+  Moon
 } from "lucide-react";
 import { exerciseApi } from "../../lib/api/exerciseApi";
 import { motion, AnimatePresence, useDragControls } from "motion/react";
@@ -83,6 +85,9 @@ import { sessionProgress } from '../../domain/workout/sessionProgress';
 import { completedExerciseSets, cumulativeSetVolume, quickAdjustSetIndex, type ComparedSet } from '../../domain/workout/exerciseComparison';
 import { SeriesActions, SeriesLoadComparison } from './SeriesLoadComparison';
 import { confirmedSetIndexes, saveChoiceWritesPlan, volumeKg } from "../../domain/workout/sessionRecord";
+import {isSessionOrderChanged,preserveTemplateOrder} from "../../domain/workout/sessionExerciseOrder";
+import {ModernWorkoutMedia} from "./ModernWorkoutMedia";
+import "./modernWorkoutPlayer.css";
 
 type UserLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 
@@ -507,6 +512,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     try { return localStorage.getItem(WORKOUT_PLAYER_VARIANT_KEY) === 'new' ? 'new' : 'classic'; }
     catch { return 'classic'; }
   });
+  const [modernDark,setModernDark]=useState(false);
+  const prepOrderOnlyRef=useRef(false);
   const changePlayerVariant = (variant: 'classic' | 'new') => {
     setPlayerVariant(variant);
     try { localStorage.setItem(WORKOUT_PLAYER_VARIANT_KEY, variant); } catch { /* storage unavailable */ }
@@ -2357,6 +2364,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         currentSet: hasActiveSession ? currentStore.currentSet : playerQuery.data.currentSet
       });
       if (playerQuery.data.originalExercises) {
+        if(isSessionOrderChanged(playerQuery.data.originalExercises,playerQuery.data.exercises))prepOrderOnlyRef.current=true;
         setOriginalExercises(playerQuery.data.originalExercises);
       }
     } else if (playerQuery.data && !playerQuery.data.historyId) {
@@ -2427,7 +2435,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   }, [workoutPerformance, activeSetsData, completedSetIndices, completedSetsByExercise, currentIndex]);
 
   const sessionDiff = useMemo(
-    () => computeSessionExerciseDiff(originalExercises, exercises),
+    () => computeSessionExerciseDiff(originalExercises, prepOrderOnlyRef.current?preserveTemplateOrder(exercises,originalExercises.map(ex=>ex.id)):exercises),
     [originalExercises, exercises],
   );
 
@@ -3489,7 +3497,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       }
       if (isGuestWorkout) {
         cacheStore.clearPrefix("workout_init_");
-        updateGuestWorkoutExercises(workoutId, resolveFinalExercises());
+        const finalized=resolveFinalExercises();
+        updateGuestWorkoutExercises(workoutId,prepOrderOnlyRef.current?preserveTemplateOrder(finalized,originalExercises.map(ex=>ex.id)):finalized);
         cacheStore.clear('guest_dashboard_data');
         localStorage.removeItem(`workout_session_temp_${workoutId}`);
         setShowEvolutionModal(false);
@@ -3502,9 +3511,12 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       if (!u) throw new Error("Usuário não autenticado");
 
       const prescriptionRows: { exercise_id: string; sets_json: any[] }[] = [];
-      // 1. Process active exercises in their new sequence
+      const templateSequence=prepOrderOnlyRef.current?preserveTemplateOrder(exercises,originalExercises.map(ex=>ex.id)):exercises;
+      const templatePosition=new Map(templateSequence.map((ex,index)=>[ex.id,index]));
+      // Keep session-indexed performance while writing original template order.
       for (let index = 0; index < exercises.length; index++) {
         const ex = exercises[index];
+        const templateIndex=templatePosition.get(ex.id)??index;
         const planSummary = readPlanSummary(ex);
         const numSets = planSummary.sets || ex.sets || 3;
         const targetReps = planSummary.reps || "10";
@@ -3535,8 +3547,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
               patch.exercise_id = ex.exercise_id;
               patch.exercise_name_snapshot = ex.exercise_name;
             }
-            if (orig.sort_order !== index) {
-              patch.sort_order = index;
+            if (orig.sort_order !== templateIndex) {
+              patch.sort_order = templateIndex;
             }
             if (orig.sets !== numSets) {
               patch.sets = numSets;
@@ -3568,7 +3580,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
           const newRow = {
             category_id: workoutId,
             exercise_id: ex.exercise_id,
-            sort_order: index,
+            sort_order: templateIndex,
             sets: numSets,
             reps: firstSetReps,
             weight: firstSetWeight,
@@ -3714,34 +3726,36 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         const currentWeight = Number(series?.weight || 0);
         const currentReps = Number(series?.reps || 0);
         const nextExercise = exercises[currentIndex + 1]?.exercise_name;
+        const nextStepName=currentSet<activeSetsData.length?'Série '+(currentSet+1)+' · '+currentEx.exercise_name:nextExercise||'Registro da sessão';
+        const catalogueMatch=allAvailableExercises.find(item=>item.id===currentEx.exercise_id);
+        const video=catalogueMatch?.video_url;
+        const image=currentEx.exercise_image||(currentEx as WorkoutExercise & {image_url?:string}).image_url||catalogueMatch?.image_url||catalogueMatch?.static_frame_url;
         const progress = Math.min(Math.max(0, currentSet - 1), activeSetsData.length);
-        const stepperClass = 'grid min-h-11 w-11 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-800 transition-colors hover:bg-slate-200 active:bg-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
-        const secondaryClass = 'inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-slate-100 px-2.5 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-200 active:bg-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-40';
+        const stepperClass = 'modern-glass-control grid min-h-11 w-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
+        const secondaryClass = 'modern-glass-control inline-flex min-h-11 items-center justify-center gap-1 rounded-xl px-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-40';
         return (
-          <section aria-label="Resumo do exercício atual" className="flex min-h-0 flex-1 flex-col bg-[#F4F6F9] text-[#14253D]">
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-              <div className="mx-auto max-w-xl space-y-3 px-3 py-3 sm:space-y-4 sm:px-5 sm:py-5">
-                <header className="space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                    <button type="button" onClick={() => changePlayerVariant('classic')} aria-label="Alternar para o player Clássico"
-                      className={secondaryClass}><ChevronLeft size={17} aria-hidden="true" />Clássico</button>
-                    <SeriesRepeatToggle enabled={repeatUpcomingSeries} onToggle={toggleRepeatUpcomingSeries} />
-                  </div>
-                  <div>
-                    <div className="flex items-baseline justify-between gap-2 text-sm text-slate-600">
-                      <p>Exercício {currentIndex + 1} de {exercises.length}</p>
-                      <p className="shrink-0 tabular-nums">Tempo {formatTime(workoutDuration)}</p>
-                    </div>
-                    <h2 className="mt-1 break-words text-[1.5rem] font-bold leading-tight tracking-tight sm:text-3xl">{currentEx.exercise_name}</h2>
-                  </div>
-                </header>
-                <section aria-label="Série atual" className="rounded-3xl border border-slate-200/90 bg-white px-3 py-3 shadow-sm sm:px-5">
-                  <div className="relative flex items-center justify-between gap-2">
+          <section aria-label="Resumo do exercício atual" className="modern-workout-shell" data-modern-theme={modernDark?'dark':'light'}>
+            <header className="modern-workout-header">
+              <div className="modern-workout-toolbar">
+                <button type="button" onClick={()=>changePlayerVariant('classic')} aria-label="Alternar para o player Clássico" className={secondaryClass}><ChevronLeft size={17} aria-hidden="true"/>Clássico</button>
+                <SeriesRepeatToggle enabled={repeatUpcomingSeries} onToggle={toggleRepeatUpcomingSeries}/>
+                <button type="button" className={stepperClass} aria-label={modernDark?'Ativar tema claro':'Ativar tema escuro'} aria-pressed={modernDark} onClick={()=>setModernDark(value=>!value)}>{modernDark?<Sun size={19}/>:<Moon size={19}/>}</button>
+                <button type="button" aria-label="Sair ou encerrar treino" onClick={()=>setShowExitModal(true)} className="modern-end-button">Encerrar</button>
+              </div>
+              <div className="modern-workout-phase">
+                <div><p className="modern-kicker">Exercício {currentIndex+1} de {exercises.length}</p><h2>{currentEx.exercise_name}</h2></div>
+                <div className="modern-workout-timer"><strong>{formatTime(isResting?Math.max(0,timeLeft):workoutDuration)}</strong><small>{isResting?'Descanso restante':'Tempo de treino'}</small></div>
+              </div>
+            </header>
+            <div className="modern-workout-content" data-testid="modern-workout-content">
+              <section key={currentEx.id} aria-label="Demonstração e execução" className="modern-media-stage"><ModernWorkoutMedia name={currentEx.exercise_name} video={video} image={image} running={!isResting} onPreview={()=>openExercisePreview(currentEx.exercise_name||'',image||'',currentEx.muscle_group||'',video)}/></section>
+                <section aria-label="Série atual" className="modern-series-panel">
+                  <div className="modern-series-header">
                     <h3 className="text-base font-bold">Série {currentSet} de {activeSetsData.length}</h3>
                     <button type="button" onClick={() => openSetNote(currentSet - 1)}
                       aria-label={hasSetNote(series?.note) ? `Editar nota da série ${currentSet}` : `Adicionar nota da série ${currentSet}`}
                       title={hasSetNote(series?.note) ? 'Editar nota' : 'Adicionar nota'}
-                      className="absolute right-[6.75rem] top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700">
+                      className="modern-glass-control relative grid size-11 shrink-0 place-items-center rounded-xl focus-visible:outline-2 focus-visible:outline-blue-700">
                       <StickyNote size={18} aria-hidden="true" />
                       {hasSetNote(series?.note) && <span className="absolute right-2 top-2 size-2 rounded-full bg-[#245F9E]" aria-hidden="true" />}
                     </button>
@@ -3758,11 +3772,11 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                     aria-label="Progresso das séries do exercício" aria-valuemin={0} aria-valuemax={activeSetsData.length || 1} aria-valuenow={progress}>
                     <div className="h-full rounded-full bg-[#2863A5] motion-safe:transition-all" style={{ width: `${activeSetsData.length ? (progress / activeSetsData.length) * 100 : 0}%` }} />
                   </div>
-                  <div className="mt-3 grid grid-cols-2 divide-x divide-slate-100" aria-label="Controles rápidos da série atual" data-series-metrics>
+                  <div className="modern-metric-grid grid grid-cols-2" aria-label="Controles rápidos da série atual" data-series-metrics>
                     <div className="min-w-0 text-center" data-series-metric="weight">
                       <p className="min-h-7 break-words text-2xl font-bold leading-7 tabular-nums">{currentWeight}<span className="ml-1 text-xs font-medium text-slate-600">kg</span></p>
                       <p className="mt-0.5 text-sm text-slate-600">Carga</p>
-                      <div className="mt-2 flex justify-center gap-1.5">
+                      <div className="mt-1 flex justify-center gap-1.5">
                         <button type="button" aria-label="Reduzir carga em 2 kg" onClick={() => updateSetData(currentSet - 1, 'weight', Math.max(0, currentWeight - 2))} className={stepperClass}><Minus size={18} aria-hidden="true" /></button>
                         <button type="button" aria-label="Aumentar carga em 2 kg" onClick={() => updateSetData(currentSet - 1, 'weight', currentWeight + 2)} className={stepperClass}><Plus size={18} aria-hidden="true" /></button>
                       </div>
@@ -3770,41 +3784,35 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                     <div className="min-w-0 text-center" data-series-metric="reps">
                       <p className="min-h-7 break-words text-2xl font-bold leading-7 tabular-nums">{series?.reps || 0}</p>
                       <p className="mt-0.5 text-sm text-slate-600">Repetições</p>
-                      <div className="mt-2 flex justify-center gap-1.5">
+                      <div className="mt-1 flex justify-center gap-1.5">
                         <button type="button" aria-label="Reduzir repetições" onClick={() => updateSetData(currentSet - 1, 'reps', Math.max(0, currentReps - 1))} className={stepperClass}><Minus size={18} aria-hidden="true" /></button>
                         <button type="button" aria-label="Aumentar repetições" onClick={() => updateSetData(currentSet - 1, 'reps', currentReps + 1)} className={stepperClass}><Plus size={18} aria-hidden="true" /></button>
                       </div>
                     </div>
                   </div>
-                  <div className="mt-3 border-t border-slate-100 pt-3" role="group" aria-label="Esforço da série atual">
-                    <p className="mb-2 text-sm font-semibold text-slate-700">Esforço percebido <span className="font-normal text-slate-600">· RPE</span></p>
-                    <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1">
+                  <div className="modern-effort-row" role="group" aria-label="Esforço da série atual">
+                    <p className="modern-effort-label">Esforço percebido <span className="font-normal text-slate-600">· RPE</span></p>
+                    <div className="modern-rpe-grid">
                       {[8, 9, 10].map(value => {
                         const selected = Number(series?.rpe || 8) === value;
                         return <button key={value} type="button" aria-label={`RPE ${value}`} aria-pressed={selected}
                           onClick={() => updateSetData(currentSet - 1, 'rpe', value)}
-                          className={`min-h-11 rounded-xl text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${selected ? 'bg-white text-[#215A98] shadow-sm ring-1 ring-slate-200' : 'text-slate-700 hover:bg-slate-200 active:bg-slate-300'}`}>{value}</button>;
+                          className="modern-rpe-option">{value}</button>;
                       })}
                     </div>
                   </div>
                 </section>
-                <div className="grid gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-sm sm:grid-cols-2 sm:px-5">
-                  {!isResting && <p className="flex items-baseline justify-between gap-2 text-slate-600">Descanso <strong className="text-slate-800">Pronto</strong></p>}
-                  <p className="break-words text-slate-600 sm:text-right">{nextExercise ? <>Próximo: <strong className="font-medium text-slate-800">{nextExercise}</strong></> : 'Último exercício'}</p>
-                </div>
-              </div>
+              <section aria-label="Próxima etapa" className="modern-next-row"><span>A seguir</span><strong>{nextStepName}</strong></section>
             </div>
-            <footer className="shrink-0 border-t border-slate-200 bg-white px-3 pt-2 pb-[max(.25rem,env(safe-area-inset-bottom))] sm:px-5">
+            <footer className="modern-workout-dock" data-testid="modern-workout-dock">
               <div className="mx-auto max-w-[34rem]">
-                {isResting && <p className="mb-1 flex justify-between px-1 text-sm text-slate-600">Descanso restante <strong className="tabular-nums text-[#215A98]">{formatTime(Math.max(0, timeLeft))}</strong></p>}
                 <button type="button" disabled={saving || isTransitioning}
                   onClick={isResting ? () => { if (pendingSetToComplete !== null) advanceWorkout(pendingSetToComplete); } : handlePrimarySetAction}
-                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#245F9E] px-4 py-2.5 text-base font-bold text-white transition-colors hover:bg-[#1F5289] active:bg-[#174573] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50">
+                  className="modern-primary-action">
                   {saving ? 'Salvando…' : isResting ? (timeLeft <= 0 ? 'Próxima série' : 'Pular descanso') : isWorkoutTerminal ? 'Finalizar treino' : 'Concluir série'}
                   {!saving && <ArrowRight size={17} aria-hidden="true" />}
                 </button>
-                <button type="button" onClick={() => setShowExitModal(true)}
-                  className="mx-auto block min-h-11 rounded-lg px-3 text-sm font-semibold text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Sair ou encerrar treino</button>
+
               </div>
             </footer>
           </section>

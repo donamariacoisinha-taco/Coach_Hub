@@ -1,0 +1,48 @@
+/* Modern player only. Keep Classic unaffected and avoid overlays on media or
+ * the series controls. Like the approved Garmin/HIIT, the footer participates
+ * in normal flow; only the body may scroll on very short viewports. */
+.modern-workout-shell{--modern-bg:#f7f8fa;--modern-panel:#fff;--modern-text:#111e33;--modern-muted:#53637a;--modern-line:#dce5ef;--modern-glass:linear-gradient(145deg,#fff,#e5eef9);--modern-blue:#0066e5;--modern-primary:linear-gradient(155deg,#1677ef,#065dcc);--modern-primary-text:#fff;--modern-danger:#a82d36;--modern-danger-bg:#fcecef;--modern-stage:#edf2f8;--modern-recovery:#087f78;
+ display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;width:min(100%,70rem);margin:0 auto;background:var(--modern-bg);color:var(--modern-text);isolation:isolate;}
+.modern-workout-shell[data-modern-theme="dark"]{--modern-bg:#09111e;--modern-panel:#152133;--modern-text:#f4f8fe;--modern-muted:#b8c8e0;--modern-line:#2c3d53;--modern-glass:linear-gradient(145deg,#3c506f,#243249);--modern-blue:#79b8ff;--modern-primary:linear-gradient(145deg,#a2d1ff,#72b4f5);--modern-primary-text:#092038;--modern-danger:#ff9a9d;--modern-danger-bg:#1f2938;--modern-stage:#0e1a2c;--modern-recovery:#75debb;}
+.modern-workout-header{flex:none;padding:max(6px,env(safe-area-inset-top)) clamp(10px,3.8vw,24px) 6px}
+.modern-workout-toolbar{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.modern-workout-toolbar>[role=switch]{flex:1;max-width:130px}
+.modern-glass-control{border:1px solid var(--modern-line);color:var(--modern-text);background:var(--modern-glass);box-shadow:inset 0 1px 1px #ffffff66,0 3px 10px #15213313;}
+.modern-workout-shell button:focus-visible{outline:2px solid var(--modern-blue);outline-offset:2px}
+.modern-workout-shell button:disabled{opacity:.4}
+.modern-end-button{min-height:44px;min-width:44px;padding:0 9px;border-radius:999px;border:1px solid var(--modern-line);background:var(--modern-danger-bg);color:var(--modern-danger);font-size:.74rem;font-weight:750}
+.modern-workout-phase{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:8px}
+.modern-workout-phase h2{font-size:clamp(1.18rem,5.3vw,1.8rem);font-weight:750;line-height:1.12;overflow-wrap:anywhere}
+.modern-kicker,.modern-workout-timer small{color:var(--modern-muted);font-size:.69rem;font-weight:650;line-height:1.25}
+.modern-workout-timer{text-align:right;white-space:nowrap;display:grid}
+.modern-workout-timer strong{font-size:clamp(1.65rem,5.7dvh,3rem);letter-spacing:-.055em;line-height:1;font-variant-numeric:tabular-nums;color:var(--modern-blue)}
+.modern-workout-content{display:flex;flex-direction:column;gap:7px;overflow:auto;overscroll-behavior:contain;min-width:0;min-height:0;flex:1;padding:0 clamp(10px,3.8vw,24px) 8px;scrollbar-width:thin}
+.modern-media-stage{flex:1 1 0;min-height:160px;max-height:clamp(210px,calc(90vw - 20px),480px);display:flex;min-width:0}
+.modern-workout-media{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:0;min-width:0;overflow:hidden;background:var(--modern-stage);border:1px solid var(--modern-line);border-radius:22px;margin:0}
+.modern-workout-media video,.modern-workout-media img{width:100%;height:100%;object-fit:contain;object-position:center}
+.modern-media-empty{display:grid;place-items:center;gap:8px;text-align:center;color:var(--modern-muted);font-size:.8rem;padding:8px}
+.modern-media-info{position:absolute;right:8px;top:8px;display:grid;place-items:center;width:44px;height:44px;background:#0f172ae8;color:white;border:1px solid #ffffffbb;border-radius:50%;box-shadow:0 3px 10px #0003}
+.modern-series-panel{flex:none;background:var(--modern-panel);border:1px solid var(--modern-line);border-radius:20px;padding:8px 10px}
+.modern-series-header{display:flex;align-items:center;gap:5px}
+.modern-series-header h3{flex:1;min-width:0;font-size:.84rem}
+.modern-metric-grid{margin-top:7px;gap:4px}
+.modern-metric-grid>[data-series-metric]+[data-series-metric]{border-left:1px solid var(--modern-line)}
+.modern-metric-grid [data-series-metric] p:first-child{font-size:1.3rem;line-height:1.1;min-height:1.4rem}
+.modern-metric-grid [data-series-metric] p:nth-child(2){font-size:.71rem}
+.modern-effort-row{display:flex;align-items:center;gap:6px;justify-content:space-between;border-top:1px solid var(--modern-line);padding-top:6px;margin-top:6px}
+.modern-effort-label{font-weight:650;color:var(--modern-text);font-size:.71rem;line-height:1.2;min-width:0}
+.modern-rpe-grid{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:3px;flex:none;background:var(--modern-stage);padding:2px;border-radius:14px}
+.modern-rpe-option{min-height:44px;border-radius:11px;color:var(--modern-muted);font-size:.9rem;font-weight:750}
+.modern-rpe-option[aria-pressed=true]{background:var(--modern-panel);color:var(--modern-blue);border:1px solid var(--modern-line)}
+.modern-next-row{display:flex;align-items:center;gap:8px;flex:none;min-height:32px;padding:4px 2px;border-top:1px solid var(--modern-line);min-width:0}
+.modern-next-row>span{font-size:.62rem;text-transform:uppercase;font-weight:750;color:var(--modern-recovery);white-space:nowrap}
+.modern-next-row>strong{min-width:0;flex:1;overflow-wrap:anywhere;font-size:.82rem;font-weight:650;line-height:1.25}
+.modern-workout-dock{flex:none;border-top:1px solid var(--modern-line);background:var(--modern-bg);padding:6px clamp(10px,3.8vw,24px) max(8px,env(safe-area-inset-bottom))}
+.modern-primary-action{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:48px;border-radius:999px;background:var(--modern-primary);color:var(--modern-primary-text);font-weight:800;font-size:.95rem;box-shadow:0 4px 15px #0066e530}
+.modern-workout-shell .text-slate-600,.modern-workout-shell .text-slate-700{color:var(--modern-muted)}
+.modern-workout-shell[data-modern-theme=dark] [role=switch]{background:var(--modern-panel);border-color:var(--modern-line);color:var(--modern-text)}
+.modern-workout-shell[data-modern-theme=dark] .bg-slate-100{background:var(--modern-stage)}
+@media(min-width:768px){.modern-media-stage{width:min(100%,700px);align-self:center;max-height:48dvh}.modern-series-panel{width:min(100%,700px);align-self:center}.modern-next-row{width:min(100%,700px);align-self:center}.modern-workout-phase h2{font-size:1.65rem}}
+@media(max-width:340px){.modern-workout-toolbar{gap:3px}.modern-workout-toolbar>.modern-end-button{padding:0 6px}.modern-effort-label{font-size:.65rem}.modern-series-panel{padding:7px}.modern-media-stage{min-height:145px}}
+@media(max-height:600px) and (orientation:landscape){.modern-media-stage{min-height:130px}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.modern-glass-control{background:var(--modern-panel);box-shadow:none}.modern-primary-action{background:var(--modern-blue);box-shadow:none}}

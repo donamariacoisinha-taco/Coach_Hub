@@ -12,7 +12,6 @@ import {
 } from '@dnd-kit/core';
 import { playHapticFeedback } from '../services/athleteMemoryEngine';
 import { 
-  arrayMove, 
   SortableContext, 
   sortableKeyboardCoordinates, 
   verticalListSortingStrategy, 
@@ -56,6 +55,7 @@ import { ExerciseReplaceScreen } from './ExerciseReplaceScreen';
 import { useErrorHandler } from '../hooks/useErrorHandler';
 import { WorkoutExercise, Exercise, SetType, SetConfig, WorkoutCategory } from '../types';
 import { useWorkoutStore } from '../app/store/workoutStore';
+import {moveSessionExercise,preserveTemplateOrder} from '../domain/workout/sessionExerciseOrder';
 import { ScreenState } from './ui/ScreenState';
 import { getGuestDashboard, getGuestWorkout, readGuestWorkoutTemp, saveGuestWorkoutTemp, updateGuestWorkoutExercises } from '../lib/guest/guestPersistence';
 
@@ -136,6 +136,7 @@ interface SortablePrepExerciseCardProps {
   onMoveDown: (idx: number) => void;
   preview?: { sets: number; reps: string; weight: number } | null;
   isOverlay?: boolean;
+  reorderLocked?: boolean;
   exerciseVideo?: string | null;
 }
 
@@ -160,16 +161,18 @@ const SortablePrepExerciseCard: React.FC<SortablePrepExerciseCardProps> = ({
   onMoveDown,
   preview = null,
   isOverlay = false,
+  reorderLocked = false,
   exerciseVideo,
 }) => {
   const {
     attributes,
     listeners,
     setNodeRef,
+    setActivatorNodeRef,
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: ex.id, disabled: isOverlay });
+  } = useSortable({ id: ex.id, disabled: isOverlay || reorderLocked });
 
   const [isNotesExpanded, setIsNotesExpanded] = useState<boolean>(false);
   const { openExercisePreview } = useExercisePreview();
@@ -242,49 +245,13 @@ const SortablePrepExerciseCard: React.FC<SortablePrepExerciseCardProps> = ({
       }`}
     >
       <div className="flex items-center gap-3 w-full min-h-[96px]">
-        {/* Premium Drag Handle & Reorder controls leftmost */}
-        <div className="w-10 h-[96px] shrink-0 flex flex-col items-center justify-between z-20 select-none">
-          {/* Arrow Up */}
-          <button
-            disabled={idx === 0}
-            onPointerDown={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              onMoveUp(idx);
-            }}
-            className="w-6 h-6 flex items-center justify-center rounded-lg transition-all text-slate-400 hover:text-[#7BA7FF] hover:bg-slate-100 active:scale-90 disabled:opacity-20 disabled:hover:bg-transparent"
-            title="Mover para cima"
-          >
-            <ChevronUp size={14} strokeWidth={3} />
-          </button>
-
-          {/* Grip Icon (actual drag target with listeners) */}
-          <div
-            {...(isOverlay ? {} : attributes)}
-            {...(isOverlay ? {} : listeners)}
-            style={{ touchAction: 'none' }}
-            className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-[#7BA7FF] opacity-60 hover:opacity-100 transition-all cursor-grab active:cursor-grabbing hover:scale-110 active:scale-90 group"
-            title="Arraste para reordenar"
-          >
-            <GripVertical size={20} className="transition-transform group-active:scale-90" />
-          </div>
-
-          {/* Arrow Down */}
-          <button
-            disabled={idx === total - 1}
-            onPointerDown={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              onMoveDown(idx);
-            }}
-            className="w-6 h-6 flex items-center justify-center rounded-lg transition-all text-slate-400 hover:text-[#7BA7FF] hover:bg-slate-100 active:scale-90 disabled:opacity-20 disabled:hover:bg-transparent"
-            title="Mover para baixo"
-          >
-            <ChevronDown size={14} strokeWidth={3} />
-          </button>
-        </div>
+        <button type="button" ref={isOverlay?undefined:setActivatorNodeRef}
+          {...(isOverlay||reorderLocked?{}:attributes)} {...(isOverlay||reorderLocked?{}:listeners)}
+          aria-label={`Arrastar ${ex.exercise_name} para reordenar`} disabled={isOverlay||reorderLocked}
+          title="Arraste ou use o teclado para reordenar nesta sessão" style={{touchAction:'none'}}
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-slate-500 cursor-grab active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-30">
+          <GripVertical size={22} aria-hidden="true"/>
+        </button>
 
         {/* Center column: Exercise Information column */}
         <div 
@@ -317,6 +284,18 @@ const SortablePrepExerciseCard: React.FC<SortablePrepExerciseCardProps> = ({
             <span className="text-slate-300 font-normal">•</span>
             <span className="whitespace-nowrap">{weightPattern}</span>
           </div>
+          <div className="mt-1 flex items-center gap-1" aria-label={`Reordenar ${ex.exercise_name}`}>
+            <button type="button" aria-label={`Mover ${ex.exercise_name} para cima`} disabled={idx===0||reorderLocked||isOverlay}
+              onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();onMoveUp(idx)}}
+              className="grid h-11 w-11 place-items-center rounded-xl text-slate-500 border border-slate-200 disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-blue-600">
+              <ChevronUp size={18} aria-hidden="true"/>
+            </button>
+            <button type="button" aria-label={`Mover ${ex.exercise_name} para baixo`} disabled={idx===total-1||reorderLocked||isOverlay}
+              onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();onMoveDown(idx)}}
+              className="grid h-11 w-11 place-items-center rounded-xl text-slate-500 border border-slate-200 disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-blue-600">
+              <ChevronDown size={18} aria-hidden="true"/>
+            </button>
+          </div>
         </div>
 
         {/* Right column: Context menu trigger vertically centered with opacity rules */}
@@ -331,14 +310,14 @@ const SortablePrepExerciseCard: React.FC<SortablePrepExerciseCardProps> = ({
               event.stopPropagation();
               openExercisePreview(ex.exercise_name || 'Exercício', ex.exercise_image || '', ex.muscle_group || '', exerciseVideo);
             }}
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:text-[#7BA7FF] hover:bg-slate-100 transition-colors disabled:opacity-30 disabled:cursor-default"
+            className="w-11 h-11 flex items-center justify-center rounded-xl overflow-hidden border border-slate-200 bg-slate-100 text-slate-500 hover:text-[#7BA7FF] focus-visible:outline-2 focus-visible:outline-blue-600 transition-colors disabled:opacity-30 disabled:cursor-default"
           >
-            <Eye size={18} aria-hidden="true" />
+            {ex.exercise_image?<img src={ex.exercise_image} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer"/>:<Eye size={18} aria-hidden="true"/>}
           </button>
           <button
             aria-label={`Opções de ${ex.exercise_name}`}
             onClick={() => setActiveMenuId(activeMenuId === ex.id ? null : ex.id)}
-            className={`w-8 h-8 flex items-center justify-center rounded-full transition-all opacity-55 hover:opacity-100 ${
+            className={`w-11 h-11 flex items-center justify-center rounded-full transition-all focus-visible:outline-2 focus-visible:outline-blue-600 opacity-55 hover:opacity-100 ${
               activeMenuId === ex.id 
                 ? 'bg-slate-900 text-white shadow-md opacity-100' 
                 : 'text-slate-400 hover:text-slate-900 hover:bg-slate-200/50'
@@ -493,10 +472,15 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
   const [savingToDb, setSavingToDb] = useState(false);
   const [workoutName, setWorkoutName] = useState('Preparando Treino');
   const [exercises, setExercises] = useState<WorkoutExercise[]>([]);
+  const exercisesRef=useRef<WorkoutExercise[]>([]);
+  const originalTemplateOrder=useRef<string[]>([]);
+  const setRows=useCallback((rows:WorkoutExercise[])=>{exercisesRef.current=rows;setExercises(rows)},[]);
+  const inProgress=useWorkoutStore(state=>state.currentWorkoutId===workoutId&&!!state.historyId);
+  const reorderLocked=inProgress||savingToDb;
   const sessionLogsRef = useRef(new Map<string, ExercisePerformanceLog[]>());
   const prescriptionRef = useRef(new Map<string, PrefillSet[] | null>());
   const [prefillReady, setPrefillReady] = useState(0);
-  const exerciseIds = exercises.map((exercise) => exercise.exercise_id).filter(Boolean).join('|');
+  const exerciseIds = [...new Set(exercises.map((exercise) => exercise.exercise_id).filter(Boolean))].sort().join('|');
 
   useEffect(() => {
     if (!exerciseIds) return;
@@ -597,27 +581,36 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
     })
   );
 
-  // Unified callback to save modifications to state, localStorage fallback, and permanently to database
-  const updateAndSaveExercises = useCallback(async (getNewExercises: (prev: WorkoutExercise[]) => WorkoutExercise[]) => {
-    let prevList: WorkoutExercise[] = [];
-    let nextList: WorkoutExercise[] = [];
-    setExercises(prev => {
-      prevList = prev;
-      nextList = getNewExercises(prev);
-      if (isGuestWorkout) saveGuestWorkoutTemp(workoutId, nextList);
-      else localStorage.setItem(`workout_session_temp_${workoutId}`, JSON.stringify(nextList));
-      return nextList;
-    });
+  const persistSessionRows=useCallback((rows:WorkoutExercise[])=>{
+    if(isGuestWorkout)saveGuestWorkoutTemp(workoutId,rows);
+    else localStorage.setItem(`workout_session_temp_${workoutId}`,JSON.stringify(rows));
+  },[isGuestWorkout,workoutId]);
 
+  // Reordering belongs only to the current session. Never write the plan here.
+  const reorderSession=useCallback((from:number,to:number)=>{
+    if(reorderLocked)return;
+    const old=exercisesRef.current;
+    if(from===to||from<0||to<0||from>=old.length||to>=old.length)return;
+    const next=moveSessionExercise(old,from,to);
+    try{persistSessionRows(next);setRows(next);playHapticFeedback('medium')}catch(err){showError(err)}
+  },[reorderLocked,persistSessionRows,setRows,showError]);
+
+  // Other existing template edits retain their original save semantics, but
+  // cannot leak the temporary ordering into the original workout.
+  const updateAndSaveExercises = useCallback(async (getNewExercises: (prev: WorkoutExercise[]) => WorkoutExercise[]) => {
+    const prevList=exercisesRef.current;
+    const nextList=getNewExercises(prevList);
+    const templateList=preserveTemplateOrder(nextList,originalTemplateOrder.current);
     setSavingToDb(true);
     try {
+      persistSessionRows(nextList);setRows(nextList);
       if (isGuestWorkout) {
-        updateGuestWorkoutExercises(workoutId, nextList);
+        updateGuestWorkoutExercises(workoutId, templateList);
+        originalTemplateOrder.current=templateList.map(ex=>ex.id);
         return;
       }
-
-      if (nextList.length > 0) {
-        const normalized = nextList.map((ex) => ({
+      if (templateList.length > 0) {
+        const normalized = templateList.map((ex) => ({
           ...ex,
           sets_json: ex.sets_json?.length
             ? ex.sets_json
@@ -630,26 +623,21 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
         }));
         await workoutApi.replaceWorkoutExercises(workoutId, workoutEngine.prepareSavePayload(normalized, workoutId));
       } else {
-        // Lista vazia é intencional (usuário removeu todos os exercícios da ficha)
         await workoutApi.deleteExercisesByCategory(workoutId);
       }
-
-      // Clear cache systems
+      originalTemplateOrder.current=templateList.map(ex=>ex.id);
       cacheStore.clear(`workout_init_${workoutId}`);
       cacheStore.clear(`editor_init_${workoutId}`);
       cacheStore.clear('dashboard_data');
     } catch (err) {
       console.error('[WorkoutPreparation] Error persisting exercises to database:', err);
-      // Reverte o estado otimista: a gravação falhou e a ficha no banco não foi
-      // tocada, então a tela não deve continuar mostrando uma mudança não salva.
-      setExercises(prevList);
-      if (isGuestWorkout) saveGuestWorkoutTemp(workoutId, prevList);
-      else localStorage.setItem(`workout_session_temp_${workoutId}`, JSON.stringify(prevList));
+      setRows(prevList);
+      try{persistSessionRows(prevList)}catch{/* retain prior in-memory list */}
       showError(err);
     } finally {
       setSavingToDb(false);
     }
-  }, [workoutId, isGuestWorkout, showError]);
+  }, [workoutId,isGuestWorkout,showError,persistSessionRows,setRows]);
 
   // Load database workout & favorites
   useEffect(() => {
@@ -667,14 +655,14 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
           }));
           const catalogue = await exerciseApi.getExercises().catch(() => [] as Exercise[]);
           const sessionExercises = Array.isArray(parsed) && parsed.length > 0 ? parsed : baseExercises;
-          setExercises(sessionExercises.map((exercise: any) => {
-            const match = catalogue.find(item => item.id === exercise.exercise_id) ||
-              catalogue.find(item => item.name?.toLocaleLowerCase() === exercise.exercise_name?.toLocaleLowerCase());
+          originalTemplateOrder.current=baseExercises.map((row:WorkoutExercise)=>row.id);
+          setRows(sessionExercises.map((exercise: any) => {
+            const match = catalogue.find(item => item.id === exercise.exercise_id);
             return { ...exercise, exercise_image: exercise.exercise_image || match?.image_url || match?.static_frame_url };
           }));
           setWorkoutName(guestWorkout.name || 'Treino local');
           setCategory({ id: workoutId, name: guestWorkout.name || 'Treino local' } as WorkoutCategory);
-          setAvailableExercises(baseExercises.map((exercise: any) => ({
+          setAvailableExercises(catalogue.length?catalogue:baseExercises.map((exercise: any) => ({
             id: exercise.exercise_id,
             name: exercise.exercise_name,
             muscle_group: exercise.muscle_group || 'Outros',
@@ -691,18 +679,19 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
 
         const { category: loadedCategory, exercises: loadedExercises } = await workoutApi.getWorkoutInitData(workoutId, user.id);
         
+        originalTemplateOrder.current=loadedExercises.map(ex=>ex.id);
         setCategory(loadedCategory);
         setWorkoutName(loadedCategory?.name || 'Treino');
 
         if (savedSession) {
           const parsed = JSON.parse(savedSession);
           if (parsed && Array.isArray(parsed) && parsed.length > 0) {
-            setExercises(parsed);
+            setRows(parsed);
           } else {
-            setExercises(loadedExercises);
+            setRows(loadedExercises);
           }
         } else {
-          setExercises(loadedExercises);
+          setRows(loadedExercises);
         }
 
         // Fetch exercise pool for substitution
@@ -722,7 +711,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
     }
 
     loadData();
-  }, [workoutId, showError, isGuestWorkout]);
+  }, [workoutId, showError, isGuestWorkout,setRows]);
 
   // Drag start handler to initialize active dragging states
   const handleDragStart = useCallback((event: any) => {
@@ -740,63 +729,16 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
     }
   }, []);
 
-  // Handle Drag & Drop Ended reordering
+  // DnD, keyboard and accessible step controls use the same session-only move.
   const handleDragEnd = useCallback((event: DragEndEvent) => {
-    const { active, over } = event;
-    setActiveId(null);
-    lastOverIdRef.current = null;
-    if (over && active.id !== over.id) {
-      updateAndSaveExercises((prev) => {
-        const oldIdx = prev.findIndex((item) => item.id === active.id);
-        const newIdx = prev.findIndex((item) => item.id === over.id);
-        const next = arrayMove(prev, oldIdx, newIdx);
-        
-        // Re-calculate orders
-        return next.map((item, index) => ({
-          ...(item as any),
-          order: index + 1,
-        }));
-      });
-      playHapticFeedback('medium');
-    } else {
-      playHapticFeedback('light');
+    const {active,over}=event;setActiveId(null);lastOverIdRef.current=null;
+    if(over&&active.id!==over.id){
+      const rows=exercisesRef.current;
+      reorderSession(rows.findIndex(row=>row.id===active.id),rows.findIndex(row=>row.id===over.id));
     }
-  }, [updateAndSaveExercises]);
-
-  const handleMoveUp = useCallback((idx: number) => {
-    if (idx > 0) {
-      updateAndSaveExercises((prev) => {
-        const next = [...prev];
-        const temp = next[idx];
-        next[idx] = next[idx - 1];
-        next[idx - 1] = temp;
-        // Re-calculate orders
-        return next.map((item, index) => ({
-          ...(item as any),
-          order: index + 1,
-        }));
-      });
-      if ('vibrate' in navigator) navigator.vibrate(10);
-    }
-  }, [updateAndSaveExercises]);
-
-  const handleMoveDown = useCallback((idx: number) => {
-    updateAndSaveExercises((prev) => {
-      if (idx < prev.length - 1) {
-        const next = [...prev];
-        const temp = next[idx];
-        next[idx] = next[idx + 1];
-        next[idx + 1] = temp;
-        // Re-calculate orders
-        return next.map((item, index) => ({
-          ...(item as any),
-          order: index + 1,
-        }));
-      }
-      return prev;
-    });
-    if ('vibrate' in navigator) navigator.vibrate(10);
-  }, [updateAndSaveExercises]);
+  },[reorderSession]);
+  const handleMoveUp=useCallback((idx:number)=>reorderSession(idx,idx-1),[reorderSession]);
+  const handleMoveDown=useCallback((idx:number)=>reorderSession(idx,idx+1),[reorderSession]);
   const handleUpdateWeight = useCallback((idx: number, weight: number) => {
     updateAndSaveExercises(prev => {
       const next = [...prev];
@@ -1097,7 +1039,9 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
         useWorkoutStore.getState().resetWorkout();
       }
 
-      // Clear cached data so the player is forced to fetch the freshly ordered DB data
+      // The player consumes the session-only list. Never overwrite an active session's position.
+      if(!inProgress)persistSessionRows(exercisesRef.current);
+      // Clear cached data so the player reads the current local session order
       cacheStore.clear(`workout_init_${workoutId}`);
       cacheStore.clear(`editor_init_${workoutId}`);
 
@@ -1192,7 +1136,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
               Exercícios da Sessão ({exercises.length})
             </h3>
             <span className="text-[8.5px] font-extrabold text-slate-400 uppercase tracking-widest bg-slate-100/80 py-1 px-2.5 rounded-full">
-              Reordenar
+              {inProgress?'Treino em andamento':'Ordem só desta sessão'}
             </span>
           </div>
 
@@ -1218,6 +1162,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
                 onDragStart={handleDragStart}
                 onDragOver={handleDragOver}
                 onDragEnd={handleDragEnd}
+                onDragCancel={()=>{setActiveId(null);lastOverIdRef.current=null}}
                 autoScroll={{
                   threshold: {
                     top: 0.15,
@@ -1251,6 +1196,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
                         onDuplicate={handleDuplicateExercise}
                         onToggleOptional={handleToggleOptional}
                         onAddBelow={handleOpenAddBelow}
+                        reorderLocked={reorderLocked}
                         onMoveUp={handleMoveUp}
                         onMoveDown={handleMoveDown}
                         preview={previews.get(ex.id) || null}
