@@ -1,0 +1,28 @@
+{
+  "media": [
+    {
+      "exercise": "Inclinação alternada com alcance ao pé",
+      "source": "ChatGPT ImageGen (geração própria, sem API paga)",
+      "sourceUrl": "https://chatgpt.com/",
+      "licenseOrTermsUrl": "https://openai.com/policies/terms-of-use/",
+      "description": "Quadro esquerdo aprovado; segundo lado derivado por espelhamento horizontal. Composição de posições estáticas, não vídeo nem sequência temporal. Imagem anterior preservada mas não exibida porque faltava a passada escalonada.",
+      "file": "hip-hinge-positions-v2.webp",
+      "bytes": 84234,
+      "sha256": "fb7805e36e45bab573fb005cb4af8e7a2a4ef7396aaa47720ca55c8d9c09adb6",
+      "width": 1092,
+      "height": 720
+    },
+    {
+      "exercise": "Dobradiça do quadril sem peso",
+      "source": "Hitmanrepo — Open Exercise Illustrations (CC0)",
+      "sourceUrl": "https://github.com/hitmanrepo/open-exercise-illustrations/tree/main/images/bodyweight-good-mornings",
+      "licenseOrTermsUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "description": "Quadros inicial e final de bodyweight good morning redimensionados e reunidos em posição de referência estática. Braços atrás da cabeça opcionais; sem alterar técnica ou treino. Não vídeo.",
+      "file": "short-hinge-cc0-positions-v1.webp",
+      "bytes": 12672,
+      "sha256": "c3465989423810bc2c7eb65c23ee4217492acdff7a950c9f195ebddfdec73dff",
+      "width": 960,
+      "height": 480
+    }
+  ]
+}

@@ -10,7 +10,7 @@ describe('Demonstração do Funcional 15', () => {
   it('prioriza vídeo exato de corrida e flexão e conserva as seis ilustrações originais',()=>{
     const plan=funcionalPlan('high');
     const movements=plan.filter(p=>p.kind==='work'&&p.round===1).concat(plan.filter(p=>p.id==='cool-child'));
-    expect(movements.map(p=>funcionalMediaCandidates(p,[]).find(c=>c.source==='local')?.url)).toEqual(FUNCIONAL_IMAGE_FILES.map(id=>id==='cross-crunch'?'/funcional15-media/cross-crunch-positions-v2.webp':'/funcional15-media/'+id+'.webp?v=realistic-20261226'));
+    expect(movements.map(p=>funcionalMediaCandidates(p,[]).find(c=>c.source==='local')?.url)).toEqual(FUNCIONAL_IMAGE_FILES.map(id=>id==='cross-crunch'?'/funcional15-media/cross-crunch-positions-v2.webp':id==='hip-hinge'?'/funcional15-media/hip-hinge-positions-v2.webp':'/funcional15-media/'+id+'.webp?v=realistic-20261226'));
     expect(funcionalMediaCandidates(movements[0],[])[0]).toMatchObject({url:'/hiit15-real/high-knees-v2.mp4',source:'real'});
     expect(funcionalMediaCandidates(movements[1],[])[0]).toMatchObject({url:'/funcional15-media/push-up-cc0-v1.mp4',source:'synthetic'});
     render(<Funcional15Media phase={movements[1]} running={false} catalog={[]}/>);
@@ -79,4 +79,28 @@ describe('Demonstração do Funcional 15', () => {
     expect(screen.getByText('Posições de referência · geradas por IA')).toBeTruthy();
     expect(screen.queryByText('EM LOOP')).toBeNull();
   });
+  it('apresenta as duas posições espelhadas da inclinação alternada sem vídeo ou imagem antiga incorreta',()=>{
+    const phase=funcionalPlan('high').find(p=>p.movement?.id==='funcional15:hip-hinge')!;
+    const old={...phase.movement!,image_url:'/funcional15-media/hip-hinge.webp'};
+    const demos=funcionalMediaCandidates({...phase,movement:old},[]);
+    expect(demos[0]).toMatchObject({url:'/funcional15-media/hip-hinge-positions-v2.webp',kind:'image',source:'local'});
+    expect(demos.some(d=>d.url.includes('/hip-hinge.webp'))).toBe(false);
+    render(<Funcional15Media phase={phase} running catalog={[]}/>);
+    expect(screen.getByRole('img',{name:'Demonstração: '+phase.name}).getAttribute('src')).toContain('hip-hinge-positions-v2.webp');
+    expect(screen.getByText('Posições de referência · geradas por IA · lado oposto espelhado')).toBeTruthy();
+    expect(screen.queryByText('EM LOOP')).toBeNull();
+  });
+  it('demonstra a dobradiça curta bilateral em posições estáticas sem atribuir essa mídia à inclinação alternada',()=>{
+    const movement=FUNCIONAL_ALTERNATIVES.find(m=>m.id==='funcional15:short-hinge')!;
+    const phase:FuncionalPhase={id:'custom',kind:'work',name:movement.name,seconds:40,instruction:movement.instructions!,movement};
+    const demos=funcionalMediaCandidates(phase,[]);
+    expect(demos[0]).toMatchObject({url:'/funcional15-media/short-hinge-cc0-positions-v1.webp',kind:'image',source:'synthetic'});
+    expect(demos.some(d=>d.kind==='video')).toBe(false);
+    render(<Funcional15Media phase={phase} running catalog={[]}/>);
+    expect(screen.getByRole('img',{name:'Demonstração: '+phase.name}).getAttribute('src')).toContain('short-hinge-cc0-positions-v1.webp');
+    expect(screen.getByText(/Posições de referência · geradas por IA/)).toBeTruthy();
+    expect(screen.getByText('CC0').getAttribute('href')).toBe('https://creativecommons.org/publicdomain/zero/1.0/');
+    expect(screen.queryByText('EM LOOP')).toBeNull();
+  });
+
 });

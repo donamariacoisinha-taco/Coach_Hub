@@ -7,7 +7,7 @@ export const FUNCIONAL_IMAGE_FILES=['high-knees','push-up','hip-hinge','cross-cr
 type Credit={creator:string;url:string;provider:string;licenseUrl?:string;changes?:string};
 type Demo={url:string;kind:'image'|'video';source:'local'|'catalog'|'existing'|'real'|'synthetic'|'approved'|'anatomical';poster?:string;credit?:Credit};
 const version='?v=realistic-20261226';
-const imagePath=(id:string)=>id==='cross-crunch'?'/funcional15-media/cross-crunch-positions-v2.webp':'/funcional15-media/'+id+'.webp'+version;
+const imagePath=(id:string)=>id==='cross-crunch'?'/funcional15-media/cross-crunch-positions-v2.webp':id==='hip-hinge'?'/funcional15-media/hip-hinge-positions-v2.webp':'/funcional15-media/'+id+'.webp'+version;
 const allowedUrl=(url:unknown):url is string=>typeof url==='string'&&/^(?:https?:\/\/[^\s/]+|\/(?!\/))/.test(url)&&!/\s/.test(url);
 const nativeVideo=(url:unknown):url is string=>allowedUrl(url)&&/\.(?:mp4|webm|mov)(?:[?#]|$)/i.test(url);
 const pushUp:Demo={url:'/funcional15-media/push-up-cc0-v1.mp4',kind:'video',source:'synthetic',poster:'/funcional15-media/push-up-cc0-v1.webp',credit:{creator:'GymPlan / namnq',provider:'CC0',url:'https://github.com/namnq/workout-free-videos/tree/v2.2.0'}};
@@ -23,7 +23,7 @@ export function funcionalMediaCandidates(phase:FuncionalPhase,catalog:readonly E
   const movement=enrichFuncionalExercise(phase.movement,catalog);
   const id=FUNCIONAL_IMAGE_FILES.find(file=>movement.id==='funcional15:'+file);
   const local=id?imagePath(id):undefined;
-  const images=[movement.image_url,movement.thumbnail_url].filter(allowedUrl).filter(url=>id!=='cross-crunch'||!url.includes('/cross-crunch.webp'));
+  const images=[movement.image_url,movement.thumbnail_url].filter(allowedUrl).filter(url=>(id!=='cross-crunch'||!url.includes('/cross-crunch.webp'))&&(id!=='hip-hinge'||!url.includes('/hip-hinge.webp')));
   const result:Demo[]=[];
   if(id==='push-up')result.push(pushUp);
   if(id==='pike-push-up')result.push(pikePushUp);
@@ -36,6 +36,7 @@ export function funcionalMediaCandidates(phase:FuncionalPhase,catalog:readonly E
   }
   if(nativeVideo(movement.video_url))result.push({url:movement.video_url,kind:'video',source:'catalog',poster:local||images[0]});
   if(local)result.push({url:local,kind:'image',source:'local'});
+  if(movement.id==='funcional15:short-hinge')result.push({url:'/funcional15-media/short-hinge-cc0-positions-v1.webp',kind:'image',source:'synthetic',credit:{creator:'Hitmanrepo · Open Exercise Illustrations',provider:'CC0',url:'https://github.com/hitmanrepo/open-exercise-illustrations',licenseUrl:'https://creativecommons.org/publicdomain/zero/1.0/',changes:'Quadros inicial e final em composição estática'}});
   if(movement.id==='funcional15:knee-push-up')result.push({url:kneePushUp.poster!,kind:'image',source:'anatomical',credit:kneePushUp.credit});
   for(const url of images)result.push({url,kind:'image',source:'catalog'});
   if(id==='high-knees')result.push({url:'/hiit15-media/high-knees.mp4?v=3d-20261226',kind:'video',source:'existing',poster:local});
@@ -73,7 +74,7 @@ function MovementMedia({phase,running,catalog,dark=false}:{phase:FuncionalPhase;
     let active=true;const play=video.play();if(play&&typeof play.catch==='function')play.catch(()=>{if(active)setPlayBlocked(true);});
     return()=>{active=false;};
   },[isVideo,media?.url,running,motionAllowed]);
-  const caption=media?.source==='real'?'Vídeo real · siga seu ritmo':media?.source==='synthetic'?'Demonstração gerada por IA · siga seu ritmo':media?.source==='anatomical'?'Animação 3D anatômica · siga seu ritmo':media?.source==='approved'?'Demonstração ilustrativa · siga seu ritmo':media?.source==='local'?(phase.movement?.id==='funcional15:cross-crunch'?'Posições de referência · geradas por IA':'Ilustração realista · posições de referência'):media?.source==='existing'?'Vídeo 3D · demonstração':isVideo?'Vídeo da biblioteca · siga seu ritmo':media?'Imagem da biblioteca':'Orientações de execução';
+  const caption=media?.source==='real'?'Vídeo real · siga seu ritmo':media?.source==='synthetic'?(isVideo?'Demonstração gerada por IA · siga seu ritmo':'Posições de referência · geradas por IA'):media?.source==='anatomical'?'Animação 3D anatômica · siga seu ritmo':media?.source==='approved'?'Demonstração ilustrativa · siga seu ritmo':media?.source==='local'?(phase.movement?.id==='funcional15:cross-crunch'?'Posições de referência · geradas por IA':phase.movement?.id==='funcional15:hip-hinge'?'Posições de referência · geradas por IA · lado oposto espelhado':'Ilustração realista · posições de referência'):media?.source==='existing'?'Vídeo 3D · demonstração':isVideo?'Vídeo da biblioteca · siga seu ritmo':media?'Imagem da biblioteca':'Orientações de execução';
   const showPlay=running&&isVideo&&(!motionAllowed||playBlocked);
   return <figure className={'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[1.65rem] border '+(dark?'border-[#243248] bg-[#0E1A2C]':'border-[#E1E7F0] bg-[#EDF2F8]')}>
     <div className="relative min-h-0 flex-1 overflow-hidden">
