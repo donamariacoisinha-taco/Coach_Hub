@@ -342,4 +342,22 @@ describe('Acesso ao Híbrido 15', () => {
     fireEvent.click(screen.getByRole('button', { name: /^entrar$/i }));
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith('dashboard'));
   });
+
+ it('reinicia vídeo narrado na mesma fase, ignora mídia anterior e preserva pausa e mute',()=>{
+  const {container}=render(<Hybrid15/>);
+  fireEvent.click(screen.getByRole('button',{name:'Iniciar · 15:00'}));
+  const initial=screen.getByRole('timer').textContent;
+  const original=container.querySelector('[data-testid="hybrid-demonstration-stage"] video') as HTMLVideoElement;
+  original.currentTime=10;fireEvent.timeUpdate(original);
+  expect(screen.getByRole('timer').textContent).not.toBe(initial);
+  fireEvent.click(screen.getByRole('button',{name:'Pausar'}));
+  const mute=original.muted;
+  fireEvent.click(screen.getByRole('button',{name:'Reiniciar fase atual'}));
+  const replacement=container.querySelector('[data-testid="hybrid-demonstration-stage"] video') as HTMLVideoElement;
+  expect(replacement).not.toBe(original);expect(replacement.currentTime).toBe(0);
+  expect(replacement.getAttribute('src')).toBe(original.getAttribute('src'));expect(replacement.muted).toBe(mute);
+  expect(screen.getByRole('timer').textContent).toBe(initial);
+  expect(screen.getByRole('button',{name:'Retomar'})).toBeTruthy();
+  fireEvent.timeUpdate(original);expect(screen.getByRole('timer').textContent).toBe(initial);
+ });
 });

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Pause, Play, ShieldCheck, Moon, Sun, SkipBack, SkipForward, MoreHorizontal, ArrowLeftRight, BookOpen, X, Volume2, VolumeX, Image as ImageIcon, CheckCircle2, Timer, Flame, Flag } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, ShieldCheck, Moon, Sun, SkipBack, SkipForward, RotateCcw, MoreHorizontal, ArrowLeftRight, BookOpen, X, Volume2, VolumeX, Image as ImageIcon, CheckCircle2, Timer, Flame, Flag } from 'lucide-react';
 import { useNavigation } from '../../navigation/navigation';
 import { useAuthStore } from '../../store/authStore';
 import { exerciseApi } from '../../lib/api/exerciseApi';
@@ -12,9 +12,9 @@ import { ExerciseReplaceScreen } from '../../components/ExerciseReplaceScreen';
 import { selectSetupDemo, SetupPreviewThumbnail, WorkoutSetupPreview } from './WorkoutSetupPreview';
 import { Hiit15Media, HiitMediaAttribution, hiitMediaCandidates, type HiitMediaInfo } from './Hiit15Media';
 import type { Exercise } from '../../types';
-import { hybridProgress, initialHybridClock, moveHybridClock, pauseHybridClock, resumeHybridClock, tickHybridClock, HYBRID_PHASE_LABEL, type HybridClock } from '../../domain/workout/hybrid15';
+import { hybridProgress, initialHybridClock, restartHybridClock, moveHybridClock, pauseHybridClock, resumeHybridClock, tickHybridClock, HYBRID_PHASE_LABEL, type HybridClock } from '../../domain/workout/hybrid15';
 import { defaultHiitPreference, enrichHiitExercise, HIIT_ALTERNATIVES, HIIT_DESCRIPTION, HIIT_LEVELS, HIIT_STANDARD, HIIT_TITLE, hiitPlan, readHiitHistory, readHiitPreference, saveHiitPreference, saveHiitSession, type HiitPhase, type HiitExercise, type HiitPreference, type HiitSession } from '../../domain/workout/hiit15';
-import { accrueHiitEnergy, estimateActiveHiitCalories, hasPersonalRestingEstimate, plannedHiitEnergy, zeroHiitEnergy, type EnergyProfile } from '../../domain/workout/hiit15Energy';
+import { accrueHiitEnergy, discardCurrentHiitEnergy, estimateActiveHiitCalories, hasPersonalRestingEstimate, plannedHiitEnergy, zeroHiitEnergy, type EnergyProfile } from '../../domain/workout/hiit15Energy';
 
 const primary = 'min-h-12 rounded-2xl bg-slate-900 px-4 py-3 font-semibold text-white text-sm disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-600';
 const secondary = 'min-h-12 rounded-xl border border-slate-200 bg-white px-3 py-2 font-semibold text-slate-700 text-sm disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-600';
@@ -382,7 +382,14 @@ export default function Hiit15() {
     if (contentScroll.current) contentScroll.current.scrollTop = 0;
   }, [screen, phase?.id]);
   const running = clock.endAt !== null;
-  const countdown = useWorkoutCountdownCue(screen === 'player' ? phase?.id : undefined, clock.remainingMs, running);
+  const [restartRevision,setRestartRevision]=useState(0);
+  const restartCurrentPhase=()=>{
+    if(sessionOwner.current!==user||!phase||confirmEnd||guideOpen)return;
+    const now=performance.now();
+    setPlayerState(previous=>({clock:restartHybridClock(previous.clock,runningPhases,now),energy:discardCurrentHiitEnergy(previous.energy,previous.clock,runningPhases,preference.level)}));
+    setRestartRevision(value=>value+1);
+  };
+  const countdown = useWorkoutCountdownCue(screen === 'player' && phase ? phase.id+':'+restartRevision : undefined, clock.remainingMs, running);
   const countdownColor = darkPlayer ? 'text-[#FFD37C]' : 'text-[#9A5800]';
   const elapsed = Math.floor(hybridProgress(clock, runningPhases));
   const phaseLabel = phase?.kind === 'rest' ? 'Recuperação ativa' : phase ? HYBRID_PHASE_LABEL[phase.kind] : '';
@@ -481,7 +488,7 @@ export default function Hiit15() {
     </>}
     {screen === 'player' && phase && <>
       <section aria-label="Demonstração e execução" className="hiit-player-demonstration">
-        <div key={phase.id} data-testid="hiit-demonstration-stage" data-phase-kind={phase.kind} className="hiit-player-stage">
+        <div key={phase.id+':'+restartRevision} data-testid="hiit-demonstration-stage" data-phase-kind={phase.kind} className="hiit-player-stage">
           <Hiit15Media phase={phase} running={running} catalog={catalog} dark={darkPlayer} compact onMediaInfo={setMediaInfo}/><TimedInfoButton open={guideOpen} disabled={confirmEnd} onClick={e=>openPlayerGuide(e.currentTarget)}/>
         </div>
       </section>
@@ -535,8 +542,8 @@ export default function Hiit15() {
     {immersive && <div data-testid="hiit-action-dock" role="group" aria-label={screen === 'setup' ? 'Iniciar o treino' : 'Controles do treino'} inert={hiddenBySheet} aria-hidden={hiddenBySheet?true:undefined} className={screen === 'setup' ? actionDock+' hiit-setup-dock' : 'hiit-player-dock shrink-0 border-t ' + playerLine + ' hiit-glass-dock'}>
       {screen==='setup'&&<p className="mb-1 text-[11px] font-medium leading-tight text-[#80500E]">{urgentSafety}</p>}
       {screen === 'setup' ? <button type="button" className="hiit-glass-primary hiit-setup-start" onClick={start}><Play aria-hidden="true" className="size-5"/><span>Iniciar treino · 15 min</span></button> : <>
-        <div className="hiit-player-controls mx-auto grid max-w-md grid-cols-3 items-end gap-2 text-center">
-          <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={clock.index === 0 || confirmEnd} onClick={() => updateClock((c, now) => moveHybridClock(c, runningPhases, -1, now))}><span className={'grid size-[54px] place-items-center rounded-full ' + glassControl}><SkipBack aria-hidden="true" className="size-6"/></span>Voltar fase</button>
+        <div className="hiit-player-controls mx-auto grid max-w-md grid-cols-4 items-end gap-1 text-center">
+          <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={clock.index === 0 || confirmEnd} onClick={() => updateClock((c, now) => moveHybridClock(c, runningPhases, -1, now))}><span className={'grid size-[54px] place-items-center rounded-full ' + glassControl}><SkipBack aria-hidden="true" className="size-6"/></span>Voltar fase</button><button type="button" aria-label="Reiniciar fase atual" disabled={confirmEnd} className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 '+playerMuted} onClick={restartCurrentPhase}><span className={'grid size-[48px] place-items-center rounded-full '+glassControl}><RotateCcw aria-hidden="true" className="size-5"/></span>Reiniciar</button>
           <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-xs font-bold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerText} disabled={confirmEnd} onClick={() => updateClock((c, now) => c.endAt === null ? resumeHybridClock(c, runningPhases, now) : pauseHybridClock(c, runningPhases, now))}><span className={'hiit-glass-primary grid size-[72px] place-items-center rounded-full ' + (darkPlayer ? 'text-[#092038]' : 'text-white')}>{running ? <Pause aria-hidden="true" className="size-8"/> : <Play aria-hidden="true" className="size-8"/>}</span>{running ? 'Pausar' : 'Retomar'}</button>
           <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={confirmEnd} onClick={() => updateClock((c, now) => moveHybridClock(c, runningPhases, 1, now))}><span className={'grid size-[54px] place-items-center rounded-full ' + glassControl}><SkipForward aria-hidden="true" className="size-6"/></span>Pular fase</button>
         </div>

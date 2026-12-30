@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ChevronRight,Check,Pause,Play,SkipBack,SkipForward,Sun,Moon,Volume2,VolumeX,Info,ImageOff,X} from 'lucide-react';
+import {ArrowLeft,ChevronRight,Check,Pause,Play,SkipBack,SkipForward,RotateCcw,Sun,Moon,Volume2,VolumeX,Info,ImageOff,X} from 'lucide-react';
 import './hiit15Player.css';
 import './hiit15Compact.css';
 import './garminSetupControls.css';
@@ -7,8 +7,8 @@ import {useNavigation} from '../../navigation/navigation';
 import {useAuthStore} from '../../store/authStore';
 import {useUserStore} from '../../store/userStore';
 import {garminPlan,GARMIN_MOVES,GARMIN_STATIONS,saveGarminSession,readGarminHistory,type GarminMove} from '../../domain/workout/garmin15';
-import {initialHybridClock,tickHybridClock,moveHybridClock,resumeHybridClock,pauseHybridClock,hybridProgress,type HybridClock} from '../../domain/workout/hybrid15';
-import {accrueHiitEnergy,plannedHiitEnergy,zeroHiitEnergy} from '../../domain/workout/hiit15Energy';
+import {initialHybridClock,restartHybridClock,tickHybridClock,moveHybridClock,resumeHybridClock,pauseHybridClock,hybridProgress,type HybridClock} from '../../domain/workout/hybrid15';
+import {accrueHiitEnergy,discardCurrentHiitEnergy,plannedHiitEnergy,zeroHiitEnergy} from '../../domain/workout/hiit15Energy';
 
 import {normalizeGarminHeight,validGarminWeight,garminProfileAge,garminProfileSex,garminRestingKcal,garminRelativeIntensity,estimateGarminActiveCalories,type GarminEnergyProfile} from '../../domain/workout/garminEnergy';
 
@@ -160,6 +160,16 @@ export default function Garmin15(){
  useEffect(()=>{if(screen!=='player'||!running)return;const interval=window.setInterval(()=>update((c,n)=>tickHybridClock(c,plan,n)),100);const visibility=()=>{if(document.hidden)update((c,n)=>pauseHybridClock(c,plan,n))};document.addEventListener('visibilitychange',visibility);return()=>{clearInterval(interval);document.removeEventListener('visibilitychange',visibility)}},[screen,running,clock.endAt,level]);
  useEffect(()=>{if(screen==='player'&&!phase)setScreen('summary')},[screen,phase]);
  useEffect(()=>{if(screen==='player'&&owner.current!==user){voice.current?.pause();setScreen('setup');setState({clock:initialHybridClock(plan),energy:zeroHiitEnergy()})}},[screen,user]);
+ const [restartRevision,setRestartRevision]=useState(0);
+ const restartCurrentPhase=()=>{
+  if(!phase||hidden||owner.current!==user)return;
+  const now=performance.now();
+  voiceRequest.current++;voicePhase.current=null;
+  voiceDesired.current={play:running&&sound,seconds:0};
+  voice.current?.pause();
+  setState(previous=>({clock:restartHybridClock(previous.clock,plan,now),energy:discardCurrentHiitEnergy(previous.energy,previous.clock,energyPlan,level)}));
+  setRestartRevision(value=>value+1);
+ };
  const voiceSeconds=phase?Math.max(0,phase.seconds-clock.remainingMs/1000):0;
  useEffect(()=>{
   const audio=voice.current;if(!audio)return;
@@ -174,7 +184,7 @@ export default function Garmin15(){
   }
   alignVoice(audio,voiceSeconds,true);
   if(shouldPlay){if(audio.paused)playVoice(audio)}else{voiceRequest.current++;audio.pause()}
- },[screen,phase?.id,running,sound,user]);
+ },[screen,phase?.id,running,sound,user,restartRevision]);
  useEffect(()=>{
   voiceDesired.current.seconds=voiceSeconds;
   const audio=voice.current;
@@ -210,7 +220,7 @@ export default function Garmin15(){
   <div className="hiit-player-clock-line"><p role="timer" aria-live="off" aria-label="Tempo restante" className={'hiit-player-clock font-bold tracking-[-0.055em] tabular-nums '+(warning?countdownColor:playerText)} data-countdown-warning={warning||undefined}>{format(remaining)}</p><div className="min-w-0 text-right"><p className={'text-[11px] font-bold uppercase leading-tight '+playerText}>{running?(warning?<span role="status" className={countdownColor}>Últimos 5 segundos</span>:'Tempo restante'):<span role="status">Pausado</span>}</p><p className={'mt-1 text-[11px] '+playerMuted}>Fase de {phase.seconds} s</p><div role="progressbar" aria-label="Tempo restante da fase" aria-valuemin={0} aria-valuemax={phase.seconds} aria-valuenow={remaining} aria-valuetext={remaining+' de '+phase.seconds+' segundos restantes'} className={'mt-1.5 h-1.5 overflow-hidden rounded-full '+(dark?'bg-[#243248]':'bg-[#DCE5EF]')}><div className={'h-full rounded-full '+(warning?(dark?'bg-[#FFD37C]':'bg-[#B86D09]'):isRecovery?(dark?'bg-[#75DEBB]':'bg-[#087F78]'):(dark?'bg-[#79B8FF]':'bg-[#0066E5]'))} style={{width:Math.max(0,Math.min(100,remaining/phase.seconds*100))+'%'}}/></div></div></div>
  </section>
  <div data-testid="garmin-scroll-content" className="hiit-player-content" inert={hidden} aria-hidden={hidden||undefined}>
- <section aria-label="Demonstração e execução" className="hiit-player-demonstration"><div data-testid="garmin-demonstration-stage" className="hiit-player-stage" data-phase-kind={phase.kind} key={phase.id}>
+ <section aria-label="Demonstração e execução" className="hiit-player-demonstration"><div data-testid="garmin-demonstration-stage" className="hiit-player-stage" data-phase-kind={phase.kind} key={phase.id+':'+restartRevision}>
  {phase.movement?<Media move={phase.movement} running={running} compact dark={dark}/>:<div className={'relative grid h-full min-h-0 place-items-center overflow-hidden rounded-[1.45rem] border '+(dark?'border-[#243248] bg-[#0E1A2C]':'border-[#E1E7F0] bg-[#EDF2F8]')}>{nextPhase?.movement?.media?.poster?<><img className="h-full w-full object-contain" src={nextPhase.movement.media.poster} alt="Próximo exercício"/><span className="pointer-events-none absolute bottom-3 rounded-full bg-slate-950/90 px-4 py-2 text-sm font-bold text-white">Recupere o fôlego</span></>:<h2 className={'text-xl font-bold '+playerText}>Recupere o fôlego</h2>}</div>}
  <button type="button" aria-label="Orientações de segurança" title="Orientações de segurança, técnica e créditos" className="absolute right-2 top-2 z-10 grid size-11 shrink-0 place-items-center rounded-full border border-white/80 bg-slate-950/85 text-white shadow-lg focus-visible:outline-2 focus-visible:outline-blue-500" aria-expanded={guideOpen} aria-haspopup="dialog" onClick={e=>openGuide(e.currentTarget)}><Info aria-hidden="true" className="size-5"/></button>
  </div></section>
@@ -223,8 +233,8 @@ export default function Garmin15(){
  <section aria-label="Próxima fase" className={'hiit-player-next '+playerLine}><span className={'hiit-next-label font-bold uppercase tracking-wide '+playerRecovery}>A seguir</span><p className={'hiit-next-name font-semibold leading-tight '+playerText}>{nextPhase?.name||'Registro da sessão'}</p>{nextPhase&&<span className={'hiit-next-time shrink-0 font-bold tabular-nums '+(nextPhase.kind==='rest'?playerRecovery:playerText)}>{format(nextPhase.seconds)}</span>}</section>
  </div>
  <footer data-testid="garmin-action-dock" role="group" aria-label="Controles do treino" inert={hidden} aria-hidden={hidden||undefined} className={'hiit-player-dock shrink-0 border-t '+playerLine+' hiit-glass-dock'}>
- <div className="hiit-player-controls mx-auto grid max-w-md grid-cols-3 items-end gap-2 text-center">
- <button type="button" disabled={clock.index===0} className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 '+playerMuted} aria-label="Voltar fase" onClick={()=>update((c,n)=>moveHybridClock(c,plan,-1,n))}><span className={'grid size-[54px] place-items-center rounded-full '+glassControl}><SkipBack aria-hidden="true" className="size-6"/></span>Voltar fase</button>
+ <div className="hiit-player-controls mx-auto grid max-w-md grid-cols-4 items-end gap-1 text-center">
+ <button type="button" disabled={clock.index===0} className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 '+playerMuted} aria-label="Voltar fase" onClick={()=>update((c,n)=>moveHybridClock(c,plan,-1,n))}><span className={'grid size-[54px] place-items-center rounded-full '+glassControl}><SkipBack aria-hidden="true" className="size-6"/></span>Voltar fase</button><button type="button" aria-label="Reiniciar fase atual" disabled={hidden} className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 '+playerMuted} onClick={restartCurrentPhase}><span className={'grid size-[48px] place-items-center rounded-full '+glassControl}><RotateCcw aria-hidden="true" className="size-5"/></span>Reiniciar</button>
  <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-xs font-bold focus-visible:outline-2 focus-visible:outline-blue-500 '+playerText} onClick={()=>update((c,n)=>running?pauseHybridClock(c,plan,n):resumeHybridClock(c,plan,n))}><span className={'hiit-glass-primary grid size-[72px] place-items-center rounded-full '+(dark?'text-[#092038]':'text-white')}>{running?<Pause aria-hidden="true" className="size-8"/>:<Play aria-hidden="true" className="size-8"/>}</span>{running?'Pausar':'Continuar'}</button>
  <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 '+playerMuted} aria-label="Pular fase" onClick={()=>update((c,n)=>moveHybridClock(c,plan,1,n))}><span className={'grid size-[54px] place-items-center rounded-full '+glassControl}><SkipForward aria-hidden="true" className="size-6"/></span>Pular fase</button></div></footer>
  {guideOpen&&<div className="hiit-setup-sheet-backdrop" onKeyDown={e=>{if(e.key==='Escape')closeGuide()}}><section role="dialog" aria-modal="true" aria-label="Guia do exercício" className="hiit-setup-sheet hiit-player-guide"><div className="hiit-sheet-handle" aria-hidden="true"><span/></div><header className="hiit-sheet-header"><div><h2>Guia do exercício</h2><p>{phase.name}</p></div><button type="button" aria-label="Fechar guia" className="hiit-sheet-close" onClick={closeGuide} autoFocus><X className="size-5"/></button></header><div className="hiit-sheet-content hiit-player-guide-content"><section><h3>Técnica</h3><p>{phase.instruction}</p></section><section className="hiit-player-guide-safety"><h3>Orientações de segurança</h3><p>{safety}</p></section><section><h3>Créditos</h3>{phase.movement?.media&&<p>{phase.movement.media.credit}</p>}{phase.movement?.media?.approximate&&<p>{phase.movement.media.approximate}</p>}{phase.movement?.media?.fallback&&<p>Reserva: {phase.movement.media.fallback.credit}</p>}<p>Orientação gravada Elyvox · Fenrir, português brasileiro.</p></section><p className="hiit-guide-reminder">O treino está pausado. Retome quando estiver pronto.</p></div><footer className="hiit-sheet-footer p-4"><button type="button" className="hiit-glass-primary hiit-setup-start" onClick={closeGuide}>Concluir</button></footer></section></div>}

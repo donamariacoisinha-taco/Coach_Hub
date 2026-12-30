@@ -31,6 +31,16 @@ export function accrueHiitEnergy(total: HiitEnergy, clock: HybridClock, phases: 
   }
   return result;
 }
+/** Restart discards ONLY the current attempt, not any preceding phase.
+ * This keeps the session totals aligned with the reset timer and prevents
+ * the discarded attempt from being counted again on completion. The total
+ * passed here already corresponds to the last clock update. */
+export function discardCurrentHiitEnergy(total:HiitEnergy,clock:HybridClock,phases:readonly HiitPhase[],level:HiitLevel):HiitEnergy{
+ const phase=phases[clock.index];if(!phase)return total;
+ const seconds=Math.max(0,Math.min(phase.seconds,phase.seconds-clock.remainingMs/1000));
+ const [lo,hi]=metRange(phase,level);
+ return {seconds:Math.max(0,total.seconds-seconds),lowMetSeconds:Math.max(0,total.lowMetSeconds-lo*seconds),highMetSeconds:Math.max(0,total.highMetSeconds-hi*seconds)};
+}
 export function plannedHiitEnergy(phases: readonly HiitPhase[], level: HiitLevel): HiitEnergy {
   return phases.reduce((total, phase) => addSeconds(total, phase, phase.seconds, level), zeroHiitEnergy());
 }
