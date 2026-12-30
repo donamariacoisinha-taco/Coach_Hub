@@ -195,7 +195,8 @@ describe('Demonstrações do HIIT 15', () => {
     const hiit=hiitPlan('moderate'),funcional=funcionalPlan('moderate');
     expect(hiitMediaCandidates(hiit[0],[])[0]).toMatchObject({source:'real',url:'/hiit15-real/gentle-march-nilov-v9.mp4'});
     expect(hiitMediaCandidates(hiit[2],[])[0]).toMatchObject({source:'real',url:'/hiit15-real/light-jog-olsen-v9.mp4'});
-    expect(hiitMediaCandidates(funcional[2],[])[0].url).toBe('/hiit15-real/gentle-march-nilov-v9.mp4');
+    expect(hiitMediaCandidates(funcional[2],[])[0].url).toBe('/hiit15-real/march-v4.mp4');
+    expect(hiitMediaCandidates(funcional[0],[])[0].url).toBe('/hiit15-real/gentle-march-nilov-v9.mp4');
     expect(hiitMediaCandidates(hiit.find(p=>p.kind==='rest')!,[])[0].url).toBe('/hiit15-real/gentle-march-hd-v3.mp4');
     expect(hiit[0].seconds).toBe(60);expect(hiit[2].seconds).toBe(60);
     render(<Hiit15Media phase={hiit[2]} running catalog={[]}/>);

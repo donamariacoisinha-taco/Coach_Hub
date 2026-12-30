@@ -130,7 +130,7 @@ const real = (id: string): Demo[] => {
   const version = latest ? 'v5' : 'v4';
   const primary: Demo[] = updated ? [{kind:'video', source:updated.source, url:'/hiit15-real/'+id+'-'+version+'.mp4',poster:'/hiit15-real/'+id+'-'+version+'.webp',repeat:true,credit:updated.credit}] : [];
   if(id==='gentle-march')return [{kind:'video',source:'approved',url:'/hiit15-real/gentle-march-hd-v3.mp4',poster:'/hiit15-real/gentle-march-hd-v3.webp',repeat:true},{kind:'video',source:'approved',url:'/hiit15-real/gentle-march-wide-v2.mp4',poster:'/hiit15-real/gentle-march-wide-v2.webp',repeat:true},...primary];
-  if(id==='march')return [realMarch,...primary];
+  if(id==='march')return primary;
   const mobility: Demo[] = id==='mobility' ? ['mobility-wide-v8','mobility-v7'].map((name):Demo=>({kind:'video',source:'real',url:'/hiit15-real/'+name+'.mp4',poster:'/hiit15-real/'+name+'.webp',repeat:true,credit:{creator:'Polina Tankilevitch',provider:'Pexels',url:name==='mobility-wide-v8'?'https://www.pexels.com/video/woman-stretching-6525522/':'https://www.pexels.com/video/young-woman-exercising-6525519/'}})) : [];
   return [...mobility,...priorityDemo(id),...primary,...[reframedRealClips[id],realClips[id],previousRealClips[id]].filter(Boolean).map((credit):Demo=>({
     kind:'video',source:'real',url:'/hiit15-real/'+id+'-'+credit.version+'.mp4',
