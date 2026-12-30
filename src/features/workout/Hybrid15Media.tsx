@@ -80,6 +80,7 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
   const isPexels = activeSrc.includes('flexao-inclinada-pexels-v1-');
   const isOwnGym = activeSrc.includes('dead-bug-owngym-v1-') || activeSrc.includes('panturrilha-owngym-v1-');
   const isMobility = activeSrc.includes('mobilidade-shared-v4-');
+  const widePosterior = activeSrc === '/hybrid15-media/posterior-wide-v2-30s.mp4';
   const isBackpack3d = activeSrc.includes('remada-mochila-rocketbox-v1-');
   const handleError = () => {
     const original = originalHybridVideoForPhase(phase);
@@ -95,8 +96,8 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
   };
   const tone = dark ? 'text-[#F4F8FE] border-[#243248] bg-[#152133]' : 'text-[#111E33] border-[#E1E7F0] bg-white';
   return <figure aria-label={'Demonstração visual: ' + phase.name} className={'hybrid-video-figure m-0 overflow-hidden rounded-[1.65rem] border ' + tone}>
-    <div className="hybrid-video-surface" style={{backgroundImage:`url(${poster})`}}>
-      <div className="hybrid-video-backdrop" aria-hidden="true" style={{backgroundImage:`url(${poster})`}}/>
+    <div className="hybrid-video-surface" data-framing={widePosterior ? 'wide' : undefined} style={widePosterior ? undefined : {backgroundImage:`url(${poster})`}}>
+      {!widePosterior && <div className="hybrid-video-backdrop" aria-hidden="true" style={{backgroundImage:`url(${poster})`}}/>}
       <video ref={ref} aria-label={(staticReference?'Narração sincronizada: ':'Vídeo: ') + phase.name} src={activeSrc} poster={poster} muted={!narration} playsInline preload="auto"
         className={'hybrid-video-element ' + (failed ? 'hidden' : staticReference?'opacity-0 pointer-events-none':'')}
         onError={handleError}

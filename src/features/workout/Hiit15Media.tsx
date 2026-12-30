@@ -117,7 +117,8 @@ const real = (id: string): Demo[] => {
   const updated = latest || v4Clips[id];
   const version = latest ? 'v5' : 'v4';
   const primary: Demo[] = updated ? [{kind:'video', source:updated.source, url:'/hiit15-real/'+id+'-'+version+'.mp4',poster:'/hiit15-real/'+id+'-'+version+'.webp',repeat:true,credit:updated.credit}] : [];
-  if(id==='gentle-march'||id==='march')return primary;
+  if(id==='gentle-march')return [{kind:'video',source:'approved',url:'/hiit15-real/gentle-march-wide-v2.mp4',poster:'/hiit15-real/gentle-march-wide-v2.webp',repeat:true},...primary];
+  if(id==='march')return primary;
   return [...primary,...[reframedRealClips[id],realClips[id],previousRealClips[id]].filter(Boolean).map((credit):Demo=>({
     kind:'video',source:'real',url:'/hiit15-real/'+id+'-'+credit.version+'.mp4',
     poster:'/hiit15-real/'+id+'-'+credit.version+'.webp',repeat:true,credit,
@@ -270,10 +271,11 @@ export function Hiit15Media({ phase, running, catalog, dark = false }: { phase: 
     'Vídeo de referência · siga seu ritmo';
   const showPlay = running && isVideo && (!motionAllowed || ended || blocked);
   const expandedReal = media?.kind === 'video' && ((media.url.startsWith('/hiit15-real/') && !media.url.includes('/mountain-climbers-')) || media.url.includes('/step-burpee-crop-v1.mp4'));
+  const wideFraming = media?.url === '/hiit15-real/gentle-march-wide-v2.mp4';
   return <figure className={'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[1.65rem] border ' + (dark ? 'border-[#243248] bg-[#0E1A2C]' : 'border-[#E1E7F0] bg-[#EDF2F8]')}>
-    <div className="relative min-h-0 flex-1 overflow-hidden" data-framing={expandedReal ? 'expanded' : undefined}>
+    <div className="relative min-h-0 flex-1 overflow-hidden" data-framing={wideFraming ? 'wide' : expandedReal ? 'expanded' : undefined}>
       {/* A soft, matching frame fills any remaining aspect-ratio gaps without cropping the athlete. */}
-      {expandedReal && media?.poster && <div aria-hidden="true" className="pointer-events-none absolute -inset-3 bg-cover bg-center blur-xl opacity-70" style={{ backgroundImage: `url("${media.poster}")` }} /> }
+      {expandedReal && !wideFraming && media?.poster && <div aria-hidden="true" className="pointer-events-none absolute -inset-3 bg-cover bg-center blur-xl opacity-70" style={{ backgroundImage: `url("${media.poster}")` }} /> }
       {media?.kind === 'video' && <video key={source} ref={ref} className="relative h-full w-full object-contain object-center" src={source}
         poster={media.poster} muted playsInline preload={motionAllowed ? 'auto' : 'metadata'}
         loop={media.repeat === true} aria-label={'Demonstração: ' + phase.name}

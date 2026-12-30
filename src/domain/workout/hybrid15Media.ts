@@ -30,6 +30,7 @@ export function videoForPhase(phase?: HybridPhase): string | undefined {
   }
   if (phase?.kind === 'warmup' && phase.id==='warm-2' && phase.seconds===40) return '/hybrid15-media/mobilidade-shared-v4-40s.mp4';
   if (phase?.kind === 'cooldown' && phase.id==='cool-1' && phase.seconds===30) return '/hybrid15-media/panturrilha-owngym-v1-30s.mp4';
+  if (phase?.kind === 'cooldown' && phase.id==='cool-4' && phase.seconds===30) return '/hybrid15-media/posterior-wide-v2-30s.mp4';
   return originalHybridVideoForPhase(phase);
 }
 // The narrated phases use the media position, not elapsed wall time.

@@ -23,3 +23,9 @@
 .hybrid-rest-surface{display:flex;min-height:110px;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
 @media(min-width:640px){.hybrid-video-surface{height:clamp(255px,46dvh,470px)}}
 @media(max-height:560px) and (orientation:landscape){[data-hybrid-player] [data-testid='hybrid-timer-panel']{padding-bottom:.25rem}.hybrid-video-surface{height:clamp(190px,38dvh,255px)}[data-hybrid-player] [data-testid='hybrid-action-dock'] .hiit-glass-control{width:2.75rem;height:2.75rem}}
+
+/* Original posterior movement and audio, with neutral sides extended into a widescreen canvas. */
+.hybrid-video-surface[data-framing="wide"] {container-type:size;background-color:#e3d9d2;}
+@container (min-aspect-ratio:1/1) and (max-aspect-ratio:1024/810) {
+  .hybrid-video-surface[data-framing="wide"] > video {object-fit:cover;}
+}

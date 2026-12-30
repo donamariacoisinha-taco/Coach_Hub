@@ -1,0 +1,40 @@
+{
+  "id": "gentle-march",
+  "source": "Existing Kyron demonstration; no new generated footage",
+  "changes": "Neutral background extended horizontally; no stretching, body clipping, or speed change. Original asset and poster retained.",
+  "filter": "crop=360:604:0:20,scale=480:806,pad=1088:806:304:0,fillborders=left=304:right=304:mode=smear,setsar=1",
+  "original": {
+    "file": "gentle-march-v4.mp4",
+    "bytes": 201553,
+    "sha256": "823111adf1092f37d5acc2e9e4b9131658e14c5e1bca6d232b6ba89060fd8502",
+    "width": 360,
+    "height": 640,
+    "duration": 3.375,
+    "frames": 81,
+    "start": 0.0,
+    "fps": "24/1",
+    "tracks": 1
+  },
+  "updated": {
+    "file": "gentle-march-wide-v2.mp4",
+    "bytes": 447761,
+    "sha256": "a9d1e5f512a52689b8af1a620db09a26192af257cf7bc738ce8bc8135deee094",
+    "width": 1088,
+    "height": 806,
+    "duration": 3.375,
+    "frames": 81,
+    "start": 0.0,
+    "fps": "24/1",
+    "tracks": 1
+  },
+  "originalPoster": {
+    "file": "gentle-march-v4.webp",
+    "bytes": 12300,
+    "sha256": "fd765d7dba15bcc53ba6ab9be0296e0d5895d4214d44954cc07602e4d80153c2"
+  },
+  "poster": {
+    "file": "gentle-march-wide-v2.webp",
+    "bytes": 15720,
+    "sha256": "f25117035b0a4261901268cec59d0064cbc2245a1b65404e43a9faefb3ed6299"
+  }
+}
