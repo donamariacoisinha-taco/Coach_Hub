@@ -1,0 +1,27 @@
+{
+  "version": 5,
+  "media": "AI-generated, individually reviewed bilateral lateral jump demo. Prior v1, v2, v3 assets remain intact and are fallback sources. No change to other movement media.",
+  "clips": [
+    {
+      "id": "lateral-jumps",
+      "file": "lateral-jumps-v5.mp4",
+      "poster": "lateral-jumps-v5.webp",
+      "width": 1280,
+      "height": 720,
+      "duration": 4.25,
+      "tracks": 1,
+      "videoBytes": 636452,
+      "posterBytes": 13674,
+      "videoSha256": "80316a27f37f7ac45a57d41669d930dd84095c160cebb526488a4ec651a0a59e",
+      "posterSha256": "09bf9a815c477582d5e21cddb93d021b10c636d304e4751cdf5025ca264ac83d",
+      "source": "synthetic",
+      "creator": "Google Flow",
+      "model": "Omni Flash 1.2",
+      "url": "https://support.google.com/flow/answer/16353333",
+      "termsUrl": "https://policies.google.com/terms",
+      "originalSha256": "922e8a383e91785b5060854f13e972cf768bd607a6af2a3c914083eeb5feadaa",
+      "range": "4.25-second silent loop from generated 8-second reference-guided video, native 1280x720; no crop or visible watermark alteration.",
+      "note": "Both feet take off and land together, lateral travel alternates left/right, knees flex on landing. Floor line is a reference; full line crossing on every rep is not required by Kyron's comfortable-distance instruction. Synthetic demo labeled as IA, not a filmed person."
+    }
+  ]
+}
