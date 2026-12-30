@@ -1862,6 +1862,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
       let localState: any = null;
       let remoteLogs: any[] = [];
+      removedExecution.current=[];removedExerciseIdsRef.current=new Set();manuallyEditedFields.current={};restActualBySetRef.current={};
 
       // 1. Read only this account's active session, then align indexed state.
       localState = remapRecoveryRecord(readRecoveryRecord(localStorage,{workoutId,historyId,ownerId:user.id}),exercises,{currentIndex,currentSet});
@@ -2065,7 +2066,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     if(!historyId||!user?.id||historyId!==initializedHistory||!isSessionReady||isHydrating||sessionClosedRef.current||!validRecoveryRows(exercises,workoutId))return;
     try{
       if(isGuestWorkout)saveGuestWorkoutTemp(workoutId,exercises);
-      else localStorage.setItem('workout_session_temp_'+workoutId,JSON.stringify(exercises));
+      // Authenticated sessions are stored by history + owner in continuity;
+      // do not overwrite the unscoped pre-start planning draft.
     }catch(error){console.warn('Session draft persistence failed',error)}
   },[exercises,historyId,initializedHistory,isSessionReady,isHydrating,user?.id,workoutId,isGuestWorkout]);
 
@@ -2449,6 +2451,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         currentIndex:hasActiveSession?currentStore.currentIndex:snapshot?.currentIndex??playerQuery.data.currentIndex,
         currentSet:hasActiveSession?currentStore.currentSet:snapshot?.currentSet??playerQuery.data.currentSet,
       });
+      if(initializedHistory&&initializedHistory!==identity.historyId){
+        setIsSessionReady(false);setIsHydrating(true);setLastCompletion(null);setPreviousSet(null);setIsResting(false);setPendingSetToComplete(null);
+      }
       setInitializedHistory(identity.historyId);
       if (playerQuery.data.originalExercises) {
         if(isSessionOrderChanged(playerQuery.data.originalExercises,activeRows))prepOrderOnlyRef.current=true;
@@ -3995,16 +4000,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
             <div className="space-y-3">
               <button 
                 onClick={() => {
-                  setWorkout({
-                    id: workoutId,
-                    exercises: useWorkoutStore.getState().historyId===recoverySession.history_id?useWorkoutStore.getState().exercises:playerQuery.data.exercises,
-                    historyId: recoverySession.history_id,
-                    startTime: new Date(recoverySession.start_time).getTime(),
-                    currentIndex: recoverySession.current_index || 0,
-                    currentSet: recoverySession.current_set || 1
-                  });
                   setShowRecoveryPrompt(false);
-                  showSuccess("Treino recuperado!");
+                  cacheStore.clear('workout_init_'+workoutId);
+                  void playerQuery.refresh();
                 }}
                 className="w-full py-4 bg-blue-600 text-white rounded-2xl font-black text-xs uppercase"
               >
