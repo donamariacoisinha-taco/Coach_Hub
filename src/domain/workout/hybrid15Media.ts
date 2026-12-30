@@ -19,6 +19,11 @@ export function videoForPhase(phase?: HybridPhase): string | undefined {
   if (phase?.kind === 'work' && phase.station === 5 && [25,30,35,40].includes(phase.seconds)) {
     return '/hybrid15-media/dead-bug-owngym-v1-' + phase.seconds + 's.mp4';
   }
+  if (phase?.kind === 'work' && phase.station === 4 && [25,30,35,40].includes(phase.seconds)) {
+    return '/hybrid15-media/marcha-rapida-shared-v4-' + phase.seconds + 's.mp4';
+  }
+  if (phase?.kind === 'warmup' && phase.id==='warm-2' && phase.seconds===40) return '/hybrid15-media/mobilidade-shared-v4-40s.mp4';
+  if (phase?.kind === 'cooldown' && phase.id==='cool-1' && phase.seconds===30) return '/hybrid15-media/panturrilha-owngym-v1-30s.mp4';
   return originalHybridVideoForPhase(phase);
 }
 // The narrated phases use the media position, not elapsed wall time.
