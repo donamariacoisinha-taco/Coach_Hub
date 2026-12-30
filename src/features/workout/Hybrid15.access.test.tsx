@@ -211,7 +211,7 @@ describe('Acesso ao Híbrido 15', () => {
     expect(media.loop).toBe(false);
     expect(screen.getByText('ANIMAÇÃO 3D')).toBeTruthy();
     expect(screen.getByText('MIT').getAttribute('href')).toBe('/funcional15-media/LICENSE-Microsoft-Rocketbox-MIT.txt');
-    expect(screen.getByText(/Narração original preservada/)).toBeTruthy();
+    expect(screen.getByText(/Voz original reeditada com pausas/)).toBeTruthy();
     media.currentTime=7;fireEvent.timeUpdate(media);
     expect(onVideoProgress).toHaveBeenLastCalledWith(phase.id,7,false);
     fireEvent.error(media);
