@@ -244,6 +244,136 @@
         "licenseUrl": "https://www.pexels.com/license/",
         "changes": "Trecho de 15,875 s com inclinação lateral alternada, braço elevado e retorno neutro; sem áudio. Não demonstra respiração diafragmática 90/90."
       }
+    },
+    {
+      "exerciseId": "334685d9-cf79-524f-aeb7-c68be7be3873",
+      "name": "Marcha no lugar (baixo impacto)",
+      "path": "/hiit15-real/gentle-march-nilov-v9.mp4",
+      "videoUrl": "https://kyron.uno/hiit15-real/gentle-march-nilov-v9.mp4",
+      "sha256": "b4b77bfa53732ba552ff938f7d10d94f5e31c3e56d27d8292def9ba2dc283ece",
+      "bytes": 963453,
+      "video": {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1232,
+        "height": 814,
+        "pix_fmt": "yuv420p",
+        "duration": "3.583333",
+        "sample_aspect_ratio": "1:1",
+        "display_aspect_ratio": "56:37"
+      },
+      "existingStaticAsset": true,
+      "credit": {
+        "creator": "Mikhail Nilov",
+        "sourceUrl": "https://www.pexels.com/video/a-woman-working-out-8456710/",
+        "license": "Pexels License",
+        "licenseUrl": "https://www.pexels.com/license/",
+        "changes": "Demonstração real de marcha alternada controlada, sem salto; trecho de 3,58 s, recorte e extensão lateral de fundo, sem áudio; pixels quadrados."
+      }
+    },
+    {
+      "exerciseId": "3ed1eafb-4f67-50c5-97bb-81e746840721",
+      "name": "Corrida leve no lugar",
+      "path": "/hiit15-real/light-jog-olsen-v9.mp4",
+      "videoUrl": "https://kyron.uno/hiit15-real/light-jog-olsen-v9.mp4",
+      "sha256": "3783f471f32e9f39b5d2982b1fd700c78ce52e018aecc576a9fc97ef00a893db",
+      "bytes": 1278290,
+      "video": {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1232,
+        "height": 814,
+        "pix_fmt": "yuv420p",
+        "duration": "4.375000",
+        "sample_aspect_ratio": "1:1",
+        "display_aspect_ratio": "56:37"
+      },
+      "existingStaticAsset": true,
+      "credit": {
+        "creator": "Barbara Olsen",
+        "sourceUrl": "https://www.pexels.com/video/man-jogging-in-place-7866027/",
+        "license": "Pexels License",
+        "licenseUrl": "https://www.pexels.com/license/",
+        "changes": "Demonstração real de corrida leve estacionária, distinta de marcha ou corrida de joelhos altos; trecho de 4,375 s, ampliação do fundo lateral, sem áudio; pixels quadrados."
+      }
+    },
+    {
+      "exerciseId": "f58b59d8-cf8a-563e-9c81-96b316da950a",
+      "name": "Agachamento com peso corporal",
+      "path": "/exercise-videos/pexels-v1/bodyweight-squat-mart-8026939.mp4",
+      "videoUrl": "https://kyron.uno/exercise-videos/pexels-v1/bodyweight-squat-mart-8026939.mp4",
+      "sha256": "64d5b2b0d7bbccfbcfce505e299661896560fd6a430870717498c3b3cbb415d7",
+      "bytes": 601366,
+      "video": {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 540,
+        "height": 824,
+        "pix_fmt": "yuv420p",
+        "duration": "7.791667",
+        "sample_aspect_ratio": "1:1",
+        "display_aspect_ratio": "135:206"
+      },
+      "existingStaticAsset": false,
+      "credit": {
+        "creator": "MART PRODUCTION",
+        "sourceUrl": "https://www.pexels.com/video/man-doing-exercise-8026939/",
+        "license": "Pexels License",
+        "licenseUrl": "https://www.pexels.com/license/",
+        "changes": "Duas repetições completas com o mesmo atleta da corrida de joelhos altos; recorte vertical de corpo inteiro, 7,79 s, sem áudio; pixels quadrados."
+      }
+    },
+    {
+      "exerciseId": "fc12ece8-305f-5b75-8ff8-f531fa505b15",
+      "name": "Abdominal com joelhos ao peito sentado e mãos apoiadas",
+      "path": "/exercise-videos/pexels-v1/seated-knee-tuck-mart-8026938.mp4",
+      "videoUrl": "https://kyron.uno/exercise-videos/pexels-v1/seated-knee-tuck-mart-8026938.mp4",
+      "sha256": "f1c825c3980fe216e9e119502c55fbcab8ecf2db285e5d51a3886035af7be09b",
+      "bytes": 746044,
+      "video": {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 960,
+        "height": 600,
+        "pix_fmt": "yuv420p",
+        "duration": "6.208333",
+        "sample_aspect_ratio": "1:1",
+        "display_aspect_ratio": "8:5"
+      },
+      "existingStaticAsset": false,
+      "credit": {
+        "creator": "MART PRODUCTION",
+        "sourceUrl": "https://www.pexels.com/video/man-doing-exercise-8026938/",
+        "license": "Pexels License",
+        "licenseUrl": "https://www.pexels.com/license/",
+        "changes": "Três ciclos de flexão dos joelhos, mãos atrás apoiadas no chão e pés suspensos; recorte horizontal, 6,208 s, sem áudio; pixels quadrados."
+      }
+    },
+    {
+      "exerciseId": "e50d5731-4507-524f-a43c-8df9745bb7e9",
+      "name": "Afundo búlgaro com pé suspenso no TRX",
+      "path": "/exercise-videos/pexels-v1/suspended-split-squat-krukau-8435998.mp4",
+      "videoUrl": "https://kyron.uno/exercise-videos/pexels-v1/suspended-split-squat-krukau-8435998.mp4",
+      "sha256": "010d54cf971000e3670e04e89f296df738337c97e52a683aab77bf0d155c8331",
+      "bytes": 645656,
+      "video": {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 540,
+        "height": 960,
+        "pix_fmt": "yuv420p",
+        "duration": "7.500000",
+        "sample_aspect_ratio": "1:1",
+        "display_aspect_ratio": "9:16"
+      },
+      "existingStaticAsset": false,
+      "credit": {
+        "creator": "Yan Krukau",
+        "sourceUrl": "https://www.pexels.com/video/a-woman-doing-a-leg-exercise-8435998/",
+        "license": "Pexels License",
+        "licenseUrl": "https://www.pexels.com/license/",
+        "changes": "Ciclo de 7,5 s, pé traseiro suspenso na fita e apoio frontal demonstrados; sem áudio; pixels quadrados."
+      }
     }
   ],
   "proposedNewExercise": {
@@ -273,5 +403,118 @@
       "name": "Agachamento búlgaro",
       "reason": "Já tem vídeo GymPlan equivalente; não substituir."
     }
-  ]
+  ],
+  "proposedNewExercisesV2": [
+    {
+      "id": "334685d9-cf79-524f-aeb7-c68be7be3873",
+      "name": "Marcha no lugar (baixo impacto)",
+      "commercial_alias": "March in Place",
+      "muscle_group": "Cardio",
+      "muscle_group_id": "e3aaba77-9613-44d6-9bdb-bf70095936e1",
+      "type": "bodyweight",
+      "equipment": "Peso corporal",
+      "difficulty_level": "beginner",
+      "movement_pattern": "cardio",
+      "plane": "sagittal",
+      "training_goal": "endurance",
+      "tags": "cardio, peso corporal, baixo impacto",
+      "description": "Marcha estacionária controlada com elevação alternada dos joelhos, sem salto.",
+      "instructions": "Em pé, eleve um joelho de cada vez, abaixe o pé com controle antes de elevar a outra perna. Comece devagar, aumente a cadência conforme confortável, mantenha o tronco ereto e respire normalmente.",
+      "secondary_muscles": [
+        "Quadríceps"
+      ],
+      "video_url": "https://kyron.uno/hiit15-real/gentle-march-nilov-v9.mp4",
+      "is_active": true,
+      "user_id": null
+    },
+    {
+      "id": "3ed1eafb-4f67-50c5-97bb-81e746840721",
+      "name": "Corrida leve no lugar",
+      "commercial_alias": "Light Jog in Place",
+      "muscle_group": "Cardio",
+      "muscle_group_id": "e3aaba77-9613-44d6-9bdb-bf70095936e1",
+      "type": "bodyweight",
+      "equipment": "Peso corporal",
+      "difficulty_level": "beginner",
+      "movement_pattern": "cardio",
+      "plane": "sagittal",
+      "training_goal": "endurance",
+      "tags": "cardio, peso corporal, corrida estacionária, intensidade moderada",
+      "description": "Corrida leve estacionária com passos alternados curtos, sem elevar excessivamente os joelhos.",
+      "instructions": "Corra suavemente no lugar, alternando os pés em passos curtos e apoios leves. Mantenha o tronco ereto, os braços soltos e um ritmo confortável, sem elevar os joelhos como em uma corrida intensa.",
+      "secondary_muscles": [
+        "Quadríceps"
+      ],
+      "video_url": "https://kyron.uno/hiit15-real/light-jog-olsen-v9.mp4",
+      "is_active": true,
+      "user_id": null
+    },
+    {
+      "id": "f58b59d8-cf8a-563e-9c81-96b316da950a",
+      "name": "Agachamento com peso corporal",
+      "commercial_alias": "Bodyweight Squat",
+      "muscle_group": "Pernas",
+      "muscle_group_id": "5fb8f656-5104-4850-ae17-9644461bedf3",
+      "type": "bodyweight",
+      "equipment": "Peso corporal",
+      "difficulty_level": "beginner",
+      "movement_pattern": "squat",
+      "plane": "sagittal",
+      "training_goal": "hypertrophy",
+      "tags": "agachamento, peso corporal, quadríceps, glúteos",
+      "description": "Agachamento bilateral sem carga externa e sem salto.",
+      "instructions": "Em pé, afaste os pés confortavelmente. Flexione quadris e joelhos como se fosse sentar, mantendo os pés no chão e os joelhos alinhados aos pés. Desça até a amplitude confortável e retorne com controle.",
+      "secondary_muscles": [
+        "Glúteos"
+      ],
+      "video_url": "https://kyron.uno/exercise-videos/pexels-v1/bodyweight-squat-mart-8026939.mp4",
+      "is_active": true,
+      "user_id": null
+    },
+    {
+      "id": "fc12ece8-305f-5b75-8ff8-f531fa505b15",
+      "name": "Abdominal com joelhos ao peito sentado e mãos apoiadas",
+      "commercial_alias": "Seated Knee Tuck",
+      "muscle_group": "Abdômen",
+      "muscle_group_id": "c63e7361-4570-4e89-927c-a434b8e4988c",
+      "type": "bodyweight",
+      "equipment": "Solo",
+      "difficulty_level": "intermediate",
+      "movement_pattern": "flexion",
+      "plane": "sagittal",
+      "training_goal": "hypertrophy",
+      "tags": "abdômen, peso corporal, joelhos ao peito, remador",
+      "description": "Flexão abdominal sentada com mãos apoiadas no chão e flexão simultânea dos joelhos.",
+      "instructions": "Sente-se no chão com as mãos apoiadas atrás do quadril e os pés ligeiramente elevados. Aproxime os joelhos juntos na direção do peito e depois estenda as pernas com controle, sem forçar a coluna ou prender a respiração.",
+      "secondary_muscles": [
+        "Flexores do quadril"
+      ],
+      "video_url": "https://kyron.uno/exercise-videos/pexels-v1/seated-knee-tuck-mart-8026938.mp4",
+      "is_active": true,
+      "user_id": null
+    },
+    {
+      "id": "e50d5731-4507-524f-a43c-8df9745bb7e9",
+      "name": "Afundo búlgaro com pé suspenso no TRX",
+      "commercial_alias": "TRX Rear-Foot Suspended Split Squat",
+      "muscle_group": "Pernas",
+      "muscle_group_id": "5fb8f656-5104-4850-ae17-9644461bedf3",
+      "type": "bodyweight",
+      "equipment": "TRX (fita de suspensão)",
+      "difficulty_level": "intermediate",
+      "movement_pattern": "lunge",
+      "plane": "sagittal",
+      "training_goal": "hypertrophy",
+      "tags": "afundo búlgaro, trx, suspensão, quadríceps, glúteos",
+      "description": "Afundo unilateral com o pé de trás apoiado na alça de suspensão, sem carga externa.",
+      "instructions": "Prenda o pé de trás na alça de suspensão ajustada a uma altura segura. Apoie o pé da frente no chão, flexione o joelho e quadril com controle, mantenha o alinhamento do joelho e retorne. Use apoio para equilíbrio se necessário e troque de lado.",
+      "secondary_muscles": [
+        "Glúteos"
+      ],
+      "video_url": "https://kyron.uno/exercise-videos/pexels-v1/suspended-split-squat-krukau-8435998.mp4",
+      "is_active": true,
+      "user_id": null
+    }
+  ],
+  "verifiedPublicCatalogCountV2": 1150
 }
