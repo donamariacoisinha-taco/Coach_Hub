@@ -3,7 +3,7 @@ import type { Exercise } from '../../types';
 import { enrichHiitExercise, type HiitPhase } from '../../domain/workout/hiit15';
 
 type Demo = { url: string; kind: 'video' | 'image'; source: 'catalog' | 'approved' | 'illustrated' | 'poster' | 'real'; poster?: string; repeat?: boolean; credit?: { creator: string; url: string; provider: string }; };
-const realClips: Record<string, { creator: string; url: string; provider: string; version: 'v1' | 'v2' }> = {
+const realClips: Record<string, { creator: string; url: string; provider: string; version: 'v1' | 'v2' | 'v3' }> = {
   "high-knees": {
     "creator": "Yaroslav Shuraev",
     "url": "https://www.pexels.com/video/women-stationary-jogging-with-high-knees-8691726/",
@@ -97,7 +97,9 @@ const previousRealClips: typeof realClips = {
     "version": "v1"
   }
 };
-const real = (id: string): Demo[] => [realClips[id],previousRealClips[id]].filter(Boolean).map(credit=>({
+// Individually reviewed tighter framing; v2 and v1 remain available if it fails.
+const reframedRealClips = Object.fromEntries(["burpees","lateral-jumps","breathing","squat"].map(id => [id, { ...realClips[id], version: 'v3' as const }])) as typeof realClips;
+const real = (id: string): Demo[] => [reframedRealClips[id],realClips[id],previousRealClips[id]].filter(Boolean).map(credit=>({
   kind: 'video', source: 'real', url: '/hiit15-real/' + id + '-' + credit.version + '.mp4',
   poster: '/hiit15-real/' + id + '-' + credit.version + '.webp', repeat: true, credit,
 }));
@@ -244,9 +246,12 @@ export function Hiit15Media({ phase, running, catalog, dark = false }: { phase: 
     media.kind === 'image' ? 'Imagem de referência' :
     'Vídeo de referência · siga seu ritmo';
   const showPlay = running && isVideo && (!motionAllowed || ended || blocked);
+  const expandedReal = media?.source === 'real' && !media.url.includes('/mountain-climbers-');
   return <figure className={'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[1.65rem] border ' + (dark ? 'border-[#243248] bg-[#0E1A2C]' : 'border-[#E1E7F0] bg-[#EDF2F8]')}>
-    <div className="relative min-h-0 flex-1 overflow-hidden">
-      {media?.kind === 'video' && <video key={source} ref={ref} className="h-full w-full object-contain object-center" src={source}
+    <div className="relative min-h-0 flex-1 overflow-hidden" data-framing={expandedReal ? 'expanded' : undefined}>
+      {/* A soft, matching frame fills any remaining aspect-ratio gaps without cropping the athlete. */}
+      {expandedReal && media?.poster && <div aria-hidden="true" className="pointer-events-none absolute -inset-3 bg-cover bg-center blur-xl opacity-70" style={{ backgroundImage: `url("${media.poster}")` }} /> }
+      {media?.kind === 'video' && <video key={source} ref={ref} className="relative h-full w-full object-contain object-center" src={source}
         poster={media.poster} muted playsInline preload={motionAllowed ? 'auto' : 'metadata'}
         loop={media.repeat === true} aria-label={'Demonstração: ' + phase.name}
         onLoadedData={() => setLoadedSource(source)} onError={() => fail(media.url)} onEnded={finishClip} onPlaying={() => setBlocked(false)} />}
