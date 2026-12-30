@@ -216,4 +216,22 @@ describe('Ficha Garmin',()=>{
   expect(screen.getByText('≈ 0–0')).toBeTruthy();
  });
  it('oferece acesso independente pelo catálogo',()=>{render(<Garmin15CatalogCard/>);fireEvent.click(screen.getByRole('button',{name:'Ver programa'}));expect(mocks.navigate).toHaveBeenCalledWith('garmin15');});
+
+ it('reinicia a mesma etapa, reposiciona a voz ao zero e preserva pausa/mute',()=>{
+  const {container}=render(<Garmin15/>);fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
+  const audio=container.querySelector('audio') as HTMLAudioElement;
+  const src=audio.getAttribute('src');
+  act(()=>vi.advanceTimersByTime(12000));expect(screen.getByRole('timer').textContent).toBe('0:48');
+  fireEvent.click(screen.getByRole('button',{name:'Pausar'}));
+  audio.currentTime=12;
+  fireEvent.click(screen.getByRole('button',{name:'Reiniciar fase atual'}));
+  expect(audio.getAttribute('src')).toBe(src);expect(audio.currentTime).toBe(0);
+  expect(screen.getByRole('timer').textContent).toBe('1:00');
+  expect(screen.getByRole('button',{name:'Continuar'})).toBeTruthy();
+  act(()=>vi.advanceTimersByTime(5000));expect(screen.getByRole('timer').textContent).toBe('1:00');
+  fireEvent.click(screen.getByRole('button',{name:'Continuar'}));
+  act(()=>vi.advanceTimersByTime(3000));expect(screen.getByRole('timer').textContent).toBe('0:57');
+  fireEvent.click(screen.getByRole('button',{name:'Reiniciar fase atual'}));
+  expect(screen.getByRole('timer').textContent).toBe('1:00');expect(audio.currentTime).toBe(0);
+ });
 });

@@ -248,4 +248,23 @@ describe('Acesso ao Funcional 15', () => {
     }finally{vi.useRealTimers();}
   });
 
+
+ it('reinicia somente a fase corrente e mantém seu estado de pausa/execução',()=>{
+  vi.useFakeTimers({toFake:['setInterval','clearInterval','performance']});
+  try{
+   render(<Funcional15/>);fireEvent.click(screen.getByRole('button',{name:startName}));
+   const initial=screen.getByRole('timer').textContent;
+   act(()=>vi.advanceTimersByTime(5000));expect(screen.getByRole('timer').textContent).not.toBe(initial);
+   fireEvent.click(screen.getByRole('button',{name:'Pausar'}));
+   fireEvent.click(screen.getByRole('button',{name:'Reiniciar fase atual'}));
+   expect(screen.getByRole('timer').textContent).toBe(initial);
+   expect(screen.getByRole('button',{name:'Retomar'})).toBeTruthy();
+   act(()=>vi.advanceTimersByTime(5000));expect(screen.getByRole('timer').textContent).toBe(initial);
+   fireEvent.click(screen.getByRole('button',{name:'Retomar'}));
+   act(()=>vi.advanceTimersByTime(3000));expect(screen.getByRole('timer').textContent).not.toBe(initial);
+   fireEvent.click(screen.getByRole('button',{name:'Reiniciar fase atual'}));
+   expect(screen.getByRole('timer').textContent).toBe(initial);
+   expect(screen.getByRole('button',{name:'Pausar'})).toBeTruthy();
+  }finally{vi.useRealTimers();}
+ });
 });

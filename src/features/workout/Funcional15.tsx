@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Pause, Play, ShieldCheck, Moon, Sun, SkipBack, SkipForward, MoreHorizontal, ArrowLeftRight, BookOpen, X, Volume2, VolumeX, Image as ImageIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, ShieldCheck, Moon, Sun, SkipBack, SkipForward, RotateCcw, MoreHorizontal, ArrowLeftRight, BookOpen, X, Volume2, VolumeX, Image as ImageIcon } from 'lucide-react';
 import { useNavigation } from '../../navigation/navigation';
 import { useAuthStore } from '../../store/authStore';
 import { exerciseApi } from '../../lib/api/exerciseApi';
@@ -15,7 +15,7 @@ import { Funcional15Media, funcionalMediaCandidates } from './Funcional15Media';
 import { GymPlan15Media, GymPlan15Preview } from './GymPlan15Media';
 import { GYMPLAN_TITLE, GYMPLAN_DESCRIPTION, GYMPLAN_LEVELS, GYMPLAN_STANDARD, GYMPLAN_ALTERNATIVES, GYMPLAN_TOTAL_SECONDS, GYMPLAN_WORK_STATIONS, GYMPLAN_MOBILITY, GYMPLAN_SOURCE, defaultGymplanPreference, gymplanStation, gymplanPlan, readGymplanPreference, saveGymplanPreference, readGymplanHistory, saveGymplanSession } from '../../domain/workout/gymplan15';
 import type { Exercise } from '../../types';
-import { hybridDuration, hybridProgress, initialHybridClock, moveHybridClock, pauseHybridClock, resumeHybridClock, tickHybridClock, HYBRID_PHASE_LABEL } from '../../domain/workout/hybrid15';
+import { hybridDuration, hybridProgress, initialHybridClock, restartHybridClock, moveHybridClock, pauseHybridClock, resumeHybridClock, tickHybridClock, HYBRID_PHASE_LABEL } from '../../domain/workout/hybrid15';
 import { defaultFuncionalPreference, enrichFuncionalExercise, FUNCIONAL_ALTERNATIVES, FUNCIONAL_DESCRIPTION, FUNCIONAL_LEVELS, FUNCIONAL_STANDARD, FUNCIONAL_TITLE, FUNCIONAL_TOTAL_SECONDS, FUNCIONAL_WORK_STATIONS, FUNCIONAL_CHILD_POSE, funcionalPlan, readFuncionalHistory, readFuncionalPreference, saveFuncionalPreference, saveFuncionalSession, type FuncionalExercise, type FuncionalPhase, type FuncionalPreference, type FuncionalSession } from '../../domain/workout/funcional15';
 
 const primary = 'min-h-12 rounded-2xl bg-slate-900 px-4 py-3 font-semibold text-white text-sm disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-600';
@@ -353,7 +353,13 @@ function TimedStrengthProgram({gymplan=false}:{gymplan?:boolean}={}) {
     if (contentScroll.current) contentScroll.current.scrollTop = 0;
   }, [screen, phase?.id]);
   const running = clock.endAt !== null;
-  const countdown=useWorkoutCountdownCue(screen==='player'?phase?.id:undefined,clock.remainingMs,running);
+  const [restartRevision,setRestartRevision]=useState(0);
+  const restartCurrentPhase=()=>{
+    if(sessionOwner.current!==user||!phase||confirmEnd||guideOpen)return;
+    setClock(c=>restartHybridClock(c,runningPhases,performance.now()));
+    setRestartRevision(value=>value+1);
+  };
+  const countdown=useWorkoutCountdownCue(screen==='player'&&phase?phase.id+':'+restartRevision:undefined,clock.remainingMs,running);
   const countdownColor=darkPlayer?'text-[#FFD37C]':'text-[#9A5800]';
   const elapsed = Math.floor(hybridProgress(clock, runningPhases));
   const phaseLabel = phase?.kind === 'rest' ? (gymplan?'Recuperação':'Recuperação ativa') : phase ? HYBRID_PHASE_LABEL[phase.kind] : '';
@@ -436,7 +442,7 @@ function TimedStrengthProgram({gymplan=false}:{gymplan?:boolean}={}) {
       <details className="funcional-setup-safety"><summary><ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-teal-700"/><span>Orientações de segurança</span><ChevronRight aria-hidden="true" className="size-4 shrink-0"/></summary><p>{gymplan?gymplanSafety:safety} Sem esforço máximo; reduza a velocidade se perder o controle. {gymplan&&<strong>{urgentSafety} </strong>}<a className="font-semibold underline" href="https://www.heart.org/en/healthy-living/exercise-and-physical-activity/fitness-basics/warm-up-cool-down" rel="noreferrer" target="_blank">Orientações AHA</a>.</p></details>
     </>}
     {screen === 'player' && phase && <>
-      <section aria-label="Demonstração e execução" className="timed-player-demonstration"><div key={phase.id} data-testid="funcional-demonstration-stage" data-phase-kind={phase.kind} className="timed-player-stage">
+      <section aria-label="Demonstração e execução" className="timed-player-demonstration"><div key={phase.id+':'+restartRevision} data-testid="funcional-demonstration-stage" data-phase-kind={phase.kind} className="timed-player-stage">
       {gymplan?<GymPlan15Media phase={phase} running={running} dark={darkPlayer} nextPhase={nextPhase} compact detailsHost={detailsHost}/>:<Funcional15Media phase={phase} running={running} catalog={catalog} dark={darkPlayer} compact detailsHost={detailsHost} onMediaInfo={setMediaInfo}/>}<TimedInfoButton open={guideOpen} disabled={confirmEnd} onClick={e=>openGuide(e.currentTarget)}/></div></section>
       <section aria-label="Indicadores do treino" data-testid="funcional-metrics" className="timed-player-metrics grid min-w-0 grid-cols-2 gap-2 sm:gap-3">
         <div className={metricCard} role="progressbar" aria-label="Progresso do treino" aria-valuemin={0} aria-valuemax={totalSeconds} aria-valuenow={elapsed} aria-valuetext={format(elapsed) + ' de '+totalMinutes+' minutos programados'}>
@@ -462,8 +468,8 @@ function TimedStrengthProgram({gymplan=false}:{gymplan?:boolean}={}) {
     {immersive && <div data-testid="funcional-action-dock" role="group" aria-label={screen === 'setup' ? 'Iniciar o treino' : 'Controles do treino'} inert={hiddenBySheet} aria-hidden={hiddenBySheet?true:undefined} className={screen === 'setup' ? actionDock+' funcional-setup-dock' : 'timed-player-dock shrink-0 border-t ' + playerLine + ' funcional-glass-dock'}>
       {screen==='setup'&&<p className="mb-1 text-[11px] font-medium leading-tight text-[#80500E]">{urgentSafety}</p>}
       {screen === 'setup' ? <button type="button" className="funcional-glass-primary funcional-setup-start" onClick={start}><Play aria-hidden="true" className="size-5"/><span>Iniciar treino · {totalMinutes} min</span></button> : <>
-        <div className="timed-player-controls mx-auto grid max-w-md grid-cols-3 items-end gap-2 text-center">
-          <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={clock.index === 0 || confirmEnd} onClick={() => setClock(c=>moveHybridClock(c,runningPhases,-1,performance.now()))}><span className={'grid size-[54px] place-items-center rounded-full ' + glassControl}><SkipBack aria-hidden="true" className="size-6"/></span>Voltar fase</button>
+        <div className="timed-player-controls mx-auto grid max-w-md grid-cols-4 items-end gap-1 text-center">
+          <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={clock.index === 0 || confirmEnd} onClick={() => setClock(c=>moveHybridClock(c,runningPhases,-1,performance.now()))}><span className={'grid size-[54px] place-items-center rounded-full ' + glassControl}><SkipBack aria-hidden="true" className="size-6"/></span>Voltar fase</button><button type="button" aria-label="Reiniciar fase atual" disabled={confirmEnd} className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 '+playerMuted} onClick={restartCurrentPhase}><span className={'grid size-[48px] place-items-center rounded-full '+glassControl}><RotateCcw aria-hidden="true" className="size-5"/></span>Reiniciar</button>
           <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-xs font-bold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerText} disabled={confirmEnd} onClick={() => setClock(c=>c.endAt===null?resumeHybridClock(c,runningPhases,performance.now()):pauseHybridClock(c,runningPhases,performance.now()))}><span className={'funcional-glass-primary grid size-[72px] place-items-center rounded-full ' + (darkPlayer ? 'text-[#092038]' : 'text-white')}>{running ? <Pause aria-hidden="true" className="size-8"/> : <Play aria-hidden="true" className="size-8"/>}</span>{running ? 'Pausar' : 'Retomar'}</button>
           <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={confirmEnd} onClick={() => setClock(c=>moveHybridClock(c,runningPhases,1,performance.now()))}><span className={'grid size-[54px] place-items-center rounded-full ' + glassControl}><SkipForward aria-hidden="true" className="size-6"/></span>Pular fase</button>
         </div>

@@ -111,6 +111,15 @@ export function moveHybridClock(clock: HybridClock, phases: HybridPhase[], delta
   const completedWork = delta < 0 ? current.completedWork.filter(id => phases.findIndex(p => p.id === id) < index) : current.completedWork;
   return { index, remainingMs, completedWork, endAt: current.endAt !== null && index < phases.length ? now + remainingMs : null };
 }
+/** Restart only the visible phase. The preceding completion ledger and pause
+ * state survive; unlike back/skip this never changes the phase index. */
+export function restartHybridClock(clock:HybridClock, phases:readonly HybridPhase[], now:number):HybridClock {
+  const phase=phases[clock.index];
+  if(!phase||!Number.isFinite(now))return clock;
+  const remainingMs=phase.seconds*1000;
+  return {...clock,remainingMs,endAt:clock.endAt===null?null:now+remainingMs,
+    completedWork:clock.completedWork.filter(id=>id!==phase.id)};
+}
 export function hybridProgress(clock: HybridClock, phases: HybridPhase[]) {
   const elapsed = phases.slice(0, clock.index).reduce((n, p) => n + p.seconds, 0) + (phases[clock.index] ? phases[clock.index].seconds - clock.remainingMs / 1000 : 0);
   return Math.max(0, Math.min(hybridDuration(phases), elapsed));
