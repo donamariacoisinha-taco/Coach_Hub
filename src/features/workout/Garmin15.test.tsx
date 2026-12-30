@@ -3,13 +3,13 @@ import React from 'react';
 import {act,cleanup,fireEvent,render,screen,within} from '@testing-library/react';
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
 import {GARMIN_MOVES,readGarminHistory} from '../../domain/workout/garmin15';
-const mocks=vi.hoisted(()=>({navigate:vi.fn(),play:vi.fn(async()=>{}),pause:vi.fn()}));
+const mocks=vi.hoisted(()=>({navigate:vi.fn(),play:vi.fn(async()=>{}),pause:vi.fn(),user:{id:'guest-test'},profile:null as null|{id:string;weight:number}}));
 vi.mock('../../navigation/navigation',()=>({useNavigation:()=>({navigate:mocks.navigate})}));
-vi.mock('../../store/authStore',()=>({useAuthStore:(s:(v:any)=>unknown)=>s({session:{user:{id:'guest-test'}}})}));
-vi.mock('../../store/userStore',()=>({useUserStore:(s:(v:any)=>unknown)=>s({profile:null})}));
+vi.mock('../../store/authStore',()=>({useAuthStore:(s:(v:any)=>unknown)=>s({session:{user:mocks.user}})}));
+vi.mock('../../store/userStore',()=>({useUserStore:(s:(v:any)=>unknown)=>s({profile:mocks.profile})}));
 import Garmin15,{Garmin15CatalogCard} from './Garmin15';
 describe('Ficha Garmin',()=>{
- beforeEach(()=>{localStorage.clear();vi.useFakeTimers();vi.spyOn(HTMLMediaElement.prototype,'play').mockImplementation(mocks.play);vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(mocks.pause);});
+ beforeEach(()=>{localStorage.clear();mocks.user={id:'guest-test'};mocks.profile=null;vi.useFakeTimers();vi.spyOn(HTMLMediaElement.prototype,'play').mockImplementation(mocks.play);vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(mocks.pause);});
  afterEach(()=>{cleanup();vi.useRealTimers();vi.restoreAllMocks()});
  it('mostra sete prévias exatas antes de iniciar e mantém a ficha sem registro',()=>{
   render(<Garmin15/>);expect(screen.getByRole('heading',{name:'Garmin'})).toBeTruthy();
@@ -135,6 +135,30 @@ describe('Ficha Garmin',()=>{
   expect(screen.getByRole('timer').textContent).toBe('0:30');
   expect(screen.getByRole('img',{name:'Próximo exercício'})).toBeTruthy();
   expect(within(screen.getByRole('region',{name:'Próxima fase'})).getByText('Agachamento')).toBeTruthy();
+ });
+ it('exibe intensidade deslizante discreta e peso não informado sem assumir calorias',()=>{
+  render(<Garmin15/>);
+  const intensity=screen.getByRole('slider',{name:'Intensidade para estimativa de calorias'}) as HTMLInputElement;
+  const weight=screen.getByRole('slider',{name:'Peso atual em kg (opcional)'}) as HTMLInputElement;
+  expect(intensity.getAttribute('aria-valuetext')).toBe('Moderada');expect(weight.getAttribute('aria-valuetext')).toMatch(/Não informado/);
+  expect(screen.queryByRole('spinbutton')).toBeNull();expect(screen.queryByRole('combobox')).toBeNull();expect(localStorage.length).toBe(0);
+  fireEvent.change(intensity,{target:{value:'2'}});expect(intensity.getAttribute('aria-valuetext')).toBe('Muito alta');
+  fireEvent.click(screen.getByRole('button',{name:'Alta'}));expect(intensity.getAttribute('aria-valuetext')).toBe('Alta');
+  fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));expect(screen.getByText('informe o peso')).toBeTruthy();
+ });
+ it('começa pelo peso do perfil correto e retém última seleção por conta sem tocar o perfil',()=>{
+  mocks.profile={id:'guest-test',weight:89.2};const first=render(<Garmin15/>);
+  const slider=screen.getByRole('slider',{name:'Peso atual em kg (opcional)'}) as HTMLInputElement;
+  expect(slider.value).toBe('89.2');expect(screen.getByText('Peso atual do seu perfil.')).toBeTruthy();
+  fireEvent.change(slider,{target:{value:'91.5'}});expect(slider.value).toBe('91.5');expect(mocks.profile.weight).toBe(89.2);
+  fireEvent.click(screen.getByRole('button',{name:'Aumentar peso em 0,1 kg'}));expect(slider.value).toBe('91.6');
+  first.unmount();const second=render(<Garmin15/>);
+  expect((screen.getByRole('slider',{name:'Peso atual em kg (opcional)'}) as HTMLInputElement).value).toBe('91.6');
+  expect(screen.getByText('Último peso informado neste aparelho.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Não informar'}));expect(screen.getByRole('slider',{name:'Peso atual em kg (opcional)'}).getAttribute('aria-valuetext')).toMatch(/Não informado/);
+  mocks.user={id:'another-user'};second.rerender(<Garmin15/>);
+  expect(screen.getByRole('slider',{name:'Peso atual em kg (opcional)'}).getAttribute('aria-valuetext')).toMatch(/Não informado/);
+  expect(localStorage.getItem('kyron:garmin15:weight:v1:another-user')).toBeNull();
  });
  it('oferece acesso independente pelo catálogo',()=>{render(<Garmin15CatalogCard/>);fireEvent.click(screen.getByRole('button',{name:'Ver programa'}));expect(mocks.navigate).toHaveBeenCalledWith('garmin15');});
 });

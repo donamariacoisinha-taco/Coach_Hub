@@ -1,0 +1,27 @@
+/* Garmin-only setup controls; native sliders remain keyboard and touch accessible. */
+.garmin-energy-setup{--garmin-track:#e4ebf4;--garmin-blue:#0066e5;--garmin-muted:#53637a;--garmin-line:#dce4ef;--garmin-surface:#f7faff;--garmin-thumb-edge:#fff;--garmin-neutral:#77879c}
+.garmin-energy-setup[data-energy-theme=dark]{--garmin-track:#31435a;--garmin-blue:#79b8ff;--garmin-muted:#b8c8e0;--garmin-line:#2c3d53;--garmin-surface:#18263a;--garmin-thumb-edge:#152133;--garmin-neutral:#9baec9}
+.garmin-slider-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.garmin-slider-heading label{font-size:.95rem;font-weight:750;line-height:1.25;flex:1;min-width:0}
+.garmin-slider-context{display:block;color:var(--garmin-muted);font-size:.72rem;font-weight:450;margin-top:2px}
+.garmin-slider-heading output{font-size:1.15rem;font-weight:800;line-height:1.2;color:var(--garmin-blue);letter-spacing:-.035em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.garmin-energy-slider{appearance:none;-webkit-appearance:none;display:block;width:100%;min-width:0;height:44px;min-height:44px;margin:0;background:transparent;cursor:pointer}
+.garmin-energy-slider::-webkit-slider-runnable-track{height:9px;border-radius:999px;background:linear-gradient(to right,var(--garmin-blue) 0 var(--garmin-fill),var(--garmin-track) var(--garmin-fill) 100%)}
+.garmin-energy-slider::-moz-range-track{height:9px;border-radius:999px;background:linear-gradient(to right,var(--garmin-blue) 0 var(--garmin-fill),var(--garmin-track) var(--garmin-fill) 100%)}
+.garmin-energy-slider::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;height:30px;width:30px;border-radius:50%;margin-top:-10.5px;border:3px solid var(--garmin-thumb-edge);background:var(--garmin-blue);box-shadow:0 2px 7px #15213330}
+.garmin-energy-slider::-moz-range-thumb{height:24px;width:24px;border-radius:50%;border:3px solid var(--garmin-thumb-edge);background:var(--garmin-blue);box-shadow:0 2px 7px #15213330}
+.garmin-energy-slider[data-unselected=true]::-webkit-slider-thumb{background:var(--garmin-neutral)}
+.garmin-energy-slider[data-unselected=true]::-moz-range-thumb{background:var(--garmin-neutral)}
+.garmin-energy-slider:focus-visible,.garmin-energy-setup button:focus-visible{outline:2px solid var(--garmin-blue);outline-offset:3px;border-radius:10px}
+.garmin-intensity-labels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:-3px}
+.garmin-intensity-labels button{min-height:44px;padding:4px 2px;border-radius:12px;font-size:clamp(.7rem,3vw,.81rem);font-weight:600;color:var(--garmin-muted);overflow-wrap:anywhere}
+.garmin-intensity-labels button[aria-pressed=true]{background:var(--garmin-surface);border:1px solid var(--garmin-line);color:var(--garmin-blue);font-weight:750}
+.garmin-weight-heading{border-top:1px solid var(--garmin-line);padding-top:13px;margin-top:10px}
+.garmin-weight-controls{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:9px;margin-top:7px}
+.garmin-weight-controls button{width:44px;height:44px;border-radius:50%;border:1px solid var(--garmin-line);background:var(--garmin-surface);color:var(--garmin-blue);font-weight:700;font-size:1.25rem}
+.garmin-weight-controls button:disabled{opacity:.4}
+.garmin-weight-scale{display:flex;justify-content:space-between;margin-inline:53px;color:var(--garmin-muted);font-size:.7rem}
+.garmin-weight-note{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px;color:var(--garmin-muted);font-size:.73rem;line-height:1.35}
+.garmin-weight-note button{min-height:44px;flex:none;color:var(--garmin-blue);font-weight:650;padding:4px 5px}
+.garmin-intensity-note{color:var(--garmin-muted);font-size:.72rem;line-height:1.35;margin-top:5px}
+@media(max-width:340px){.garmin-weight-controls{gap:6px}.garmin-weight-scale{margin-inline:50px}.garmin-slider-heading output{font-size:1rem}}

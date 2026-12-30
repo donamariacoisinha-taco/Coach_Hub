@@ -2,12 +2,37 @@ import React,{useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ChevronRight,Check,Pause,Play,SkipBack,SkipForward,Sun,Moon,Volume2,VolumeX,Info,ImageOff,X} from 'lucide-react';
 import './hiit15Player.css';
 import './hiit15Compact.css';
+import './garminSetupControls.css';
 import {useNavigation} from '../../navigation/navigation';
 import {useAuthStore} from '../../store/authStore';
 import {useUserStore} from '../../store/userStore';
 import {garminPlan,GARMIN_MOVES,GARMIN_STATIONS,saveGarminSession,readGarminHistory,type GarminMove} from '../../domain/workout/garmin15';
 import {initialHybridClock,tickHybridClock,moveHybridClock,resumeHybridClock,pauseHybridClock,hybridProgress,type HybridClock} from '../../domain/workout/hybrid15';
 import {estimateActiveHiitCalories,accrueHiitEnergy,zeroHiitEnergy} from '../../domain/workout/hiit15Energy';
+
+type GarminIntensity='moderate'|'high'|'veryHigh';
+const intensityOptions:readonly {value:GarminIntensity;label:string}[]=[{value:'moderate',label:'Moderada'},{value:'high',label:'Alta'},{value:'veryHigh',label:'Muito alta'}];
+const validWeight=(value:unknown):number|undefined=>{if(value===null||value===undefined||value==='')return undefined;const n=Number(value);return Number.isFinite(n)&&n>=30&&n<=300?n:undefined};
+const weightKey=(user:string)=>'kyron:garmin15:weight:v1:'+encodeURIComponent(user);
+const formatWeight=(value:number)=>value.toLocaleString('pt-BR',{maximumFractionDigits:1});
+function EnergySetup({level,setLevel,weight,setWeight,dark,weightSource}:{level:GarminIntensity;setLevel:(value:GarminIntensity)=>void;weight:number|undefined;setWeight:(value:number|undefined)=>void;dark:boolean;weightSource:string}){
+ const index=intensityOptions.findIndex(option=>option.value===level);
+ const intensityId='garmin-intensity-slider',weightId='garmin-weight-slider';
+ return <section className={'garmin-energy-setup rounded-3xl border p-4 '+(dark?'bg-slate-900 border-slate-700':'bg-white border-slate-200')} data-energy-theme={dark?'dark':'light'}>
+  <div className="garmin-slider-heading"><label htmlFor={intensityId}>Intensidade <span className="garmin-slider-context">estimativa de calorias</span></label><output htmlFor={intensityId}>{intensityOptions[index].label}</output></div>
+  <input id={intensityId} aria-label="Intensidade para estimativa de calorias" aria-valuetext={intensityOptions[index].label} type="range" min="0" max="2" step="1" value={index} onChange={e=>setLevel(intensityOptions[Number(e.currentTarget.value)].value)} className="garmin-energy-slider" style={{'--garmin-fill':(index/2*100)+'%'} as React.CSSProperties}/>
+  <div className="garmin-intensity-labels">{intensityOptions.map(option=><button type="button" key={option.value} aria-pressed={level===option.value} onClick={()=>setLevel(option.value)}>{option.label}</button>)}</div>
+  <div className="garmin-weight-heading garmin-slider-heading"><label htmlFor={weightId}>Peso atual <span className="garmin-slider-context">opcional</span></label><output htmlFor={weightId}>{weight!==undefined?formatWeight(weight)+' kg':'— kg'}</output></div>
+  <div className="garmin-weight-controls">
+   <button type="button" aria-label="Reduzir peso em 0,1 kg" disabled={weight===undefined||weight<=30} onClick={()=>setWeight(Math.max(30,Math.round((weight!-0.1)*10)/10))}>−</button>
+   <input id={weightId} aria-label="Peso atual em kg (opcional)" aria-valuetext={weight===undefined?'Não informado. Deslize para informar o peso.':formatWeight(weight)+' kg'} type="range" min="30" max="300" step="0.1" value={weight??30} data-unselected={weight===undefined} className="garmin-energy-slider" style={{'--garmin-fill':weight===undefined?'0%':((weight-30)/270*100)+'%'} as React.CSSProperties} onChange={e=>setWeight(Number(e.currentTarget.value))} onPointerUp={e=>{if(weight===undefined)setWeight(Number(e.currentTarget.value))}} onKeyDown={e=>{if(weight===undefined&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setWeight(Number(e.currentTarget.value));}}}/>
+   <button type="button" aria-label="Aumentar peso em 0,1 kg" disabled={weight===undefined||weight>=300} onClick={()=>setWeight(Math.min(300,Math.round((weight!+0.1)*10)/10))}>+</button>
+  </div>
+  <div className="garmin-weight-scale" aria-hidden="true"><span>30 kg</span><span>300 kg</span></div>
+  <div className="garmin-weight-note"><p>{weight===undefined?'Deslize para informar o peso; sem estimativa até selecionar.':weightSource}</p>{weight!==undefined&&<button type="button" onClick={()=>setWeight(undefined)}>Não informar</button>}</div>
+  <p className="garmin-intensity-note">A intensidade não altera os tempos originais.</p>
+ </section>
+}
 
 const garminVoiceTrack=(phase:ReturnType<typeof garminPlan>[number])=>'/garmin15-audio/continuous/'+(phase.kind==='rest'?(phase.round===2?'final-rest':'rest'):'s'+phase.station)+'.mp3';
 const plan=garminPlan();
@@ -45,7 +70,24 @@ export default function Garmin15(){
  const [state,setState]=useState(()=>({clock:initialHybridClock(plan),energy:zeroHiitEnergy()}));
  const {clock,energy}=state;const phase=plan[clock.index];const running=clock.endAt!==null;
  const [dark,setDark]=useState(false),[preview,setPreview]=useState<GarminMove|null>(null),[sound,setSound]=useState(true),[effort,setEffort]=useState<number|null>(null),[error,setError]=useState(''),[confirmEnd,setConfirmEnd]=useState(false);
- const [weight,setWeight]=useState('');useEffect(()=>{setWeight('');if(profile?.id===user&&profile?.weight&&screen==='setup')setWeight(String(profile.weight));},[profile,user]);
+ const [weight,setWeightState]=useState<number|undefined>();
+ const [weightSource,setWeightSource]=useState('');
+ const weightOwner=useRef<string|undefined>();
+ const weightTouched=useRef(false);
+ useEffect(()=>{
+  if(weightOwner.current!==user){weightOwner.current=user;weightTouched.current=false;setWeightState(undefined);setWeightSource('')}
+  if(!user||weightTouched.current)return;
+  let saved:number|undefined;try{saved=validWeight(localStorage.getItem(weightKey(user)))}catch{/* local storage may be unavailable */}
+  const profileWeight=profile?.id===user?validWeight(profile.weight):undefined;
+  setWeightState(saved??profileWeight);setWeightSource(saved!==undefined?'Último peso informado neste aparelho.':profileWeight!==undefined?'Peso atual do seu perfil.':'');
+ },[user,profile?.id,profile?.weight]);
+ const setWeight=(value:number|undefined)=>{
+  weightTouched.current=true;setWeightState(value);
+  setWeightSource(value===undefined?'':'Peso selecionado neste aparelho.');
+  // Save only a deliberate valid selection, locally and under this account.
+  // Omitting a weight for this workout does not erase the last known value.
+  if(user&&validWeight(value)!==undefined)try{localStorage.setItem(weightKey(user),String(value))}catch{/* session can still use the current selection */}
+ };
  const focusBeforePreview=useRef<HTMLButtonElement|null>(null);
  const [guideOpen,setGuideOpen]=useState(false);
  const guideOpener=useRef<HTMLButtonElement|null>(null);
@@ -53,7 +95,7 @@ export default function Garmin15(){
  const openGuide=(opener:HTMLButtonElement)=>{guideOpener.current=opener;update((c,n)=>pauseHybridClock(c,plan,n));setGuideOpen(true);};
  useEffect(()=>{if(screen!=='player')setGuideOpen(false)},[screen]);
  const closePreview=()=>{setPreview(null);requestAnimationFrame(()=>focusBeforePreview.current?.focus());};
- const [level,setLevel]=useState<'moderate'|'high'|'veryHigh'>('moderate');
+ const [level,setLevel]=useState<GarminIntensity>('moderate');
  const owner=useRef<string|undefined>();const id=useRef('');
  const voice=useRef<HTMLAudioElement|null>(null);
  const voicePhase=useRef<string|null>(null);
@@ -73,7 +115,7 @@ export default function Garmin15(){
  const syncVoiceMetadata=()=>{const audio=voice.current;if(!audio)return;alignVoice(audio,voiceDesired.current.seconds,true);if(voiceDesired.current.play&&audio.paused)playVoice(audio)};
 
  const update=(op:(c:HybridClock,n:number)=>HybridClock)=>{const n=performance.now();setState(s=>({clock:op(s.clock,n),energy:accrueHiitEnergy(s.energy,s.clock,energyPlan,n,level)}))};
- const elapsed=Math.floor(energy.seconds), remaining=Math.ceil(clock.remainingMs/1000), calories=estimateActiveHiitCalories(energy,{weightKg:Number(weight)});
+ const elapsed=Math.floor(energy.seconds), remaining=Math.ceil(clock.remainingMs/1000), calories=estimateActiveHiitCalories(energy,{weightKg:weight??Number.NaN});
  useEffect(()=>{if(screen!=='player'||!running)return;const interval=window.setInterval(()=>update((c,n)=>tickHybridClock(c,plan,n)),100);const visibility=()=>{if(document.hidden)update((c,n)=>pauseHybridClock(c,plan,n))};document.addEventListener('visibilitychange',visibility);return()=>{clearInterval(interval);document.removeEventListener('visibilitychange',visibility)}},[screen,running,clock.endAt,level]);
  useEffect(()=>{if(screen==='player'&&!phase)setScreen('summary')},[screen,phase]);
  useEffect(()=>{if(screen==='player'&&owner.current!==user){voice.current?.pause();setScreen('setup');setState({clock:initialHybridClock(plan),energy:zeroHiitEnergy()})}},[screen,user]);
@@ -121,7 +163,7 @@ export default function Garmin15(){
  </header>:<header className="flex shrink-0 items-center justify-between gap-2"><button className={button} aria-label="Voltar" onClick={()=>screen==='summary'?setConfirmEnd(true):navigate('dashboard')}><ArrowLeft/></button><span className="min-w-0 flex-1 text-sm font-bold tracking-wide">KYRON / GARMIN</span><button className={button+' px-3'} aria-label={dark?'Tema claro':'Tema escuro'} onClick={()=>setDark(!dark)}>{dark?<Sun/>:<Moon/>}</button></header>}
  {screen==='setup'?<><section className={'rounded-3xl border p-5 '+panel}><p className="text-xs font-bold uppercase tracking-widest text-blue-600">Ficha baseada no Garmin</p><h1 className="text-3xl font-bold">Garmin</h1><div className="mt-3 grid grid-cols-3 gap-2 text-center"><b>15 min</b><b>2 voltas</b><b>7 exercícios</b></div><p className="mt-3 text-sm">Cada exercício dura 1 minuto. Descanso de 30 segundos ao final de cada volta, inclusive a última.</p></section>
  <section className={'rounded-3xl border p-4 '+panel}><h2 className="font-bold">Execução · repita 2 vezes</h2><ol className="mt-2 divide-y divide-slate-400/20">{GARMIN_MOVES.map((m,i)=><li key={m.name}><button className="flex w-full items-center gap-3 py-3 text-left" onClick={e=>{focusBeforePreview.current=e.currentTarget;setPreview(m)}} aria-label={'Ver técnica de '+m.name}><span className="grid h-12 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-slate-200 text-slate-600">{m.media?<img src={m.media.poster} alt="" className="h-full w-full object-cover"/>:<ImageOff/>}</span><span className="flex-1"><strong>{i+1}. {m.name}</strong><small className="block opacity-70">1:00 {m.media?.approximate?'· vídeo aproximado':m.confirm?'· confirme no Garmin':''}</small></span><ChevronRight/></button></li>)}</ol><div className="pt-3 font-semibold">Recuperação · 0:30</div></section>
- <section className={'rounded-3xl border p-4 '+panel}><label className="block text-sm font-semibold">Intensidade para estimativa de calorias<select className="mt-2 block min-h-11 w-full rounded-xl border bg-transparent px-2" value={level} onChange={e=>setLevel(e.target.value as typeof level)}><option value="moderate">Moderada</option><option value="high">Alta</option><option value="veryHigh">Muito alta</option></select></label><label className="mt-3 block text-sm font-semibold">Peso em kg (opcional)<input className="mt-2 block min-h-11 w-full rounded-xl border bg-transparent px-2" type="number" min="30" max="300" value={weight} onChange={e=>setWeight(e.target.value)}/></label><p className="mt-2 text-xs opacity-70">A intensidade não altera os tempos originais.</p></section><details className={'rounded-2xl border p-3 '+panel}><summary>Orientações de segurança</summary><p className="mt-2">{safety}</p></details><p className={"text-xs leading-tight "+(dark?"text-amber-200":"text-amber-800")}>{urgentSafety}</p><button onClick={start} className={button+' sticky bottom-3 bg-blue-600 text-white shadow-lg'}>Iniciar treino</button></>:null}
+ <EnergySetup level={level} setLevel={setLevel} weight={weight} setWeight={setWeight} dark={dark} weightSource={weightSource}/><details className={'rounded-2xl border p-3 '+panel}><summary>Orientações de segurança</summary><p className="mt-2">{safety}</p></details><p className={"text-xs leading-tight "+(dark?"text-amber-200":"text-amber-800")}>{urgentSafety}</p><button onClick={start} className={button+' sticky bottom-3 bg-blue-600 text-white shadow-lg'}>Iniciar treino</button></>:null}
  {player&&phase?<><section data-testid="garmin-timer-panel" aria-label="Fase atual do treino" inert={hidden} aria-hidden={hidden||undefined} className="hiit-player-timer shrink-0">
   <div className="hiit-player-phase-line"><h2 aria-live="polite" aria-atomic="true" className={'hiit-player-phase-name font-bold tracking-tight '+playerText}>{phase.name}</h2><div className={'hiit-player-phase-meta text-right font-bold uppercase leading-tight '+playerMuted}><p>Volta {phase.round}/2{phase.kind==='work'?' · Estação '+phase.station+'/7':''}</p><p className={'inline-flex items-center gap-1 '+(isRecovery?playerRecovery:playerAccent)}><span aria-hidden="true" className="size-2 rounded-full bg-current"/>{isRecovery?'Recuperação':'Atividade'}</p></div></div>
   <div className="hiit-player-clock-line"><p role="timer" aria-live="off" aria-label="Tempo restante" className={'hiit-player-clock font-bold tracking-[-0.055em] tabular-nums '+(warning?countdownColor:playerText)} data-countdown-warning={warning||undefined}>{format(remaining)}</p><div className="min-w-0 text-right"><p className={'text-[11px] font-bold uppercase leading-tight '+playerText}>{running?(warning?<span role="status" className={countdownColor}>Últimos 5 segundos</span>:'Tempo restante'):<span role="status">Pausado</span>}</p><p className={'mt-1 text-[11px] '+playerMuted}>Fase de {phase.seconds} s</p><div role="progressbar" aria-label="Tempo restante da fase" aria-valuemin={0} aria-valuemax={phase.seconds} aria-valuenow={remaining} aria-valuetext={remaining+' de '+phase.seconds+' segundos restantes'} className={'mt-1.5 h-1.5 overflow-hidden rounded-full '+(dark?'bg-[#243248]':'bg-[#DCE5EF]')}><div className={'h-full rounded-full '+(warning?(dark?'bg-[#FFD37C]':'bg-[#B86D09]'):isRecovery?(dark?'bg-[#75DEBB]':'bg-[#087F78]'):(dark?'bg-[#79B8FF]':'bg-[#0066E5]'))} style={{width:Math.max(0,Math.min(100,remaining/phase.seconds*100))+'%'}}/></div></div></div>
