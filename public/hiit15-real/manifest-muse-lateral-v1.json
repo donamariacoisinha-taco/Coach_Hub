@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "lateral-jumps",
+  "file": "lateral-jumps-muse-v1.mp4",
+  "poster": "lateral-jumps-muse-v1.webp",
+  "width": 1280,
+  "height": 720,
+  "sar": "1:1",
+  "fps": 30,
+  "frames": 110,
+  "duration": 3.633333,
+  "tracks": 1,
+  "videoBytes": 1047547,
+  "posterBytes": 72112,
+  "videoSha256": "ef649c7942eec369c405c4b6262fac279127cdf6026987e3fbb8edb3a50c4e73",
+  "posterSha256": "ab46921d8593e1004e472d8fb8650c3f30633ca542cde8cfe61a57c0e9579d6d",
+  "source": "synthetic",
+  "creator": "Kyron / Muse AI",
+  "sourceUrl": "https://muse.ai/share/m/kP2cvm8fpgTX",
+  "sourceVideoSha256": "89305bf2a174738356645391740fb1e17468ab9b93a5a1f5180912d7050129a9",
+  "sourceFrames": [
+    65,
+    174
+  ],
+  "notes": "User-provided/generated and approved for use in Kyron. Native 1280x720 source, silent, trimmed to matching landing pose and more than a complete lateral return. No spatial crop, no interpolated poses, no new generation; original prior media retained as fallback."
+}
