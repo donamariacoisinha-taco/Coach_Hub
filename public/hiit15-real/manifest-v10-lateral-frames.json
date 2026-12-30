@@ -1,0 +1,28 @@
+{
+  "version": 10,
+  "id": "lateral-jumps",
+  "file": "lateral-jumps-frames-v10.mp4",
+  "poster": "lateral-jumps-frames-v10.webp",
+  "width": 764,
+  "height": 520,
+  "sar": "1:1",
+  "fps": 25,
+  "frames": 28,
+  "duration": 1.12,
+  "tracks": 1,
+  "videoBytes": 177590,
+  "posterBytes": 59756,
+  "videoSha256": "2b87051eaffde4ad7cb8b88f1172d81a30644f9240e40fac070d7c05f0d86ad7",
+  "posterSha256": "d313445d48a2e622332d9f2ff4a61c9a762ba6d74fcf1d81f9da59192f193bd7",
+  "source": "illustratedFrames",
+  "creator": "Kyron",
+  "sourceVideoSha256": "9ecf48dbaf00732f28578c981894c2fa2cf07af536bde7c62b0d0bf3e8821917",
+  "sourceGifSha256": "d272e6f232c4bf79c95b9af26ec1ef49ad46e111fb7291723f5709be32d463a2",
+  "sequence": [
+    "left landing",
+    "air over center",
+    "right landing",
+    "air over center"
+  ],
+  "notes": "Four generated illustrative still poses, not filmed or interpolated motion. Preserves original 640×520 pixels and 28-frame timing. Reflects only outer background strips; no duplicated person or body crop. Old 3D and AI assets preserved as fallback."
+}

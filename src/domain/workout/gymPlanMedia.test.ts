@@ -100,6 +100,17 @@ describe('Vídeos GymPlan revisados e alternativas silenciosas',()=>{
       expect(c.licenseUrl).toBe('https://www.pexels.com/license/');
     }
   });
+  it('confere quadros ilustrativos de salto lateral, proporção quadrada e os arquivos intactos',()=>{
+    const root=resolve(process.cwd(),'public/hiit15-real');
+    const m=JSON.parse(readFileSync(resolve(root,'manifest-v10-lateral-frames.json'),'utf8'));
+    const v=readFileSync(resolve(root,m.file)),p=readFileSync(resolve(root,m.poster));
+    expect(createHash('sha256').update(v).digest('hex')).toBe(m.videoSha256);
+    expect(createHash('sha256').update(p).digest('hex')).toBe(m.posterSha256);
+    expect([m.source,m.width,m.height,m.frames,m.duration,m.tracks]).toEqual(['illustratedFrames',764,520,28,1.12,1]);
+    expect(m.sequence).toHaveLength(4);expect(m.sar).toBe('1:1');
+    const pasp=v.indexOf('pasp');expect(pasp).toBeGreaterThan(0);expect(v.readUInt32BE(pasp+4)).toBe(1);expect(v.readUInt32BE(pasp+8)).toBe(1);
+    expect(v.toString('ascii',4,8)).toBe('ftyp');expect(p.toString('ascii',8,12)).toBe('WEBP');
+  });
   it('confere hashes e pôsteres dos três novos vídeos revisados',()=>{
     const root=resolve(process.cwd(),'public/hiit15-real');
     const manifest=JSON.parse(readFileSync(resolve(root,'manifest-v6-priority.json'),'utf8'));
