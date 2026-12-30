@@ -86,3 +86,4 @@
 .timed-player-stage .gymplan-recovery-visual[data-has-poster="true"] .gymplan-recovery-meta{right:50px}
 .timed-player-stage .gymplan-recovery-title{font-size:.92rem}
 .timed-player-stage .gymplan-recovery-copy p:last-child{font-size:.72rem}
+.timed-media-type-badge{position:absolute;top:8px;left:8px;max-width:calc(100% - 64px);pointer-events:none;border-radius:999px;background:#09111ee8;color:white;padding:4px 8px;font-size:10px;font-weight:700}

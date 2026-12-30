@@ -113,7 +113,7 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
         onEnded={e => onVideoProgress(phase.id, e.currentTarget.currentTime, true)}
       />
       {staticReference && <img src={poster} alt="Posições de referência da remada com mochila: braços estendidos e cotovelos para trás, mantendo o tronco inclinado" className="hybrid-video-element"/>}
-      {!failed && <span className="hybrid-video-badge"><span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-300"/>{staticReference?'POSIÇÕES NARRADAS':isBackpack3d?'ANIMAÇÃO 3D':'VÍDEO GUIADO'}</span>}
+      {!failed && <span className="hybrid-video-badge"><span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-300"/>{staticReference?(compact?'POSIÇÕES NARRADAS · IA':'POSIÇÕES NARRADAS'):isBackpack3d?'ANIMAÇÃO 3D':'VÍDEO GUIADO'}</span>}
       {failed && <p role="alert" className={'hybrid-video-notice ' + tone}>{staticReference?'Não foi possível carregar a narração.':'Não foi possível carregar o vídeo.'} O cronômetro está aguardando a reprodução. Tente carregar novamente ou pule a fase.</p>}
       {running && buffering && !failed && !blocked && <p role="status" className={'hybrid-video-notice ' + tone}>{staticReference?'Carregando narração…':'Carregando vídeo…'} O cronômetro aguarda a reprodução.</p>}
       {compact&&(blocked||failed)&&<button type="button" disabled={!running} onClick={retry} className={'absolute z-[4] left-2 top-14 rounded-xl px-3 min-h-11 border font-semibold '+tone}>{failed?'Tentar carregar vídeo':'Reproduzir vídeo'}</button>}
