@@ -211,6 +211,33 @@ describe('Acesso ao Híbrido 15', () => {
     expect(screen.getByRole('button',{name:'Iniciar · 15:00'})).toBeTruthy();
     expect(localStorage.getItem('kyron:hybrid15:history:v1:test-user')).toBeNull();
   });
+  it('avisa a troca de lado no meio de cada alongamento unilateral sem mudar os vídeos ou o tempo',()=>{
+    render(<Hybrid15/>);
+    fireEvent.click(screen.getByRole('button',{name:'Iniciar · 15:00'}));
+    for(let i=0;i<25;i++)fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
+    for(const [name,id] of [['Quadríceps','quadriceps'],['Posterior das pernas','posterior']]){
+      const video=screen.getByLabelText('Vídeo: '+name) as HTMLVideoElement;
+      expect(video.getAttribute('src')).toBe('/hybrid15-media/'+id+'-30s.mp4');
+      expect(screen.getByTestId('hybrid-stretch-side-cue').textContent).toBe('Primeiro lado');
+      video.currentTime=14.99;fireEvent.timeUpdate(video);
+      expect(screen.getByTestId('hybrid-stretch-side-cue').textContent).toBe('Primeiro lado');
+      video.currentTime=15;fireEvent.timeUpdate(video);
+      expect(screen.getByRole('timer').textContent).toBe('0:15');
+      expect(screen.getByTestId('hybrid-stretch-side-cue').textContent).toBe('Troque o lado agora');
+      expect(screen.getByTestId('hybrid-stretch-side-cue').getAttribute('role')).toBe('status');
+      fireEvent.click(screen.getByRole('button',{name:'Pausar'}));
+      expect(screen.getByTestId('hybrid-stretch-side-cue').textContent).toBe('Troque o lado agora');
+      fireEvent.click(screen.getByRole('button',{name:'Retomar'}));
+      video.currentTime=20;fireEvent.timeUpdate(video);
+      expect(screen.getByTestId('hybrid-stretch-side-cue').textContent).toBe('Segundo lado');
+      if(id==='quadriceps'){
+        fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
+        expect(screen.getByLabelText('Vídeo: Peito')).toBeTruthy();
+        expect(screen.queryByTestId('hybrid-stretch-side-cue')).toBeNull();
+        fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
+      }
+    }
+  });
   it('login do deep link mantém o destino e não força o dashboard', async () => {
     render(<Auth stayOnRoute />);
     expect(screen.getByText('Entre ou continue como convidado para abrir o Híbrido 15.')).toBeTruthy();
