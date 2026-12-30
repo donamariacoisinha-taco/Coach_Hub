@@ -1,0 +1,25 @@
+/* Híbrido 15 uses the approved HIIT material tokens, scoped layout overrides only.
+ * Apple HIG: segmented controls, layout, buttons, materials, toolbars. */
+[data-hybrid-setup] .hiit-setup-timeline{grid-template-columns:2fr 11fr 2fr}
+[data-hybrid-setup] .hybrid-level-control{grid-template-columns:repeat(4,minmax(0,1fr))}
+[data-hybrid-setup] .hiit-level-thumb{width:calc((100% - 8px)/4)}
+[data-hybrid-setup] .hybrid-level-control button strong{font-size:clamp(.62rem,2.75vw,.83rem)}
+[data-hybrid-setup] .hybrid-level-control button span{font-size:clamp(.62rem,2.75vw,.75rem)}
+[data-hybrid-setup] .hybrid-alternative{display:flex;align-items:center;gap:9px;min-height:44px;padding:10px 0;color:#3f516d;font-size:.8rem;line-height:1.4}
+[data-hybrid-setup] .hybrid-station{touch-action:pan-y;user-select:none}
+[data-hybrid-setup] .hybrid-station:not(:last-child){border-bottom:1px solid #e1e7f0}
+[data-hybrid-setup] .hybrid-station-row{width:100%;min-height:64px;display:flex;gap:10px;align-items:center;text-align:left;padding:6px 10px;color:#0066e5}
+[data-hybrid-setup] .hybrid-station-row img{width:52px;height:52px;flex:none;object-fit:contain;border-radius:10px;background:#f1f6fc}
+[data-hybrid-setup] .hybrid-station-row strong{display:block;color:#111e33;font-size:.83rem;line-height:1.25;overflow-wrap:anywhere}
+[data-hybrid-setup] .hybrid-station-row small{display:block;color:#53637a;font-size:.72rem;line-height:1.3;margin-top:4px}
+[data-hybrid-setup] .hybrid-station-row:focus-visible{outline:2px solid #0066e5;outline-offset:-2px}
+.hybrid-video-figure{display:flex;flex-direction:column;min-width:0}
+.hybrid-video-surface{position:relative;isolation:isolate;overflow:hidden;min-width:0;height:clamp(208px,calc(75vw + 8px),360px);background-position:center;background-size:cover;background-color:#dce5ef}
+.hybrid-video-backdrop{position:absolute;inset:-12px;z-index:0;background-position:center;background-size:cover;filter:blur(22px);opacity:.85}
+.hybrid-video-element{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:1}
+.hybrid-video-badge{position:absolute;z-index:2;top:8px;left:8px;display:flex;gap:4px;align-items:center;background:#142435ed;color:white;padding:4px 7px;border-radius:999px;font-weight:700;font-size:9px;letter-spacing:.01em}
+.hybrid-video-notice{position:absolute;z-index:3;bottom:8px;left:8px;right:8px;padding:10px;border:1px solid;border-radius:12px;text-align:center;font-size:.75rem;line-height:1.4}
+.hybrid-video-caption{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;padding:4px 9px;font-size:.72rem;line-height:1.3}
+.hybrid-rest-surface{display:flex;min-height:110px;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+@media(min-width:640px){.hybrid-video-surface{height:clamp(255px,46dvh,470px)}}
+@media(max-height:560px) and (orientation:landscape){[data-hybrid-player] [data-testid='hybrid-timer-panel']{padding-bottom:.25rem}.hybrid-video-surface{height:clamp(190px,38dvh,255px)}[data-hybrid-player] [data-testid='hybrid-action-dock'] .hiit-glass-control{width:2.75rem;height:2.75rem}}
