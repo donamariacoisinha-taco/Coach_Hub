@@ -1,0 +1,47 @@
+{
+  "exercise": "cross-crunch",
+  "movementId": "funcional15:cross-crunch",
+  "creator": "Kyron — animação original 3D",
+  "model": "Microsoft Rocketbox Sports Male 04",
+  "modelCreator": "Microsoft / Rocketbox",
+  "modelCommit": "0943055db6ec570bcef9f2c8b41c9e5467c808f9",
+  "sourceUrl": "https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Sports_Male_04",
+  "license": "MIT",
+  "licenseUrl": "https://github.com/microsoft/Microsoft-Rocketbox/blob/0943055db6ec570bcef9f2c8b41c9e5467c808f9/LICENSE.md",
+  "licenseFile": "LICENSE-Microsoft-Rocketbox-MIT.txt",
+  "description": "Animação contínua original local em Blender 4.3.2 com cinemática de dois segmentos, transferência de peso, flexão e rotação do tronco, joelho e cotovelo contralaterais alternados. Mãos leves próximas às têmporas, sem puxar o pescoço. Modelo anatomizado texturizado, não filmagem real nem vídeo gerado por IA.",
+  "format": {
+    "width": 960,
+    "height": 720,
+    "fps": 24,
+    "durationSeconds": 4,
+    "frames": 96,
+    "audio": false,
+    "codec": "H264"
+  },
+  "qualityCheck": {
+    "supportAnkleHeightM": [
+      0.1016,
+      0.1016
+    ],
+    "peakRaisedKneeHeightM": 1.0608,
+    "minOppositeElbowKneeGapM": 0.116,
+    "loopMeanPixelDelta": 0.7626,
+    "averageFramePixelDelta": 0.8313,
+    "notes": "Revisão de ambos os lados em 16 quadros, sequência 96 quadros, aproximação sem exigir contato, pés apoiados alternadamente, corpo inteiro, textura e iluminação neutras."
+  },
+  "fallback": "cross-crunch-positions-v2.webp",
+  "preservedOriginal": "cross-crunch.webp",
+  "assets": [
+    {
+      "file": "cross-crunch-rocketbox-v1.mp4",
+      "bytes": 184691,
+      "sha256": "7117fad1c8158e07048793b79bfdb801f726c55db66a8ac493d074f0e07f8e3a"
+    },
+    {
+      "file": "cross-crunch-rocketbox-v1.webp",
+      "bytes": 16858,
+      "sha256": "7bd6418882af146efc7857ec7866289694385c6aca567e4394ad6da52b04d72f"
+    }
+  ]
+}
