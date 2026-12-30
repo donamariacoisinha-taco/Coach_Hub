@@ -26,4 +26,13 @@ describe('Funcional 15 — ilustrações distribuídas', () => {
       expect(createHash('sha256').update(bytes).digest('hex')).toBe(asset.sha256);
     }
   });
+  it('confere arquivos, fontes e licenças das duas demonstrações adicionadas',()=>{
+    const list=JSON.parse(readFileSync(new URL('../../../public/funcional15-media/manifest-child-and-knee-v1.json',import.meta.url),'utf8'));
+    expect(list.map(e=>e.license)).toEqual(['Pexels License','CC BY 4.0']);
+    for(const entry of list)for(const asset of entry.assets){
+      const bytes=readFileSync(new URL('../../../public/funcional15-media/'+asset.file,import.meta.url));
+      expect(bytes.length).toBe(asset.bytes);
+      expect(createHash('sha256').update(bytes).digest('hex')).toBe(asset.sha256);
+    }
+  });
 });

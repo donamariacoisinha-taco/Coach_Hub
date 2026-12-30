@@ -5,13 +5,16 @@ import {Hiit15Media,hiitMediaCandidates} from './Hiit15Media';
 
 export const FUNCIONAL_IMAGE_FILES=['high-knees','push-up','hip-hinge','cross-crunch','pike-push-up','childs-pose'] as const;
 type Credit={creator:string;url:string;provider:string;licenseUrl?:string;changes?:string};
-type Demo={url:string;kind:'image'|'video';source:'local'|'catalog'|'existing'|'real'|'synthetic'|'approved';poster?:string;credit?:Credit};
+type Demo={url:string;kind:'image'|'video';source:'local'|'catalog'|'existing'|'real'|'synthetic'|'approved'|'anatomical';poster?:string;credit?:Credit};
 const version='?v=realistic-20261226';
 const imagePath=(id:string)=>'/funcional15-media/'+id+'.webp'+version;
 const allowedUrl=(url:unknown):url is string=>typeof url==='string'&&/^(?:https?:\/\/[^\s/]+|\/(?!\/))/.test(url)&&!/\s/.test(url);
 const nativeVideo=(url:unknown):url is string=>allowedUrl(url)&&/\.(?:mp4|webm|mov)(?:[?#]|$)/i.test(url);
 const pushUp:Demo={url:'/funcional15-media/push-up-cc0-v1.mp4',kind:'video',source:'synthetic',poster:'/funcional15-media/push-up-cc0-v1.webp',credit:{creator:'GymPlan / namnq',provider:'CC0',url:'https://github.com/namnq/workout-free-videos/tree/v2.2.0'}};
 const pikePushUp:Demo={url:'/funcional15-media/pike-push-up-wikimedia-v1.mp4',kind:'video',source:'real',poster:'/funcional15-media/pike-push-up-wikimedia-v1.webp',credit:{creator:'Danielflefil — Pike Push Ups.gif',provider:'CC BY-SA 4.0',url:'https://commons.wikimedia.org/wiki/File:Pike_Push_Ups.gif',licenseUrl:'https://creativecommons.org/licenses/by-sa/4.0/',changes:'GIF convertido em MP4 e pôster WebP'}};
+const childPose:Demo={url:'/funcional15-media/childs-pose-pexels-v1.mp4',kind:'video',source:'real',poster:'/funcional15-media/childs-pose-pexels-v1.webp',credit:{creator:'Mikhail Nilov / Pexels',provider:'Pexels License',url:'https://www.pexels.com/video/side-view-of-an-elderly-man-doing-the-child-s-pose-7500544/',licenseUrl:'https://www.pexels.com/license/',changes:'Entrada e saída em loop; mantenha a posição confortável'}};
+const kneePushUp:Demo={url:'/funcional15-media/knee-push-up-owngym-v1.mp4',kind:'video',source:'anatomical',poster:'/funcional15-media/knee-push-up-owngym-v1.webp',credit:{creator:'OwnGym exercise library',provider:'CC BY 4.0',url:'https://assets.owngym.app/developers/',licenseUrl:'https://creativecommons.org/licenses/by/4.0/',changes:'GIF convertido, ampliado e desacelerado'}};
+
 
 /** Only these two HIIT movements are identical to the corresponding Funcional built-in movement.
  * Never assign a similar-looking clip to another catalog exercise. */
@@ -24,6 +27,8 @@ export function funcionalMediaCandidates(phase:FuncionalPhase,catalog:readonly E
   const result:Demo[]=[];
   if(id==='push-up')result.push(pushUp);
   if(id==='pike-push-up')result.push(pikePushUp);
+  if(id==='childs-pose')result.push(childPose);
+  if(movement.id==='funcional15:knee-push-up')result.push(kneePushUp);
   const hiitId=id==='high-knees'?'high-knees':movement.id==='funcional15:march'?'march':undefined;
   if(hiitId){
     const reviewed=hiitMediaCandidates({...phase,movement:{...movement,id:'hiit15:'+hiitId}},[]);
@@ -31,6 +36,7 @@ export function funcionalMediaCandidates(phase:FuncionalPhase,catalog:readonly E
   }
   if(nativeVideo(movement.video_url))result.push({url:movement.video_url,kind:'video',source:'catalog',poster:local||images[0]});
   if(local)result.push({url:local,kind:'image',source:'local'});
+  if(movement.id==='funcional15:knee-push-up')result.push({url:kneePushUp.poster!,kind:'image',source:'anatomical',credit:kneePushUp.credit});
   for(const url of images)result.push({url,kind:'image',source:'catalog'});
   if(id==='high-knees')result.push({url:'/hiit15-media/high-knees.mp4?v=3d-20261226',kind:'video',source:'existing',poster:local});
   return result.filter((item,index)=>result.findIndex(other=>other.url===item.url)===index);
@@ -67,7 +73,7 @@ function MovementMedia({phase,running,catalog,dark=false}:{phase:FuncionalPhase;
     let active=true;const play=video.play();if(play&&typeof play.catch==='function')play.catch(()=>{if(active)setPlayBlocked(true);});
     return()=>{active=false;};
   },[isVideo,media?.url,running,motionAllowed]);
-  const caption=media?.source==='real'?'Vídeo real · siga seu ritmo':media?.source==='synthetic'?'Demonstração gerada por IA · siga seu ritmo':media?.source==='approved'?'Demonstração ilustrativa · siga seu ritmo':media?.source==='local'?'Ilustração realista · posições de referência':media?.source==='existing'?'Vídeo 3D · demonstração':isVideo?'Vídeo da biblioteca · siga seu ritmo':media?'Imagem da biblioteca':'Orientações de execução';
+  const caption=media?.source==='real'?'Vídeo real · siga seu ritmo':media?.source==='synthetic'?'Demonstração gerada por IA · siga seu ritmo':media?.source==='anatomical'?'Animação 3D anatômica · siga seu ritmo':media?.source==='approved'?'Demonstração ilustrativa · siga seu ritmo':media?.source==='local'?'Ilustração realista · posições de referência':media?.source==='existing'?'Vídeo 3D · demonstração':isVideo?'Vídeo da biblioteca · siga seu ritmo':media?'Imagem da biblioteca':'Orientações de execução';
   const showPlay=running&&isVideo&&(!motionAllowed||playBlocked);
   return <figure className={'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[1.65rem] border '+(dark?'border-[#243248] bg-[#0E1A2C]':'border-[#E1E7F0] bg-[#EDF2F8]')}>
     <div className="relative min-h-0 flex-1 overflow-hidden">
