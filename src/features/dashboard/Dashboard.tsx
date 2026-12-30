@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { WorkoutCategory, UserProfile, WorkoutFolder, WorkoutHistory } from '../../types';
-import { authApi, isGuestSession } from '../../lib/api/authApi';
+import { authApi, isGuestSession, GUEST_USER_ID } from '../../lib/api/authApi';
 import { workoutApi } from '../../lib/api/workoutApi';
 import { useNavigation } from '../../navigation/navigation';
 import { MoreVertical, Plus, Flame, Play, Layers3, TrendingUp, FileText, Edit2, Trash2, Dumbbell, Copy, Calendar, Award, Compass, Heart, FolderPlus, Globe, RefreshCw } from 'lucide-react';
@@ -15,6 +15,8 @@ import { usePredictive } from '../../hooks/usePredictive';
 import { imagePrefetcher } from '../../lib/utils/imagePrefetcher';
 import { useWorkoutStore } from '../../app/store/workoutStore';
 import { cacheStore } from '../../lib/cache/cacheStore';
+import {readRecoveryRecord,verifiedRecoverySnapshot} from '../../domain/workout/sessionRecovery';
+import {getGuestWorkout} from '../../lib/guest/guestPersistence';
 import { partialSessionBanner } from '../../domain/workout/partialSessionNotice';
 import { ekeService } from '../../domain/eke/ekeService';
 import { useUserStore } from '../../store/userStore';
@@ -86,7 +88,7 @@ const Dashboard: React.FC<{ initialFolderId?: string | null }> = ({ initialFolde
   const [isPerformingAction, setIsPerformingAction] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [showCreateFolderModal, setShowCreateFolderModal] = useState(false);
-  const [openSession, setOpenSession] = useState<{ workout_id: string; start_time?: string | null; updated_at?: string | null } | null>(null);
+  const [openSession, setOpenSession] = useState<{ workout_id: string; history_id?:string; start_time?: string | null; updated_at?: string | null } | null>(null);
   const [copyRequest, setCopyRequest] = useState<{ workout: WorkoutCategory; name: string; error: string } | null>(null);
 
   const handleSyncPlan = async () => {
@@ -177,15 +179,25 @@ const Dashboard: React.FC<{ initialFolderId?: string | null }> = ({ initialFolde
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      if (isGuestMode) {
-        if (!cancelled) setOpenSession(null);
+      const localOpen=(ownerId:string)=>{
+        const store=useWorkoutStore.getState();
+        if(!store.currentWorkoutId||!store.historyId||!store.startTime)return null;
+        const identity={workoutId:store.currentWorkoutId,historyId:store.historyId,ownerId};
+        const record=readRecoveryRecord(localStorage,identity);
+        if(!verifiedRecoverySnapshot(record,identity))return null;
+        return {workout_id:identity.workoutId,history_id:identity.historyId,start_time:new Date(store.startTime).toISOString(),updated_at:new Date(record.restSavedAt||store.startTime).toISOString()};
+      };
+      if(isGuestMode){
+        const local=localOpen(GUEST_USER_ID);
+        if(!cancelled)setOpenSession(local&&getGuestWorkout(local.workout_id)?local:null);
         return;
       }
       const user = await authApi.getUser();
       if (!user || cancelled) return;
-      const partial = await workoutApi.getPartialSession(user.id) as { workout_id?: string; start_time?: string | null; updated_at?: string | null } | null;
+      const partial = await workoutApi.getPartialSession(user.id) as { workout_id?: string; history_id?:string; start_time?: string | null; updated_at?: string | null } | null;
       if (cancelled) return;
-      setOpenSession(partial?.workout_id ? { workout_id: partial.workout_id, start_time: partial.start_time, updated_at: partial.updated_at } : null);
+      setOpenSession(partial?.workout_id ? {workout_id:partial.workout_id,history_id:partial.history_id,start_time:partial.start_time,updated_at:partial.updated_at}
+        : !navigator.onLine?localOpen(user.id):null);
     })();
     return () => { cancelled = true; };
   }, [isGuestMode]);
@@ -746,11 +758,27 @@ const Dashboard: React.FC<{ initialFolderId?: string | null }> = ({ initialFolde
           <section aria-label="Treino em andamento" className="mb-4 rounded-[24px] border border-amber-200 bg-amber-50 p-4 text-slate-900">
             <p className="text-sm font-bold">{partialSessionBanner(openSession.updated_at || openSession.start_time)}: Retomar/Descartar</p>
             <div className="mt-3 flex gap-2">
-              <button type="button" onClick={() => navigate('workout', { id: openSession.workout_id })} className="rounded-xl bg-[#7BA7FF] px-4 py-3 text-sm font-black text-white">Retomar</button>
+              <button type="button" onClick={() => {cacheStore.clear('workout_init_'+openSession.workout_id);navigate('workout', { id: openSession.workout_id });}} className="rounded-xl bg-[#7BA7FF] px-4 py-3 text-sm font-black text-white">Retomar</button>
               <button type="button" onClick={async () => {
-                const user = await authApi.getUser();
-                if (user) await workoutApi.clearPartialSession(user.id);
-                setOpenSession(null);
+                try{
+                  if(!isGuestMode){
+                    const user=await authApi.getUser();
+                    if(!user)throw new Error('Usuário não autenticado.');
+                    await workoutApi.clearPartialSession(user.id);
+                  }
+                  const store=useWorkoutStore.getState();
+                  if(openSession.history_id){
+                    localStorage.removeItem('workout_continuity_state_'+openSession.history_id);
+                    localStorage.removeItem('kyron:finish-choice:'+openSession.history_id);
+                  }
+                  if(isGuestMode)localStorage.removeItem('guest_workout_session_'+openSession.workout_id);
+                  localStorage.removeItem('workout_session_temp_'+openSession.workout_id);
+                  localStorage.removeItem('workout_rest_start_'+openSession.workout_id);
+                  localStorage.removeItem('workout_rest_time_left_'+openSession.workout_id);
+                  if(store.currentWorkoutId===openSession.workout_id&&(!openSession.history_id||store.historyId===openSession.history_id))store.resetWorkout();
+                  cacheStore.clear('workout_init_'+openSession.workout_id);
+                  setOpenSession(null);
+                }catch(error){showError(error)}
               }} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700">Descartar</button>
             </div>
           </section>

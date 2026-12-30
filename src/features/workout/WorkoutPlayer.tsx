@@ -87,6 +87,7 @@ import { sessionProgress } from '../../domain/workout/sessionProgress';
 import { completedExerciseSets, cumulativeSetVolume, quickAdjustSetIndex, type ComparedSet } from '../../domain/workout/exerciseComparison';
 import { SeriesActions, SeriesLoadComparison } from './SeriesLoadComparison';
 import { confirmedSetIndexes, saveChoiceWritesPlan, volumeKg } from "../../domain/workout/sessionRecord";
+import {validRecoveryRows,readRecoveryRecord,verifiedRecoverySnapshot,remapRecoveryRecord} from '../../domain/workout/sessionRecovery';
 import {isSessionOrderChanged,preserveTemplateOrder} from "../../domain/workout/sessionExerciseOrder";
 import {ModernWorkoutMedia} from "./ModernWorkoutMedia";
 import "./modernWorkoutPlayer.css";
@@ -1108,6 +1109,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     useWorkoutStore.setState({ exercises: updatedExercises } as any);
     if (isGuestWorkout) saveGuestWorkoutTemp(workoutId, updatedExercises);
 
+    remapExecutionRefs(exercises,updatedExercises);
     // New replacements must not inherit the removed exercise's state. A swap,
     // however, moves state with each exercise to its new position.
     setWorkoutPerformance(prev => remapIndexedExerciseState(prev, replaceIndex, swappedWithIndex));
@@ -1239,6 +1241,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     setCompletedSetsByExercise(prev => shift(prev, completed));
     removedExecution.current = removedExecution.current.filter(item => item !== archived);
     removedExerciseIdsRef.current.delete(exercise.id);
+    remapExecutionRefs(exercises,updated);
+    confirmedSetsRef.current[index]=[...completed];
     const nextIndex = currentIndex >= index ? currentIndex + 1 : currentIndex;
     useWorkoutStore.setState({ exercises: updated, currentIndex: nextIndex });
     if (isGuestWorkout) saveGuestWorkoutTemp(workoutId, updated);
@@ -1303,7 +1307,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     const remainingCompleted = sourceIndex === currentIndex ? completedSetIndices : (completedSetsByExercise[sourceIndex] || new Set<number>());
     const remainingExercise = updatedExercises[newCurrentIdx];
     const nextPerformance = sourceIndex === currentIndex ? activeSetsData : (workoutPerformance[sourceIndex] || (remainingExercise.sets_json || []).map((set: any) => ({ ...set, reps: Number(set.reps) })));
-    restActualBySetRef.current = {};
+    remapExecutionRefs(exercises,updatedExercises);
     setActiveSetsData(nextPerformance);
     setCompletedSetIndices(new Set(remainingCompleted));
     setIsResting(false); setPendingSetToComplete(null);
@@ -1638,6 +1642,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   const [completedSetIndices, setCompletedSetIndices] = useState<Set<number>>(new Set());
   const [isHydrating, setIsHydrating] = useState(false);
   const [isSessionReady, setIsSessionReady] = useState(false);
+  const [initializedHistory, setInitializedHistory] = useState<string|null>(null);
   const completingSetRef = useRef(false);
   const [completedSetsByExercise, setCompletedSetsByExercise] = useState<Record<number, Set<number>>>({});
   const [lastDeletedBackup, setLastDeletedBackup] = useState<any | null>(null);
@@ -1661,18 +1666,18 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
   // Sync completedSetIndices with completedSetsByExercise
   useEffect(() => {
-    if (!isHydrating) {
+    if (!isHydrating&&isSessionReady) {
       setCompletedSetsByExercise(prev => ({
         ...prev,
         [currentIndex]: completedSetIndices
       }));
     }
-  }, [completedSetIndices, currentIndex, isHydrating]);
+  }, [completedSetIndices, currentIndex, isHydrating,isSessionReady]);
 
   // Load completedSetIndices for the new currentIndex
   const lastIndexForCompletionRef = useRef<number | null>(null);
   useEffect(() => {
-    if (lastIndexForCompletionRef.current !== currentIndex && !isHydrating) {
+    if (lastIndexForCompletionRef.current !== currentIndex && !isHydrating&&isSessionReady) {
       const savedCompleted = completedSetsByExercise[currentIndex];
       if (savedCompleted) {
         setCompletedSetIndices(savedCompleted);
@@ -1683,7 +1688,20 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       }
       lastIndexForCompletionRef.current = currentIndex;
     }
-  }, [currentIndex, completedSetsByExercise, isHydrating, workoutPerformance]);
+  }, [currentIndex, completedSetsByExercise, isHydrating, workoutPerformance,isSessionReady]);
+
+  // These imperative bookkeeping maps must move with the same exercise rows
+  // as the rendered performance maps; otherwise a reorder followed by recovery
+  // could attribute a confirmed series or rest to the wrong movement.
+  const remapExecutionRefs=(before:WorkoutExercise[],after:WorkoutExercise[])=>{
+    const find=(index:number)=>{
+      const row=before[index];if(!row)return -1;
+      const matches=after.reduce<number[]>((ids,item,i)=>item.id===row.id&&item.exercise_id===row.exercise_id?[...ids,i]:ids,[]);
+      return matches.length===1?matches[0]:-1;
+    };
+    confirmedSetsRef.current=Object.fromEntries(Object.entries(confirmedSetsRef.current).flatMap(([key,value])=>{const i=find(Number(key));return i>=0?[[i,value]]:[]}));
+    restActualBySetRef.current=Object.fromEntries(Object.entries(restActualBySetRef.current).flatMap(([key,value])=>{const [index,set]=key.split(':');const i=find(Number(index));return i>=0?[[i+':'+set,value]]:[]}));
+  };
 
   const moveExercise = (index: number, direction: 'up' | 'down') => {
     setRemovedBackup(null);
@@ -1745,6 +1763,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     }
 
     // 5. Update Zustand store
+    remapExecutionRefs(exercises,updatedExercises);
     useWorkoutStore.setState({
       exercises: updatedExercises,
       currentIndex: newCurrentIdx
@@ -1834,7 +1853,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   }, []);
 
   useEffect(() => {
-    if (!historyId || exercises.length === 0 || isSessionReady) return;
+    if (!historyId || historyId !== initializedHistory || !user?.id || exercises.length === 0 || isSessionReady) return;
+    let cancelled=false;
 
     async function coordinatedHydration() {
       log("[HYDRATION] Starting coordinated hydration", { historyId });
@@ -1843,18 +1863,14 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       let localState: any = null;
       let remoteLogs: any[] = [];
 
-      // 1. Try reading Local continuity state
-      const localSaved = localStorage.getItem(`workout_continuity_state_${historyId}`);
-      if (localSaved) {
-        try {
-          localState = JSON.parse(localSaved);
-          removedExecution.current = localState.removedExecution || [];
-          removedExerciseIdsRef.current = new Set(localState.removedExerciseIds || []);
-          manuallyEditedFields.current = Object.fromEntries(Object.entries(localState.manuallyEditedFields || {}).map(([key, fields]) => [key, new Set(fields as string[])]));
-          log("[HYDRATION] Found local continuity state:", localState);
-        } catch (e) {
-          console.error("[HYDRATION] Failed to parse local continuity state", e);
-        }
+      // 1. Read only this account's active session, then align indexed state.
+      localState = remapRecoveryRecord(readRecoveryRecord(localStorage,{workoutId,historyId,ownerId:user.id}),exercises,{currentIndex,currentSet});
+      if (localState) {
+        removedExecution.current = localState.removedExecution || [];
+        removedExerciseIdsRef.current = new Set(localState.removedExerciseIds || []);
+        manuallyEditedFields.current = Object.fromEntries(Object.entries(localState.manuallyEditedFields || {}).map(([key, fields]) => [key, new Set(fields as string[])]));
+        restActualBySetRef.current = localState.restActualBySet || {};
+        setIdsRef.current.restore(historyId,localState.setClientIds);
       }
 
       setRepeatUpcomingSeries(repeatUpcomingForSession(
@@ -1872,6 +1888,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         }
       }
 
+      if(cancelled)return;
       // 3. Reconcile states
       const reconciledPerf: Record<number, {weight: number, reps: number, rpe: number, type?: SetType, rest_time?: number, rest_time_actual?: number}[]> = {};
       const reconciledCompletedByEx: Record<number, Set<number>> = {};
@@ -1880,7 +1897,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       if (localState && localState.workoutPerformance) {
         Object.entries(localState.workoutPerformance).forEach(([exIdxStr, sets]: [string, any]) => {
           const exIdx = parseInt(exIdxStr);
+          if(!exercises[exIdx]||!Array.isArray(sets))return;
           reconciledPerf[exIdx] = sets.map((s: any) => ({
+            ...s,
             weight: Number(s.weight),
             reps: Number(s.reps),
             rpe: Number(s.rpe || 8),
@@ -1893,7 +1912,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
       if (localState && localState.completedSetsByExercise) {
         Object.entries(localState.completedSetsByExercise).forEach(([exIdxStr, list]: [string, any]) => {
-          reconciledCompletedByEx[parseInt(exIdxStr)] = new Set(list);
+          const exIdx=parseInt(exIdxStr),row=exercises[exIdx];
+          if(row&&Array.isArray(list))reconciledCompletedByEx[exIdx] = new Set(confirmedSetIndexes(list,row.sets_json?.length||row.sets||1));
         });
       }
 
@@ -1908,6 +1928,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
           }
 
           const sIdx = l.set_number - 1;
+          if(sIdx<0||sIdx>=(exercises[exIdx].sets_json?.length||exercises[exIdx].sets||1))return;
+          setIdsRef.current.remember(historyId,l.exercise_id,l.set_number,l.client_id);
           const hasLocalSet = reconciledPerf[exIdx][sIdx] !== undefined;
 
           const storedNote = historyId ? (() => { try { return localStorage.getItem(`kyron_set_note:${historyId}:${l.exercise_id}:${l.set_number}`); } catch { return ''; } })() : '';
@@ -1940,22 +1962,23 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       }
 
       // 4. Update React States
-      const resumeIndex = localState?.currentIndex ?? currentIndex;
+      const resumeIndex = Number.isInteger(localState?.currentIndex)&&localState.currentIndex>=0&&localState.currentIndex<exercises.length?localState.currentIndex:currentIndex;
       const remoteSets = reconciledPerf[resumeIndex];
       const remoteHasLoad = Array.isArray(remoteSets) && remoteSets.some((set) => Number(set?.weight) > 0 || Number(set?.reps) > 0);
 
       if (localState) {
-        if (localState.currentIndex !== undefined) setCurrentIndex(localState.currentIndex);
+        if (localState.currentIndex !== undefined) setCurrentIndex(resumeIndex);
         if (localState.currentSet !== undefined) {
           // As conclusões acima têm precedência dos logs remotos, mas a posição
           // vem só do estado local. Sem reconciliar as duas, a tela pode abrir
           // numa série já concluída e travar.
-          const resumeIndex = localState.currentIndex ?? currentIndex;
+          // Index is already checked against the recovered list.
           const resumeSetCount = localState.activeSetsData?.length
             || exercises[resumeIndex]?.sets_json?.length
             || Number(exercises[resumeIndex]?.sets)
             || 1;
-          setCurrentSet(resolveResumeSetNumber({
+          const restingSet=localState.isResting && Number.isInteger(localState.pendingSetToComplete) && localState.pendingSetToComplete>=0 && localState.pendingSetToComplete<resumeSetCount ? localState.pendingSetToComplete+1 : null;
+          setCurrentSet(restingSet ?? resolveResumeSetNumber({
             completedSetIndices: reconciledCompletedByEx[resumeIndex],
             setCount: resumeSetCount,
             storedSetNumber: localState.currentSet,
@@ -1970,16 +1993,29 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
           const elapsed = localState.restSavedAt
             ? Math.floor((Date.now() - Number(localState.restSavedAt)) / 1000)
             : 0;
-          setTimeLeft(Math.max(0, Number(localState.timeLeft || 0) - elapsed));
+          const remaining=Math.max(0, Number(localState.timeLeft || 0) - elapsed);
+          setTimeLeft(remaining);
+          restStartedAtRef.current=Number.isFinite(localState.restStartAt)?localState.restStartAt:null;
+          restEndTimestampRef.current=Number.isFinite(localState.restEndAt)?localState.restEndAt:restEndAt(Date.now(),remaining);
           setPendingSetToComplete(localState.pendingSetToComplete ?? null);
           setIsResting(true);
         }
       }
 
+      // Restore exact undo identity only when that series is still confirmed.
+      const last=localState?.lastCompletion;
+      if(last?.history===historyId){
+        const target=exercises.findIndex(row=>row.id===last.row?.id&&row.exercise_id===last.row?.exercise_id);
+        if(target>=0&&Array.isArray(last.sets)&&Array.isArray(last.setsAfter)&&reconciledCompletedByEx[target]?.has(last.setIndex)){
+          setLastCompletion({...last,index:target});
+        }
+      }
+      if(localState?.previousSet)setPreviousSet(localState.previousSet);
+      confirmedSetsRef.current=Object.fromEntries(Object.entries(reconciledCompletedByEx).map(([key,value])=>[key,[...value]]));
       setWorkoutPerformance(reconciledPerf);
       setCompletedSetsByExercise(reconciledCompletedByEx);
 
-      const curIdx = localState?.currentIndex !== undefined ? localState.currentIndex : currentIndex;
+      const curIdx = resumeIndex;
       const currentCompleted = reconciledCompletedByEx[curIdx] || new Set<number>();
       setCompletedSetIndices(currentCompleted);
 
@@ -1989,13 +2025,17 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     }
 
     coordinatedHydration();
-  }, [historyId, exercises.length, isGuestWorkout]);
+    return()=>{cancelled=true};
+  }, [historyId, initializedHistory, user?.id, exercises.length, isGuestWorkout]);
 
   // Continuity Storage Engine
   useEffect(() => {
-    if (!historyId || isHydrating || !isSessionReady) return;
+    if (!historyId || !user?.id || historyId!==initializedHistory || isHydrating || !isSessionReady || sessionClosedRef.current || useWorkoutStore.getState().currentWorkoutId!==workoutId) return;
     try {
       const stateToSave = {
+        recoverySchema:1,historyId,ownerId:user.id,exerciseSnapshot:exercises,
+        lastCompletion,previousSet,confirmedSets:confirmedSetsRef.current,setClientIds:setIdsRef.current.snapshot(),
+        restStartAt:restStartedAtRef.current,restEndAt:restEndTimestampRef.current,restActualBySet:restActualBySetRef.current,
         repeatUpcomingSeries,
         removedExecution: removedExecution.current,
         removedExerciseIds: [...removedExerciseIdsRef.current],
@@ -2019,11 +2059,19 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     } catch (e) {
       console.warn("Continuity save failed", e);
     }
-  }, [repeatUpcomingSeries, currentIndex, currentSet, activeSetsData, workoutPerformance, completedSetIndices, completedSetsByExercise, historyId, isHydrating, isSessionReady, isResting, timeLeft, pendingSetToComplete, workoutId, exercises]);
+  }, [repeatUpcomingSeries, currentIndex, currentSet, activeSetsData, workoutPerformance, completedSetIndices, completedSetsByExercise, historyId, isHydrating, isSessionReady, isResting, timeLeft, pendingSetToComplete, workoutId, exercises, lastCompletion, previousSet, initializedHistory, user?.id]);
+
+  useEffect(()=>{
+    if(!historyId||!user?.id||historyId!==initializedHistory||!isSessionReady||isHydrating||sessionClosedRef.current||!validRecoveryRows(exercises,workoutId))return;
+    try{
+      if(isGuestWorkout)saveGuestWorkoutTemp(workoutId,exercises);
+      else localStorage.setItem('workout_session_temp_'+workoutId,JSON.stringify(exercises));
+    }catch(error){console.warn('Session draft persistence failed',error)}
+  },[exercises,historyId,initializedHistory,isSessionReady,isHydrating,user?.id,workoutId,isGuestWorkout]);
 
   useEffect(() => {
     async function checkRecovery() {
-      if (isGuestWorkout) return;
+      if (isGuestWorkout||!historyId||historyId!==initializedHistory) return;
       const user = await authApi.getUser();
       if (!user) return;
       
@@ -2034,7 +2082,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       }
     }
     checkRecovery();
-  }, [workoutId, historyId, isGuestWorkout]);
+  }, [workoutId, historyId, isGuestWorkout,initializedHistory]);
 
   useEffect(() => {
     async function loadStreak() {
@@ -2293,6 +2341,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       return {
         exercises: exercisesToUse,
         originalExercises: baseExercises,
+        ownerId:GUEST_USER_ID,
         recoveryReset: validation.reset,
         resolvedWorkoutId: workout.id,
         resolvedFolderId: workout.folder_id || workout.workout_folder_id,
@@ -2302,12 +2351,21 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     const user = await authApi.getUser();
     if (!user) throw new Error("Usuário não autenticado");
 
-    const { category, exercises: loadedExercises, partialSession } = await workoutApi.getWorkoutInitData(workoutId, user.id);
+    const { category, exercises: loadedExercises, partialSession, offlineFallback } = await workoutApi.getWorkoutInitData(workoutId, user.id);
 
     let sessionData;
-    if (partialSession && partialSession.history_id) {
+    const activeStore=useWorkoutStore.getState();
+    const localId=activeStore.currentWorkoutId===workoutId&&activeStore.historyId?{workoutId,historyId:activeStore.historyId,ownerId:user.id}:null;
+    const localRecord=localId?readRecoveryRecord(localStorage,localId):null;
+    if (offlineFallback && localId && verifiedRecoverySnapshot(localRecord,localId) && activeStore.startTime) {
+      sessionData={historyId:localId.historyId,startTime:activeStore.startTime,currentIndex:activeStore.currentIndex,currentSet:activeStore.currentSet};
+    } else if (offlineFallback) {
+      throw new Error('Conecte-se para validar a sessão: não há estado local confirmado desta conta.');
+    } else if (partialSession && partialSession.history_id) {
+      if(partialSession.user_id&&partialSession.user_id!==user.id)throw new Error('Sessão de outra conta indisponível.');
       sessionData = workoutEngine.initializeSession(partialSession, null);
     } else {
+      if(offlineFallback || !navigator.onLine)throw new Error('Conecte-se para confirmar a sessão antes de iniciar outra.');
       const newHistory = await workoutApi.startWorkoutHistory(user.id, workoutId, category?.name || 'Treino');
       sessionData = workoutEngine.initializeSession(null, newHistory);
       await workoutApi.upsertPartialSession(user.id, workoutId, sessionData.historyId, new Date(sessionData.startTime).toISOString());
@@ -2330,6 +2388,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     return {
       exercises: exercisesToUse,
       originalExercises: loadedExercises,
+      ownerId:user.id,
       ...sessionData
     };
   }, { revalidateOnFocus: false });
@@ -2368,32 +2427,39 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       if ((playerQuery.data as any).recoveryReset) {
         showSuccess('Sessão anterior incompatível foi limpa. Seu plano permanece intacto.');
       }
+      if(!user?.id)return;
+      if(playerQuery.data.ownerId!==user.id){
+        cacheStore.clear('workout_init_'+workoutId);
+        void playerQuery.refresh();
+        return;
+      }
       const currentStore = useWorkoutStore.getState();
-      const queryExerciseIds = playerQuery.data.exercises.map((exercise: any) => exercise.exercise_id);
-      const storeMatchesWorkout = currentStore.currentWorkoutId === workoutId
-        && currentStore.historyId === playerQuery.data.historyId
-        && currentStore.exercises.length === queryExerciseIds.length
-        && currentStore.exercises.every((exercise, index) => exercise.exercise_id === queryExerciseIds[index]);
-      const hasActiveSession = storeMatchesWorkout && currentStore.exercises.length > 0;
-
+      const identity={workoutId,historyId:playerQuery.data.historyId,ownerId:user.id};
+      const record=readRecoveryRecord(localStorage,identity);
+      // The server returns the original template; row identity is NOT required
+      // to match it. The confirmed workout+history identifies this active list.
+      const hasActiveSession=currentStore.currentWorkoutId===workoutId
+        && currentStore.historyId===identity.historyId
+        && validRecoveryRows(currentStore.exercises,workoutId)
+        && !(playerQuery.data as any).recoveryReset;
+      const snapshot=verifiedRecoverySnapshot(record,identity)?record:null;
+      const activeRows=hasActiveSession?currentStore.exercises:snapshot?.exerciseSnapshot||playerQuery.data.exercises;
       setWorkout({
-        id: workoutId,
-        exercises: hasActiveSession ? currentStore.exercises : playerQuery.data.exercises,
-        historyId: playerQuery.data.historyId,
-        startTime: playerQuery.data.startTime,
-        currentIndex: hasActiveSession ? currentStore.currentIndex : playerQuery.data.currentIndex,
-        currentSet: hasActiveSession ? currentStore.currentSet : playerQuery.data.currentSet
+        id:workoutId,exercises:activeRows,historyId:identity.historyId,startTime:playerQuery.data.startTime,
+        currentIndex:hasActiveSession?currentStore.currentIndex:snapshot?.currentIndex??playerQuery.data.currentIndex,
+        currentSet:hasActiveSession?currentStore.currentSet:snapshot?.currentSet??playerQuery.data.currentSet,
       });
+      setInitializedHistory(identity.historyId);
       if (playerQuery.data.originalExercises) {
-        if(isSessionOrderChanged(playerQuery.data.originalExercises,playerQuery.data.exercises))prepOrderOnlyRef.current=true;
+        if(isSessionOrderChanged(playerQuery.data.originalExercises,activeRows))prepOrderOnlyRef.current=true;
         setOriginalExercises(playerQuery.data.originalExercises);
       }
     } else if (playerQuery.data && !playerQuery.data.historyId) {
       playerQuery.refresh();
     }
-  }, [playerQuery.data, workoutId, setWorkout]);
+  }, [playerQuery.data, workoutId, setWorkout,user?.id]);
 
-  const currentEx = useMemo(() => (exercises && exercises[currentIndex]) || null, [exercises, currentIndex]);
+  const currentEx = useMemo(() => initializedHistory===historyId&&isSessionReady&&user?.id ? (exercises && exercises[currentIndex]) || null : null, [exercises, currentIndex, initializedHistory, historyId, isSessionReady, user?.id]);
   const currentLastSet = useMemo(() => {
     if (!currentEx?.exercise_id) return null;
     const cached = logsByExerciseId.current.get(currentEx.exercise_id);
@@ -2929,7 +2995,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
   // Sync activeSetsData to workoutPerformance
   useEffect(() => {
-    if (!isHydrating && activeSetsData.length > 0 && currentEx && !isTransitioning) {
+    if (!isHydrating && isSessionReady && activeSetsData.length > 0 && currentEx && !isTransitioning) {
       setWorkoutPerformance(prev => {
         const current = prev[currentIndex];
         // If the data is already identical, don't update to avoid triggering dependent effects
@@ -2942,7 +3008,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         };
       });
     }
-  }, [activeSetsData, currentIndex, currentEx?.exercise_id, isHydrating, isTransitioning]);
+  }, [activeSetsData, currentIndex, currentEx?.exercise_id, isHydrating, isTransitioning,isSessionReady]);
 
   // Update a single set's data
   const manuallyEditedFields = useRef<Record<string, Set<string>>>({});
@@ -3806,6 +3872,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
           volume={selectedSeriesVolume} sessions={threeSessionHistory} loading={historyLoading}
           error={historyError} onClose={() => setHistorySetNumber(null)} />
       )}
+      {playerVariant === 'new' && !currentEx && <ScreenState status={queryStatus==='error'?'error':'loading'} isFetching={isFetching} onRetry={()=>refresh()} skeleton={<PlayerSkeleton/>} constrainHeight/>}
       {playerVariant === 'new' && currentEx && (() => {
         const editIndex=quickAdjustIndex;
         const canEdit=editIndex!==null&&!saving&&!undoBusy&&!isTransitioning;
@@ -3930,7 +3997,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                 onClick={() => {
                   setWorkout({
                     id: workoutId,
-                    exercises: playerQuery.data.exercises,
+                    exercises: useWorkoutStore.getState().historyId===recoverySession.history_id?useWorkoutStore.getState().exercises:playerQuery.data.exercises,
                     historyId: recoverySession.history_id,
                     startTime: new Date(recoverySession.start_time).getTime(),
                     currentIndex: recoverySession.current_index || 0,

@@ -35,6 +35,16 @@ export function setLogKey(historyId: string, exerciseId: string, setNumber: numb
 export function createSetIdentityStore(createId: () => string = () => crypto.randomUUID()) {
   const ids = new Map<string, string>();
   return {
+    snapshot():Record<string,string>{return Object.fromEntries(ids)},
+    restore(historyId:string, values:unknown){
+      if(!values||typeof values!=='object')return;
+      for(const [key,value] of Object.entries(values)){
+        if(key.startsWith(historyId+':')&&typeof value==='string'&&value.length>0&&!ids.has(key))ids.set(key,value);
+      }
+    },
+    remember(historyId:string,exerciseId:string,setNumber:number,clientId:unknown){
+      if(typeof clientId==='string'&&clientId)ids.set(setLogKey(historyId,exerciseId,setNumber),clientId);
+    },
     clientId(historyId: string, exerciseId: string, setNumber: number): string {
       const key = setLogKey(historyId, exerciseId, setNumber);
       const existing = ids.get(key);

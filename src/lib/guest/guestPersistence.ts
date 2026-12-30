@@ -1,5 +1,6 @@
 import { GUEST_USER_ID } from '../api/authApi';
 import { UserProfile } from '../../types';
+import {verifiedRecoverySnapshot} from '../../domain/workout/sessionRecovery';
 
 export const GUEST_PROFILE_KEY = 'kyron_guest_profile_v1';
 export const GUEST_DASHBOARD_KEY = 'kyron_guest_dashboard_v1';
@@ -377,7 +378,8 @@ export const validateGuestWorkoutSession = (workoutId: string) => {
   // usar essa fonte aqui, toda substituição em sessão parecia "corrupção"
   // (exercise_id divergente da ficha base) e a sessão inteira era descartada
   // no próximo carregamento, junto com a própria substituição.
-  const activeExercises = readGuestWorkoutTemp(workoutId) || workout?.exercises || [];
+  const snapshot=verifiedRecoverySnapshot(continuity,{workoutId,historyId:session.historyId,ownerId:GUEST_USER_ID});
+  const activeExercises = snapshot ? continuity.exerciseSnapshot : readGuestWorkoutTemp(workoutId) || workout?.exercises || [];
   const exerciseIds = activeExercises.map((exercise: any) => exercise.exercise_id);
   const storedIds = continuity?.exerciseIds;
   const continuityWorkoutMatches = !continuity?.workoutId || continuity.workoutId === workoutId;

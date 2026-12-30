@@ -33,6 +33,16 @@ describe('set persistence', () => {
     expect(finishReplacesLogs()).toBe(false);
   });
 
+  it('restores exact set identity across rehydration without adopting keys from a different history',()=>{
+    const first=createSetIdentityStore(()=> 'saved-client');
+    expect(first.clientId('hist','ex',1)).toBe('saved-client');
+    const resumed=createSetIdentityStore(()=> 'new-client');
+    resumed.restore('hist',{...first.snapshot(),'wrong:ex:1':'wrong-client'});
+    expect(resumed.clientId('hist','ex',1)).toBe('saved-client');
+    expect(resumed.clientId('wrong','ex',1)).toBe('new-client');
+    resumed.remember('hist','ex',2,'server-client');
+    expect(resumed.clientId('hist','ex',2)).toBe('server-client');
+  });
   it('stops partial-session writes after the workout is closed', () => {
     expect(canWritePartialSession(false)).toBe(true);
     expect(canWritePartialSession(true)).toBe(false);

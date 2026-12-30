@@ -297,6 +297,7 @@ export const workoutApi = {
         ]);
 
         if (catRes.error) throw catRes.error;
+        if (partialRes.error) throw partialRes.error;
 
         // Fetch exercises with fallback join
         let exercisesData: any[] = [];
@@ -340,7 +341,8 @@ export const workoutApi = {
         const result = {
           category: catRes.data as WorkoutCategory,
           exercises: (loadedExercises || []) as WorkoutExercise[],
-          partialSession: partialRes.data
+          partialSession: partialRes.data,
+          offlineFallback:false
         };
 
         // Cache successful workout content
@@ -352,7 +354,8 @@ export const workoutApi = {
         try {
           const cached = localStorage.getItem(`rubi_workout_init_${workoutId}`);
           if (cached) {
-            return JSON.parse(cached);
+            const parsed=JSON.parse(cached);
+            if(parsed?.category?.user_id===userId)return {...parsed,offlineFallback:true};
           }
         } catch (e) {
           console.error("Failed to parse cached workout data:", e);

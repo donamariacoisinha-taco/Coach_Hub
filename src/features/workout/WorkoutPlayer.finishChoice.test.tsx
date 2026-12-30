@@ -121,3 +121,91 @@ it('tocar Costas substitui a recomendação inicial de Peito e prioriza favorito
  const other=await screen.findByRole('button',{name:'Selecionar Remada alternativa QA'});
  expect(favorite.compareDocumentPosition(other)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 },15000);
+
+it('retoma o plano executado após fechar/reabrir, com substituição, novo exercício, descanso e desfazer preservados',async()=>{
+ const mkSet={reps:'10',weight:20,rest_time:60,type:SetType.NORMAL,rpe:8};
+ const w=createGuestWorkout({name:'QA retomar',exercises:[{exercise_id:'chest-a',exercise_name:'Supino QA',muscle_group:'Peito',sets:2,reps:'10',weight:20,rest_time:60,sets_json:[mkSet,mkSet]}]});
+ render(<WorkoutPlayer workoutId={w.id}/>);
+ fireEvent.click(await screen.findByRole('button',{name:'Substituir exercício'}));
+ fireEvent.click(await screen.findByRole('button',{name:'Selecionar Supino inclinado QA'}));
+ await waitFor(()=>expect(useWorkoutStore.getState().exercises[0]?.exercise_id).toBe('chest-b'));
+ fireEvent.click(await screen.findByRole('button',{name:'Adicionar exercício'}));
+ fireEvent.click(await screen.findByRole('button',{name:'Selecionar Agachamento QA'}));
+ await screen.findByRole('dialog',{name:'Configurar exercício para esta sessão'});
+ fireEvent.change(screen.getByRole('spinbutton',{name:'Séries'}),{target:{value:'2'}});
+ fireEvent.change(screen.getByRole('spinbutton',{name:'Repetições'}),{target:{value:'8'}});
+ fireEvent.change(screen.getByRole('spinbutton',{name:'Carga (kg)'}),{target:{value:'10'}});
+ fireEvent.click(screen.getByRole('button',{name:'Adicionar à sessão'}));
+ await waitFor(()=>expect(useWorkoutStore.getState().exercises.map(row=>row.exercise_id)).toEqual(['chest-b','demo2']));
+ const complete=await screen.findByRole('button',{name:'Concluir série'});await waitFor(()=>expect((complete as HTMLButtonElement).disabled).toBe(false));
+ await new Promise(resolve=>setTimeout(resolve,250));
+ fireEvent.click(complete);
+ await screen.findByRole('button',{name:'Desfazer última série'});
+ fireEvent.click(screen.getByRole('button',{name:'Aumentar descanso em 15 segundos'}));
+ const historyId=useWorkoutStore.getState().historyId!;
+ const key='workout_continuity_state_'+historyId;
+ await waitFor(()=>expect(JSON.parse(localStorage.getItem(key)||'{}').lastCompletion?.row?.exercise_id).toBe('chest-b'));
+ const rows=useWorkoutStore.getState().exercises;
+ const before=JSON.parse(localStorage.getItem(key)!);
+ expect(before.exerciseSnapshot.map((row:any)=>row.exercise_id)).toEqual(['chest-b','demo2']);
+ expect(before.isResting).toBe(true);
+ expect(before.pendingSetToComplete).toBe(0);
+ // Simulates interruption after persistent draft was committed, without using the original template.
+ cleanup();useWorkoutStore.getState().resetWorkout();
+ // The per-history snapshot is enough even if the global persisted store is absent.
+ render(<WorkoutPlayer workoutId={w.id}/>);
+ await screen.findByRole('heading',{name:'Ajustar próxima série 2'});
+ await screen.findByRole('button',{name:'Desfazer última série'});
+ expect(useWorkoutStore.getState().historyId).toBe(historyId);
+ expect(useWorkoutStore.getState().currentSet).toBe(1);
+ expect(useWorkoutStore.getState().exercises).toEqual(rows);
+ const recovered=JSON.parse(localStorage.getItem(key)!);
+ expect(recovered.isResting).toBe(true);
+ expect(recovered.completedSetsByExercise['0']).toEqual([0]);
+ expect(recovered.timeLeft).toBeGreaterThan(60);
+ expect(getGuestDashboard().workouts[0].exercises.map((row:any)=>row.exercise_id)).toEqual(['chest-a']);
+ expect(getGuestDashboard().history).toHaveLength(0);
+ fireEvent.click(screen.getByRole('button',{name:'Desfazer última série'}));await screen.findByRole('button',{name:'Concluir série'});
+ expect(useWorkoutStore.getState().exercises.map(row=>row.exercise_id)).toEqual(['chest-b','demo2']);
+ expect(getGuestDashboard().history).toHaveLength(0);
+},20000);
+
+it('retoma no clássico a mesma fila alterada e mantém a conclusão/descanso recuperados',async()=>{
+ const mkSet={reps:'10',weight:20,rest_time:60,type:SetType.NORMAL,rpe:8};
+ const w=createGuestWorkout({name:'QA clássico retomada',exercises:[{exercise_id:'demo',exercise_name:'Remada QA',muscle_group:'Costas',sets:2,reps:'10',weight:20,rest_time:60,sets_json:[mkSet,mkSet]}]});
+ localStorage.setItem('kyron:workout-player-variant:v2','classic');
+ render(<WorkoutPlayer workoutId={w.id}/>);
+ fireEvent.click(await screen.findByRole('button',{name:'Adicionar exercício'}));
+ fireEvent.click(await screen.findByRole('button',{name:'Selecionar Agachamento QA'}));
+ await screen.findByRole('dialog',{name:'Configurar exercício para esta sessão'});
+ fireEvent.change(screen.getByRole('spinbutton',{name:'Séries'}),{target:{value:'2'}});
+ fireEvent.click(screen.getByRole('button',{name:'Adicionar à sessão'}));
+ await waitFor(()=>expect(useWorkoutStore.getState().exercises.map(row=>row.exercise_id)).toEqual(['demo','demo2']));
+ const complete=await screen.findByRole('button',{name:/^CONCLUIR( SÉRIE)?$/i});
+ await waitFor(()=>expect((complete as HTMLButtonElement).disabled).toBe(false));
+ await new Promise(resolve=>setTimeout(resolve,250));fireEvent.click(complete);
+ await screen.findByRole('button',{name:'Desfazer última série'});
+ const key='workout_continuity_state_'+useWorkoutStore.getState().historyId;
+ await waitFor(()=>expect(JSON.parse(localStorage.getItem(key)||'{}').isResting).toBe(true));
+ cleanup();useWorkoutStore.getState().resetWorkout();
+ render(<WorkoutPlayer workoutId={w.id}/>);
+ await screen.findByRole('button',{name:'Desfazer última série'});
+ expect(useWorkoutStore.getState().exercises.map(row=>row.exercise_id)).toEqual(['demo','demo2']);
+ expect(useWorkoutStore.getState().currentSet).toBe(1);
+ expect(JSON.parse(localStorage.getItem(key)!).completedSetsByExercise['0']).toEqual([0]);
+ fireEvent.click(screen.getByRole('button',{name:'Desfazer última série'}));
+ await screen.findByRole('button',{name:/^CONCLUIR( SÉRIE)?$/i});
+ expect(getGuestDashboard().history).toHaveLength(0);
+},20000);
+
+it('reabrir a decisão final permite desfazer a última série persistida sem criar outro histórico',async()=>{
+ const w=await reachFinish(),historyId=useWorkoutStore.getState().historyId;
+ cleanup();useWorkoutStore.getState().resetWorkout();
+ render(<WorkoutPlayer workoutId={w.id}/>);
+ await screen.findByRole('heading',{name:'Treino encerrado'});
+ expect(useWorkoutStore.getState().historyId).toBe(historyId);
+ const undo=await screen.findByRole('button',{name:'Desfazer última série'});
+ fireEvent.click(undo);
+ await screen.findByRole('button',{name:'Finalizar treino'});
+ expect(getGuestDashboard().history).toHaveLength(0);
+},15000);
