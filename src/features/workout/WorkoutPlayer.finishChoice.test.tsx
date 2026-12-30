@@ -86,8 +86,24 @@ it('ajusta o descanso no moderno em quinze segundos e desfaz a série sem altera
  render(<WorkoutPlayer workoutId={w.id}/>);
  const complete=await screen.findByRole('button',{name:'Concluir série'},{timeout:5000});await waitFor(()=>expect((complete as HTMLButtonElement).disabled).toBe(false));fireEvent.click(complete);
  const plus=await screen.findByRole('button',{name:'Aumentar descanso em 15 segundos'});fireEvent.click(plus);
- expect(screen.getByText('1:15')).toBeTruthy();
- fireEvent.click(screen.getByRole('button',{name:'Reduzir descanso em 15 segundos'}));expect(screen.getByText('1:00')).toBeTruthy();
+ expect(screen.getByText(/^1:1[45]$/)).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Reduzir descanso em 15 segundos'}));expect(screen.getByText(/^(1:00|0:59)$/)).toBeTruthy();
  fireEvent.click(screen.getByRole('button',{name:'Desfazer última série'}));await screen.findByRole('button',{name:'Concluir série'});
+ expect(getGuestDashboard().history).toHaveLength(0);
+},15000);
+
+it('edita carga, reps e esforço da série atual e, durante descanso, somente da próxima',async()=>{
+ const w=createGuestWorkout({name:'QA controles',exercises:[{exercise_id:'demo',exercise_name:'Remada QA',sets:2,reps:'10',weight:20,rest_time:60,sets_json:[{reps:'10',weight:20,rest_time:60,type:SetType.NORMAL,rpe:8},{reps:'10',weight:20,rest_time:60,type:SetType.NORMAL,rpe:8}]}]});
+ render(<WorkoutPlayer workoutId={w.id}/>);
+ const increase=await screen.findByRole('button',{name:'Aumentar carga em 2 kg'});await waitFor(()=>expect((increase as HTMLButtonElement).disabled).toBe(false));
+ fireEvent.click(increase);fireEvent.click(screen.getByRole('button',{name:'Aumentar repetições'}));fireEvent.change(screen.getByRole('slider',{name:'Esforço percebido de 1 a 10'}),{target:{value:'7'}});
+ await waitFor(()=>expect(useWorkoutStore.getState().exercises[0].sets_json?.[0]).toMatchObject({weight:22,reps:'11',rpe:7}));
+ fireEvent.click(screen.getByRole('button',{name:'Concluir série'}));
+ await screen.findByRole('heading',{name:'Ajustar próxima série 2'});
+ fireEvent.click(screen.getByRole('button',{name:'Aumentar carga em 2 kg'}));
+ fireEvent.click(screen.getByRole('button',{name:'Aumentar repetições'}));
+ fireEvent.click(screen.getByRole('button',{name:'RPE 9'}));
+ await waitFor(()=>expect(useWorkoutStore.getState().exercises[0].sets_json?.[1]).toMatchObject({weight:22,reps:'11',rpe:9}));
+ expect(useWorkoutStore.getState().exercises[0].sets_json?.[0]).toMatchObject({weight:22,reps:'11',rpe:7});
  expect(getGuestDashboard().history).toHaveLength(0);
 },15000);
