@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Pause, Play, ShieldCheck, Moon, Sun, SkipBack, SkipForward, Image as ImageIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, ShieldCheck, Moon, Sun, SkipBack, SkipForward, MoreHorizontal, ArrowLeftRight, BookOpen, X, Image as ImageIcon } from 'lucide-react';
 import { useNavigation } from '../../navigation/navigation';
 import { useAuthStore } from '../../store/authStore';
 import { exerciseApi } from '../../lib/api/exerciseApi';
@@ -19,7 +19,6 @@ const format = (seconds: number) => Math.floor(seconds / 60) + ':' + String(seco
 const safety = 'Técnica antes da velocidade. Escolha a intensidade conforme seu preparo; se estiver retomando, comece moderado e aqueça por mais tempo se necessário. Não force dor. Pare e procure avaliação se tiver dor no peito, sensação de desmaio, tontura ou falta de ar desproporcional.';
 
 const urgentSafety = 'Dor no peito, sensação de desmaio, tontura ou falta de ar desproporcional? Pare e procure avaliação.';
-const compactCard = 'rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4';
 const actionDock = 'shrink-0 border-t border-slate-200/80 bg-white px-3 pt-2 sm:px-6 [padding-bottom:max(0.5rem,env(safe-area-inset-bottom))]';
 
 function SafetyDetails({ dark = false }: { dark?: boolean }) {
@@ -34,7 +33,93 @@ function MetricRing({ fraction, dark, recovery = false }: { fraction: number; da
   return <svg aria-hidden="true" viewBox="0 0 36 36" className="hidden size-7 shrink-0 min-[360px]:block sm:size-9" fill="none"><circle cx="18" cy="18" r="14" stroke={dark ? '#243248' : '#dce5ef'} strokeWidth="4"/><circle cx="18" cy="18" r="14" stroke={recovery ? (dark ? '#75DEBB' : '#087F78') : (dark ? '#79B8FF' : '#0066E5')} strokeWidth="4" strokeLinecap="round" strokeDasharray={(2*Math.PI*14*safe) + ' ' + (2*Math.PI*14)} transform="rotate(-90 18 18)"/></svg>;
 }
 
-function StationThumbnail({ movement, catalog, index }: { movement: HiitExercise; catalog: readonly Exercise[]; index: number }) {
+
+/** Horizontal gestures reveal or choose, never invoke a destructive or replacement action.
+ * touch-action: pan-y leaves the native vertical scroll intact. */
+function useFinishedSwipe(onFinish: (direction: -1 | 1, event: React.PointerEvent<HTMLElement>) => void, threshold = 36) {
+  const start = useRef<{x: number; y: number; pointer: number} | null>(null);
+  const swallowClick = useRef(false);
+  return {
+    onPointerDown(event: React.PointerEvent<HTMLElement>) {
+      if (event.button > 0 || event.isPrimary === false) return;
+      swallowClick.current = false;
+      start.current = {x:event.clientX,y:event.clientY,pointer:event.pointerId};
+    },
+    onPointerMove(event: React.PointerEvent<HTMLElement>) {
+      const initial=start.current;
+      if (!initial || initial.pointer!==event.pointerId) return;
+      const dx=event.clientX-initial.x,dy=event.clientY-initial.y;
+      if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.4) {
+        try { event.currentTarget.setPointerCapture?.(event.pointerId); } catch { /* optional in older browsers */ }
+      }
+    },
+    onPointerUp(event: React.PointerEvent<HTMLElement>) {
+      const initial=start.current;
+      start.current=null;
+      if(!initial || initial.pointer!==event.pointerId) return;
+      const dx=event.clientX-initial.x,dy=event.clientY-initial.y;
+      if(Math.abs(dx)>=threshold&&Math.abs(dx)>Math.abs(dy)*1.4) {
+        swallowClick.current=true;
+        onFinish(dx<0?-1:1,event);
+      }
+    },
+    onPointerCancel() {start.current=null;swallowClick.current=false;},
+    onClickCapture(event: React.MouseEvent<HTMLElement>) {
+      if(swallowClick.current&&event.detail!==0) {event.preventDefault();event.stopPropagation();}
+      swallowClick.current=false;
+    },
+  };
+}
+
+function SetupSheet({ title, subtitle, children, onClose }: { title: string; subtitle?: string; children: React.ReactNode; onClose: () => void }) {
+  const panel=useRef<HTMLDivElement>(null);
+  const close=useRef<HTMLButtonElement>(null);
+  const drag=useRef<number|null>(null);
+  useEffect(()=>{ close.current?.focus(); },[]);
+  const keyDown=(event: React.KeyboardEvent<HTMLDivElement>)=>{
+    if(event.key==='Escape'){event.preventDefault();onClose();return;}
+    if(event.key!=='Tab'||!panel.current)return;
+    const controls=Array.from((panel.current as HTMLDivElement).querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),select:not([disabled]),a[href],summary,[tabindex="0"]')).filter(el=>!el.closest('[hidden]')&&!el.closest('[inert]'));
+    if(!controls.length)return;
+    const first=controls[0],last=controls[controls.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+  };
+  return <div className="hiit-setup-sheet-backdrop" onClick={event=>{if(event.target===event.currentTarget)onClose();}}>
+    <div ref={panel} className="hiit-setup-sheet" role="dialog" aria-modal="true" aria-label={title} onKeyDown={keyDown}>
+      <div className="hiit-sheet-handle" aria-hidden="true" onPointerDown={e=>{drag.current=e.clientY;try{e.currentTarget.setPointerCapture?.(e.pointerId);}catch{}}} onPointerCancel={()=>{drag.current=null;}} onPointerUp={e=>{if(drag.current!==null&&e.clientY-drag.current>65)onClose();drag.current=null;}}><span/></div>
+      <header className="hiit-sheet-header"><div><h2>{title}</h2>{subtitle&&<p>{subtitle}</p>}</div><button ref={close} type="button" aria-label={'Fechar '+title.toLocaleLowerCase('pt-BR')} className="hiit-glass-control hiit-sheet-close" onClick={onClose}><X aria-hidden="true" className="size-5"/></button></header>
+      <div className="hiit-sheet-content">{children}</div>
+      <footer className="hiit-sheet-footer"><button type="button" className="hiit-glass-primary hiit-setup-start" onClick={onClose}>Concluir</button></footer>
+    </div>
+  </div>;
+}
+
+function SetupStationRow({ station, catalog, index, revealed, expanded, onReveal, onExpand, onReplace }: { key?: string; station: HiitExercise; catalog: readonly Exercise[]; index: number; revealed: boolean; expanded: boolean; onReveal: (open: boolean)=>void; onExpand: (open: boolean)=>void; onReplace:()=>void }) {
+  const swipe=useFinishedSwipe(direction=>{onReveal(direction<0);if(direction<0)onExpand(false);});
+  const detailsId='hiit-station-details-'+index;
+  const hasDetails=Boolean(station.instructions||station.description||station.technical_tips||station.equipment);
+  return <li className="hiit-swipe-station" data-testid={'hiit-station-row-'+index}>
+    <div className="hiit-swipe-row" data-revealed={revealed} {...swipe} onKeyDown={e=>{if(e.key==='Escape'&&revealed){e.stopPropagation();e.preventDefault();onReveal(false);}}}>
+      <button type="button" aria-label={'Detalhes de '+station.name} aria-expanded={expanded} aria-controls={detailsId} className="hiit-station-identity" onClick={()=>{onReveal(false);onExpand(!expanded);}}>
+        <StationThumbnail movement={station} catalog={catalog} index={index}/>
+        <span className="hiit-station-name"><strong>{station.name}</strong>{station.impact&&<span>Impacto {station.impact.toLowerCase()}</span>}</span>
+      </button>
+      {revealed ? <div className="hiit-revealed-actions" role="group" aria-label={'Ações de '+station.name}>
+        <button type="button" className="hiit-replace-action" aria-label={'Substituir '+station.name} onClick={onReplace}><ArrowLeftRight aria-hidden="true" className="size-5"/>Substituir</button>
+        <button type="button" className="hiit-technique-action" aria-label={'Ver técnica de '+station.name} onClick={()=>{onReveal(false);onExpand(true);}}><BookOpen aria-hidden="true" className="size-5"/>Ver técnica</button>
+      </div> : <button type="button" className="hiit-more-action" aria-label={'Ações de '+station.name} aria-expanded={false} onClick={()=>{onExpand(false);onReveal(true);}}><MoreHorizontal aria-hidden="true" className="size-6"/></button>}
+    </div>
+    <div id={detailsId} hidden={!expanded} className="hiit-station-details">
+      {(station.instructions||station.description)&&<p>{station.instructions||station.description}</p>}
+      {station.technical_tips&&station.technical_tips!==(station.instructions||station.description)&&<p><b>Técnica:</b> {station.technical_tips}</p>}
+      {station.equipment&&<p>Equipamento: {station.equipment}</p>}
+      {!hasDetails&&<p>Descrição técnica indisponível na biblioteca.</p>}
+    </div>
+  </li>;
+}
+
+function StationThumbnail({ movement, catalog, index, showIndex = true }: { movement: HiitExercise; catalog: readonly Exercise[]; index: number; showIndex?: boolean }) {
   const candidates = hiitMediaCandidates({ id: 'setup-thumbnail', kind: 'work', name: movement.name, seconds: 1, instruction: '', movement }, catalog);
   // Built-ins have exact original posters; an arbitrary catalog replacement only gets its actual catalog image.
   const source = movement.id.startsWith('hiit15:')
@@ -45,7 +130,7 @@ function StationThumbnail({ movement, catalog, index }: { movement: HiitExercise
     {source && source !== failedSource
       ? <img src={source} alt={'Demonstração: ' + movement.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-contain" onError={() => setFailedSource(source)} />
       : <span role="img" aria-label={'Sem imagem: ' + movement.name} className="grid h-full w-full place-items-center text-slate-500"><ImageIcon aria-hidden="true" className="size-5" /></span>}
-    <span aria-hidden="true" className="absolute left-0.5 top-0.5 grid size-4 place-items-center rounded bg-slate-900/90 text-[10px] font-semibold text-white">{index + 1}</span>
+    {showIndex&&<span aria-hidden="true" className="absolute left-0.5 top-0.5 grid size-4 place-items-center rounded bg-slate-900/90 text-[10px] font-semibold text-white">{index + 1}</span>}
   </span>;
 }
 
@@ -89,6 +174,9 @@ export default function Hiit15() {
   const [libraryError, setLibraryError] = useState(false);
   const [replacing, setReplacing] = useState<number | null>(null);
   const [expandedStation, setExpandedStation] = useState<number | null>(null);
+  const [revealedStation,setRevealedStation] = useState<number|null>(null);
+  const [setupSheet,setSetupSheet] = useState<'energy'|'stations'|null>(null);
+  const sheetOpener = useRef<HTMLButtonElement|null>(null);
   const [screen, setScreen] = useState<'setup' | 'player' | 'summary' | 'saved'>('setup');
   const [{ clock, energy }, setPlayerState] = useState(() => ({ clock: initialHybridClock(hiitPlan(preference.level, preference.stations)), energy: zeroHiitEnergy() }));
   const [playerTheme, setPlayerTheme] = useState<'light' | 'dark'>('light');
@@ -131,13 +219,30 @@ export default function Hiit15() {
     setPreference(next); setError('');
     if (user) try { saveHiitPreference(localStorage, user, next); } catch { setError('Não foi possível guardar a ficha neste aparelho. Você ainda pode treinar com esta configuração.'); }
   };
+
+  const selectionIndex=Math.max(0,HIIT_LEVELS.findIndex(l=>l.id===preference.level));
+  const chooseLevel=(index:number)=>{
+    const level=HIIT_LEVELS[Math.max(0,Math.min(HIIT_LEVELS.length-1,index))]?.id;
+    if(level&&level!==preference.level)changePreference({...preference,level});
+  };
+  const levelSwipe=useFinishedSwipe((direction,event)=>{
+    const bounds=event.currentTarget.getBoundingClientRect();
+    chooseLevel(bounds.width>0?Math.floor((event.clientX-bounds.left)/bounds.width*HIIT_LEVELS.length):selectionIndex+direction);
+  });
+  const openSetupSheet=(sheet:'energy'|'stations',opener: HTMLButtonElement)=>{
+    sheetOpener.current=opener;setRevealedStation(null);setExpandedStation(null);setSetupSheet(sheet);
+  };
+  const closeSetupSheet=()=>{setRevealedStation(null);setExpandedStation(null);setSetupSheet(null);};
+  useEffect(()=>{
+    if(!setupSheet&&sheetOpener.current){const target=sheetOpener.current;sheetOpener.current=null;if(target.isConnected)target.focus();}
+  },[setupSheet]);
   useEffect(() => {
     if (previousUser.current !== user) {
       previousUser.current = user;
       sessionOwner.current = undefined;
       const next = user ? readHiitPreference(localStorage, user) : defaultHiitPreference();
       setPreference(next); setScreen('setup'); setSessionId(''); setConfirmEnd(false); setConfirmDiscard(false);
-      setEndedEarly(false); setEffort(''); setError(''); setRunningPhases([]); setFavorites([]); setReplacing(null); setExpandedStation(null);
+      setEndedEarly(false); setEffort(''); setError(''); setRunningPhases([]); setFavorites([]); setReplacing(null); setExpandedStation(null);setRevealedStation(null);setSetupSheet(null);sheetOpener.current=null;
       setPlayerState({clock:initialHybridClock(hiitPlan(next.level,next.stations)),energy:zeroHiitEnergy()});
     }
     energyEdits.current = {weight:false,age:false,height:false,sex:false};
@@ -192,6 +297,7 @@ export default function Hiit15() {
     if (!user) { setError('Entre ou continue como convidado para iniciar.'); return; }
     const plan = hiitPlan(preference.level, stations);
     sessionOwner.current = user;
+    setSetupSheet(null);setRevealedStation(null);setExpandedStation(null);
     setRunningPhases(plan); setEndedEarly(false); setConfirmEnd(false); setConfirmDiscard(false); setEffort(''); setError('');
     setSessionId(crypto.randomUUID()); setPlayerState({clock: resumeHybridClock(initialHybridClock(plan), plan, performance.now()), energy: zeroHiitEnergy()}); setScreen('player');
   };
@@ -225,12 +331,12 @@ export default function Hiit15() {
       setScreen('saved'); setError('');
     } catch { setError('Não foi possível salvar a sessão neste aparelho. Tente novamente.'); }
   };
-  return <main data-testid="hiit-main" data-player-theme={screen === 'player' ? playerTheme : undefined} className={'mx-auto min-w-0 ' + (immersive ? (screen === 'player' ? 'max-w-5xl' : 'max-w-2xl') + ' flex h-full max-h-[100dvh] min-h-0 flex-col overflow-hidden ' + (darkPlayer ? 'bg-[#09111E]' : 'bg-[#F7F8FA]') : 'max-w-2xl space-y-4 px-4 pb-12 pt-6 sm:px-6')} style={immersive ? { height: '100dvh' } : undefined}>
-    <header className={'flex items-center justify-between gap-1.5 ' + (immersive ? 'shrink-0 px-4 py-2 sm:px-6 sm:py-3' : '')}>
-      <div className="min-w-0 flex-1">{screen === 'player' && <p className={'text-[10px] font-bold uppercase tracking-wide ' + playerMuted}>Kyron / HIIT 15</p>}<h1 className={(screen === 'player' ? 'text-[clamp(1.15rem,5.3vw,1.6rem)] leading-tight ' + playerText : (immersive ? 'text-lg leading-tight sm:text-xl' : 'text-2xl') + ' text-slate-900') + ' font-bold tracking-tight'}>{screen === 'player' ? 'Cardio intenso' : HIIT_TITLE}</h1></div>
+  return <main data-testid="hiit-main" data-player-theme={screen === 'player' ? playerTheme : screen === 'setup' ? 'light' : undefined} data-hiit-setup={screen==='setup'?true:undefined} className={'mx-auto min-w-0 ' + (immersive ? (screen === 'player' ? 'max-w-5xl' : 'max-w-2xl') + ' flex h-full max-h-[100dvh] min-h-0 flex-col overflow-hidden ' + (darkPlayer ? 'bg-[#09111E]' : 'bg-[#F7F8FA]') : 'max-w-2xl space-y-4 px-4 pb-12 pt-6 sm:px-6')} style={immersive ? { height: '100dvh' } : undefined}>
+    <header inert={screen==='setup'&&setupSheet!==null} aria-hidden={screen==='setup'&&setupSheet!==null?true:undefined} className={'flex items-center justify-between gap-1.5 ' + (immersive ? 'shrink-0 px-4 py-2 sm:px-6 sm:py-3' : '')}>
+      {screen==='setup'&&<button type="button" aria-label="Voltar" className="hiit-glass-control hiit-setup-back" onClick={goBack}><ChevronLeft aria-hidden="true" className="size-5"/></button>}
+      <div className="min-w-0 flex-1">{(screen === 'player'||screen==='setup') && <p className={'text-[10px] font-bold uppercase tracking-wide ' + playerMuted}>Kyron / HIIT 15</p>}<h1 className={(screen === 'player' ? 'text-[clamp(1.15rem,5.3vw,1.6rem)] leading-tight ' + playerText : (immersive ? 'text-lg leading-tight sm:text-xl' : 'text-2xl') + ' text-slate-900') + ' font-bold tracking-tight'}>{screen === 'player' ? 'Cardio intenso' : screen==='setup'?'Preparar treino':HIIT_TITLE}</h1></div>
       {screen === 'player' && <><button type="button" aria-label={darkPlayer ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-pressed={darkPlayer} title={darkPlayer ? 'Tema claro' : 'Tema escuro'} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 ' + glassControl} onClick={() => setPlayerTheme(theme => theme === 'light' ? 'dark' : 'light')}>{darkPlayer ? <Sun aria-hidden="true" className="size-5" /> : <Moon aria-hidden="true" className="size-5" />}</button>
       <button type="button" aria-label="Encerrar treino" className={'hiit-glass-end min-h-11 shrink-0 rounded-full px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-red-600 disabled:opacity-50 ' + (darkPlayer ? 'text-[#FF9A9D]' : 'text-[#A82D36]')} disabled={confirmEnd} onClick={() => { updateClock((c, now) => pauseHybridClock(c, runningPhases, now)); setConfirmEnd(true); }}>Encerrar</button></>}
-      {screen === 'setup' && <button type="button" aria-label="Voltar" className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl px-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600" onClick={goBack}><ChevronLeft aria-hidden="true" className="size-4" />Voltar</button>}
     </header>
     {screen === 'player' && phase && <section data-testid="hiit-timer-panel" aria-label="Fase atual do treino" className="shrink-0 px-4 pb-2 sm:px-6">
       <div className="flex min-w-0 items-start justify-between gap-2">
@@ -251,48 +357,49 @@ export default function Hiit15() {
         </div>
       </div>
     </section>}
-    <div ref={contentScroll} data-testid="hiit-scroll-content" className={immersive ? 'min-h-0 min-w-0 flex-1 space-y-2 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-2 sm:px-6' : 'space-y-4'}>
+    <div ref={contentScroll} inert={screen==='setup'&&setupSheet!==null} aria-hidden={screen==='setup'&&setupSheet!==null?true:undefined} data-testid="hiit-scroll-content" className={screen==='setup'?'hiit-setup-content':immersive ? 'min-h-0 min-w-0 flex-1 space-y-2 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-2 sm:px-6' : 'space-y-4'}>
+
     {screen === 'setup' && <>
-      <section className={compactCard + ' space-y-2.5'}>
-        <p className="text-xs font-medium text-slate-600">Corpo inteiro · sem equipamentos na ficha padrão.</p>
-        <div className="grid grid-cols-3 gap-1.5 text-center text-xs text-slate-600"><div className="rounded-xl bg-slate-50 px-1 py-1.5"><b className="block text-base font-bold text-slate-900">3 min</b>Aquecer</div><div className="rounded-xl bg-blue-50 px-1 py-1.5"><b className="block text-base font-bold text-blue-800">10 min</b>Circuito</div><div className="rounded-xl bg-slate-50 px-1 py-1.5"><b className="block text-base font-bold text-slate-900">2 min</b>Desacelerar</div></div>
-        <fieldset><legend className="mb-1.5 text-sm font-bold text-slate-900">Escolha a intensidade</legend><div className="grid grid-cols-3 gap-1.5">
-          {HIIT_LEVELS.map(l => <button key={l.id} type="button" aria-label={l.label + ' ' + l.work + 's / ' + l.rest + 's'} aria-pressed={preference.level === l.id} className={'min-h-11 min-w-0 rounded-xl border px-1 py-1.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-blue-600 ' + (preference.level === l.id ? 'border-blue-500 bg-blue-50 text-blue-900' : 'border-slate-200 bg-white text-slate-700')} onClick={() => changePreference({ ...preference, level: l.id })}><span className="block">{l.label}</span><span className="block font-medium">{l.work}s / {l.rest}s</span></button>)}
-        </div></fieldset>
-        <p className="text-xs leading-snug text-slate-700">Esforço percebido alvo: <b>{selected.effort}</b>. Sem esforço máximo; reduza a velocidade se perder o controle.</p>
-        <details className="group border-t border-slate-100 text-xs text-slate-700"><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-blue-800 [&::-webkit-details-marker]:hidden">{estimate ? 'Calorias no treino: ≈ ' + estimate[0] + '–' + estimate[1] + ' kcal' : 'Informe o peso para acompanhar calorias (opcional)'} <ChevronRight aria-hidden="true" className="size-4 group-open:rotate-90" /></summary><div className="space-y-2 pb-2"><label className="block font-semibold">Seu peso (kg) para ativar o contador<input type="number" min={30} max={300} step="0.1" value={weight} onChange={e => {energyEdits.current.weight=true; setWeight(e.target.value);}} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-200 p-2" /></label>
-          <div className="grid grid-cols-2 gap-2"><label className="block font-semibold">Idade (anos)<input type="number" min={19} max={78} value={age} onChange={e => {energyEdits.current.age=true;setAge(e.target.value);}} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-200 p-2" /></label><label className="block font-semibold">Altura (cm)<input type="number" min={120} max={230} value={height} onChange={e => {energyEdits.current.height=true;setHeight(e.target.value);}} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-200 p-2" /></label></div>
-          <label className="block font-semibold">Sexo biológico (opcional, para estimar o metabolismo de repouso)<select value={sex ?? ''} onChange={e => {energyEdits.current.sex=true;setSex(e.target.value === 'male' ? 'male' : e.target.value === 'female' ? 'female' : undefined);}} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-200 p-2"><option value="">Não informar</option><option value="male">Masculino</option><option value="female">Feminino</option></select></label>
-          {estimate && <p className="text-base font-bold text-slate-900">≈ {estimate[0]}–{estimate[1]} kcal ativas em 15 min <span className="block text-xs font-normal text-slate-600">{hasPersonalRestingEstimate(energyProfile) ? 'Estimativa personalizada de repouso' : 'Estimativa padrão por peso'}</span></p>}
-          <p className="text-xs leading-relaxed">Estimativa de energia acima do repouso, não medição de calorias. O contador usa somente tempo em execução, faixas de intensidade e peso. Idade, altura e sexo são opcionais para estimar o repouso. Ritmo real, substituições e preparo alteram o gasto. Os dados informados permanecem nesta sessão. Referência: <a href="https://pacompendium.com/conditioning-exercise/" target="_blank" rel="noreferrer" className="underline">2024 Adult Compendium</a>.</p>
-        </div></details>
+      <section className="hiit-setup-hero" aria-label="Duração e estrutura do treino">
+        <p className="hiit-setup-duration">15 min</p><h2>Cardio intenso</h2><p>Corpo inteiro · Ficha padrão sem equipamentos</p>
+        <div className="hiit-setup-timeline" aria-hidden="true"><span/><span/><span/></div>
+        <div className="hiit-timeline-labels"><span>3 min aquecer</span><span>10 min circuito</span><span>2 min desacelerar</span></div>
       </section>
-      <section className={compactCard + ' !pb-1.5'}>
-        <div className="flex items-center justify-between gap-2"><div className="min-w-0"><h2 className="text-lg font-bold leading-tight text-slate-900">Sua ficha</h2><p className="text-xs text-slate-600">5 estações · 2 voltas</p></div><button type="button" onClick={() => { setExpandedStation(null); changePreference({ ...preference, stations: [...HIIT_STANDARD] }); }} className="min-h-11 shrink-0 rounded-xl px-2 text-xs font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600">Restaurar padrão</button></div>
-        <p data-testid="hiit-global-work-rest" className="mt-1 rounded-lg bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-900">{selected.work}s esforço · {selected.rest}s recuperação <span className="font-normal">em cada estação</span></p>
-        <p className="my-2 text-xs leading-snug text-slate-600">Toque no nome para ver a técnica. Trocas valem nas duas voltas sem alterar os 15 minutos; prefira movimentos de cardio.</p>
-        <ol data-testid="hiit-station-list" className="divide-y divide-slate-100">{stations.map((s, i) => {
-          const hasDetails = Boolean(s.instructions || s.description || s.technical_tips || s.equipment);
-          const expanded = expandedStation === i;
-          const detailsId = 'hiit-station-details-' + i;
-          const name = <span className="min-w-0 flex-1 text-left"><span className="block break-words text-sm font-semibold leading-snug text-slate-900">{s.name}</span>{s.impact && <span className="mt-0.5 block text-[11px] leading-tight text-slate-600">Impacto {s.impact.toLowerCase()}</span>}</span>;
-          return <li key={i} className="py-1.5">
-            <div className="flex min-w-0 items-center gap-2">
-              <StationThumbnail movement={s} catalog={catalog} index={i} />
-              {hasDetails ? <button type="button" aria-label={'Detalhes de ' + s.name} aria-expanded={expanded} aria-controls={detailsId} className="flex min-h-11 min-w-0 flex-1 items-center gap-0.5 rounded-lg focus-visible:outline-2 focus-visible:outline-blue-600" onClick={() => setExpandedStation(expanded ? null : i)}>{name}<ChevronRight aria-hidden="true" className={'size-3 shrink-0 text-blue-700 ' + (expanded ? 'rotate-90' : '')} /></button> : <div className="flex min-h-11 min-w-0 flex-1 items-center">{name}</div>}
-              <button type="button" aria-label={'Substituir ' + s.name} className="min-h-11 shrink-0 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-blue-800 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600" onClick={() => setReplacing(i)}>Substituir</button>
-            </div>
-            {hasDetails && <div id={detailsId} hidden={!expanded} className="mt-1 space-y-1 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700">
-              {(s.instructions || s.description) && <p>{s.instructions || s.description}</p>}
-              {s.technical_tips && s.technical_tips !== (s.instructions || s.description) && <p><b>Técnica:</b> {s.technical_tips}</p>}
-              {s.equipment && <p>Equipamento: {s.equipment}</p>}
-            </div>}
-          </li>;
-        })}</ol>
-        {libraryLoading && <p role="status" className="py-2 text-xs text-slate-600">Carregando a biblioteca. As opções do programa já estão disponíveis.</p>}
-        {libraryError && <p role="alert" className="py-2 text-xs text-amber-900">Biblioteca indisponível; você pode usar as opções locais do programa.</p>}
+      <fieldset className="hiit-setup-intensity">
+        <legend>Intensidade</legend>
+        <p className="hiit-level-guide">Esforço / recuperação</p>
+        <div data-testid="hiit-level-control" className="hiit-level-control" style={{'--hiit-level-index':selectionIndex} as React.CSSProperties} {...levelSwipe} onKeyDown={e=>{
+          const step=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
+          if(!step&&e.key!=='Home'&&e.key!=='End')return;
+          e.preventDefault();const index=e.key==='Home'?0:e.key==='End'?HIIT_LEVELS.length-1:Math.max(0,Math.min(HIIT_LEVELS.length-1,selectionIndex+step));chooseLevel(index);
+          (e.currentTarget as HTMLDivElement).querySelectorAll<HTMLButtonElement>('button')[index]?.focus();
+        }}>
+          <span aria-hidden="true" className="hiit-level-thumb"/>
+          {HIIT_LEVELS.map(l=><button key={l.id} type="button" aria-label={l.label+' '+l.work+'s / '+l.rest+'s'} aria-pressed={preference.level===l.id} onClick={()=>changePreference({...preference,level:l.id})}><strong>{l.label}</strong><span>{l.work}s / {l.rest}s</span></button>)}
+        </div>
+        <div className="hiit-level-foot"><span>Toque ou deslize</span><span>Esforço alvo: {selected.effort}</span></div>
+        <p data-testid="hiit-global-work-rest" className="sr-only">{selected.work}s esforço · {selected.rest}s recuperação em cada estação</p>
+        <p className="sr-only">Sem esforço máximo; reduza a velocidade se perder o controle.</p>
+      </fieldset>
+      <section className="hiit-setup-section hiit-setup-overview-row">
+        <div className="min-w-0">
+          <h2>Energia estimada</h2>
+          <p className="hiit-setup-energy" data-testid="hiit-setup-estimate">{estimate?'≈ '+estimate[0]+'–'+estimate[1]+' kcal ativas':'Sem estimativa'}</p>
+          <p>{estimate?weight+' kg · '+(hasPersonalRestingEstimate(energyProfile)?'repouso personalizado':'por peso')+' · não é medição':'Informe o peso (opcional)'}</p>
+        </div>
+        <button type="button" className="hiit-setup-link" onClick={e=>openSetupSheet('energy',e.currentTarget)}>Editar dados<ChevronRight aria-hidden="true" className="size-4"/></button>
       </section>
-      <SafetyDetails />
+      <section className="hiit-setup-section">
+        <div className="hiit-setup-overview-row">
+          <div><h2>Sua ficha</h2><p>5 estações · 2 voltas</p></div>
+          <button type="button" className="hiit-setup-link" onClick={e=>openSetupSheet('stations',e.currentTarget)}>Editar ficha<ChevronRight aria-hidden="true" className="size-4"/></button>
+        </div>
+        <ol className="hiit-setup-thumbnails" data-testid="hiit-station-preview" aria-label="Prévia das cinco estações">{stations.map((s,i)=><li key={i}><StationThumbnail movement={s} catalog={catalog} index={i} showIndex={false}/></li>)}</ol>
+        <p>Personalize os movimentos e veja a técnica.</p>
+        {libraryLoading&&<p role="status">Carregando a biblioteca. As opções locais já estão disponíveis.</p>}
+        {libraryError&&<p role="alert" className="text-amber-800">Biblioteca indisponível; você pode usar as opções locais do programa.</p>}
+      </section>
+      <details className="hiit-setup-safety"><summary><ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-teal-700"/><span>Orientações de segurança</span><ChevronRight aria-hidden="true" className="size-4 shrink-0"/></summary><p>{safety} Sem esforço máximo; reduza a velocidade se perder o controle.</p></details>
     </>}
     {screen === 'player' && phase && <>
       <section aria-label="Demonstração e execução" className="grid min-w-0 gap-2 md:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] md:items-start">
@@ -340,9 +447,9 @@ export default function Hiit15() {
     {screen === 'saved' && <section className={card + ' space-y-4'}><h2 className="text-xl font-bold text-slate-900">Sessão registrada</h2><p className="text-sm text-slate-600">Inclua dias de recuperação entre sessões intensas.</p><button className={primary + ' w-full'} onClick={() => navigate('history', { tab: 'timed' })}>Ver histórico</button><button className={secondary + ' w-full'} onClick={() => navigate('dashboard')}>Voltar ao início</button></section>}
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     </div>
-    {immersive && <div data-testid="hiit-action-dock" role="group" aria-label={screen === 'setup' ? 'Iniciar o treino' : 'Controles do treino'} className={screen === 'setup' ? actionDock : 'shrink-0 border-t px-4 pt-1.5 sm:px-6 [padding-bottom:max(0.5rem,env(safe-area-inset-bottom))] ' + playerLine + ' hiit-glass-dock'}>
-      <p className={'mb-1 text-[11px] font-medium leading-tight ' + (screen === 'player' ? (darkPlayer ? 'text-[#D8C4A4]' : 'text-[#80500E]') : 'text-slate-700')}>{urgentSafety}</p>
-      {screen === 'setup' ? <button type="button" className={primary + ' w-full'} onClick={start}>Iniciar · 15:00</button> : <>
+    {immersive && <div data-testid="hiit-action-dock" role="group" aria-label={screen === 'setup' ? 'Iniciar o treino' : 'Controles do treino'} inert={screen==='setup'&&setupSheet!==null} aria-hidden={screen==='setup'&&setupSheet!==null?true:undefined} className={screen === 'setup' ? actionDock+' hiit-setup-dock' : 'shrink-0 border-t px-4 pt-1.5 sm:px-6 [padding-bottom:max(0.5rem,env(safe-area-inset-bottom))] ' + playerLine + ' hiit-glass-dock'}>
+      <p className={'mb-1 text-[11px] font-medium leading-tight ' + (screen === 'player' ? (darkPlayer ? 'text-[#D8C4A4]' : 'text-[#80500E]') : 'text-[#80500E]')}>{urgentSafety}</p>
+      {screen === 'setup' ? <button type="button" className="hiit-glass-primary hiit-setup-start" onClick={start}><Play aria-hidden="true" className="size-5"/><span>Iniciar treino · 15 min</span></button> : <>
         <div className="mx-auto grid max-w-md grid-cols-3 items-end gap-2 text-center">
           <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={clock.index === 0 || confirmEnd} onClick={() => updateClock((c, now) => moveHybridClock(c, runningPhases, -1, now))}><span className={'grid size-[54px] place-items-center rounded-full ' + glassControl}><SkipBack aria-hidden="true" className="size-6"/></span>Voltar fase</button>
           <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-xs font-bold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerText} disabled={confirmEnd} onClick={() => updateClock((c, now) => c.endAt === null ? resumeHybridClock(c, runningPhases, now) : pauseHybridClock(c, runningPhases, now))}><span className={'hiit-glass-primary grid size-[72px] place-items-center rounded-full ' + (darkPlayer ? 'text-[#092038]' : 'text-white')}>{running ? <Pause aria-hidden="true" className="size-8"/> : <Play aria-hidden="true" className="size-8"/>}</span>{running ? 'Pausar' : 'Retomar'}</button>
@@ -351,10 +458,28 @@ export default function Hiit15() {
         {confirmEnd && <section role="group" aria-label="Confirmar encerramento" className={'mt-2 rounded-xl border px-2.5 py-2 ' + playerLine + ' ' + playerSurface}><p className={'mb-1 text-sm font-semibold ' + playerText}>Encerrar a sessão parcial?</p><div className="grid grid-cols-2 gap-2"><button type="button" className={secondary + ' !min-h-11'} onClick={() => setConfirmEnd(false)}>Continuar pausado</button><button type="button" className={primary + ' !min-h-11 !bg-red-700'} onClick={() => { setEndedEarly(true); setConfirmEnd(false); setScreen('summary'); }}>Encerrar</button></div></section>}
       </>}
     </div>}
+
+    {screen==='setup'&&setupSheet==='energy'&&<SetupSheet title="Editar dados" subtitle="Estimativa de energia ativa · dados desta sessão" onClose={closeSetupSheet}>
+      <div className="hiit-energy-fields"><label className="block font-semibold text-sm">Seu peso (kg) para ativar o contador<input type="number" min={30} max={300} step="0.1" value={weight} onChange={e => {energyEdits.current.weight=true; setWeight(e.target.value);}} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-200 p-2" /></label>
+          <div className="grid grid-cols-2 gap-2"><label className="block font-semibold">Idade (anos)<input type="number" min={19} max={78} value={age} onChange={e => {energyEdits.current.age=true;setAge(e.target.value);}} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-200 p-2" /></label><label className="block font-semibold">Altura (cm)<input type="number" min={120} max={230} value={height} onChange={e => {energyEdits.current.height=true;setHeight(e.target.value);}} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-200 p-2" /></label></div>
+          <label className="block font-semibold">Sexo biológico (opcional, para estimar o metabolismo de repouso)<select value={sex ?? ''} onChange={e => {energyEdits.current.sex=true;setSex(e.target.value === 'male' ? 'male' : e.target.value === 'female' ? 'female' : undefined);}} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-200 p-2"><option value="">Não informar</option><option value="male">Masculino</option><option value="female">Feminino</option></select></label>
+          {estimate && <p className="text-base font-bold text-slate-900">≈ {estimate[0]}–{estimate[1]} kcal ativas em 15 min <span className="block text-xs font-normal text-slate-600">{hasPersonalRestingEstimate(energyProfile) ? 'Estimativa personalizada de repouso' : 'Estimativa padrão por peso'}</span></p>}
+          <p className="text-xs leading-relaxed">Estimativa de energia acima do repouso, não medição de calorias. O contador usa somente tempo em execução, faixas de intensidade e peso. Idade, altura e sexo são opcionais para estimar o repouso. Ritmo real, substituições e preparo alteram o gasto. Os dados informados permanecem nesta sessão. Referência: <a href="https://pacompendium.com/conditioning-exercise/" target="_blank" rel="noreferrer" className="underline">2024 Adult Compendium</a>.</p>
+        </div>
+    </SetupSheet>}
+    {screen==='setup'&&setupSheet==='stations'&&replacing===null&&<SetupSheet title="Editar ficha" subtitle="5 estações · 2 voltas" onClose={closeSetupSheet}>
+      <p className="hiit-sheet-hint">Deslize para revelar ações ou toque em <MoreHorizontal aria-hidden="true" className="size-4"/> na linha.</p>
+      <ol data-testid="hiit-station-list" className="hiit-station-list">{stations.map((s,i)=><SetupStationRow key={i} station={s} catalog={catalog} index={i} revealed={revealedStation===i} expanded={expandedStation===i} onReveal={opened=>setRevealedStation(opened?i:null)} onExpand={opened=>setExpandedStation(opened?i:null)} onReplace={()=>{setRevealedStation(null);setReplacing(i);}}/>)}</ol>
+      <p className="hiit-sheet-hint">As trocas valem nas duas voltas sem alterar os 15 minutos; prefira movimentos de cardio. O circuito sempre mantém cinco estações.</p>
+      <button type="button" className="hiit-restore-ficha" onClick={()=>{setExpandedStation(null);setRevealedStation(null);changePreference({...preference,stations:[...HIIT_STANDARD]});}}>Restaurar padrão</button>
+      {libraryLoading&&<p role="status" className="text-xs text-slate-600">Carregando a biblioteca. As opções locais já estão disponíveis.</p>}
+      {libraryError&&<p role="alert" className="text-xs text-amber-900">Biblioteca indisponível; você pode usar as opções locais do programa.</p>}
+      {error&&<p role="alert" className="text-sm text-red-800">{error}</p>}
+    </SetupSheet>}
     {screen === 'setup' && replacing !== null && <ExerciseReplaceScreen key={replacing} isOpen onClose={() => setReplacing(null)} availableExercises={available} currentExercise={{ ...stations[replacing], exercise_id: stations[replacing].id, replacement_context: 'cardio' }} replacingIndex={replacing} favoriteIds={favoriteIds} onSelect={(item: HiitExercise) => {
       if (!item?.id || !item?.name || item.is_active === false) return;
       const updated = [...preference.stations]; updated[replacing] = item;
-      changePreference({ ...preference, stations: updated }); setExpandedStation(null); setReplacing(null);
+      changePreference({ ...preference, stations: updated }); setExpandedStation(null);setRevealedStation(null); setReplacing(null);
     }} />}
   </main>;
 }
