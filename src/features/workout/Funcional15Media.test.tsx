@@ -21,6 +21,18 @@ describe('Demonstração do Funcional 15', () => {
     expect(screen.getByRole('img',{name:'Demonstração: Flexão de braços'}).getAttribute('src')).toContain('push-up.webp');
     expect(screen.getByText('Ilustração realista · posições de referência')).toBeTruthy();
   });
+  it('oferece o mountain climber convencional como substituição, sem alterar as estações padrão',()=>{
+    expect(FUNCIONAL_STANDARD.some(m=>m.id==='funcional15:mountain-climbers')).toBe(false);
+    const movement=FUNCIONAL_ALTERNATIVES.find(m=>m.id==='funcional15:mountain-climbers')!;
+    const phase:FuncionalPhase={id:'custom',kind:'work',name:movement.name,seconds:40,instruction:movement.instructions!,movement};
+    expect(funcionalMediaCandidates(phase,[])[0]).toMatchObject({url:'/hiit15-real/mountain-climbers-muse-v2.mp4',poster:'/hiit15-real/mountain-climbers-muse-v2.webp',source:'synthetic'});
+    expect(funcionalMediaCandidates(phase,[]).some(c=>c.url==='/hiit15-real/mountain-climbers-v1.mp4')).toBe(true);
+    expect(funcionalMediaCandidates({...phase,movement:{...movement,id:'crossed',name:'Mountain climber cruzado'}},[]).some(c=>c.url.includes('mountain-climbers-muse'))).toBe(false);
+    render(<Funcional15Media phase={phase} running={false} catalog={[]}/>);
+    const video=screen.getByLabelText('Demonstração: Mountain climber') as HTMLVideoElement;
+    expect(video.muted&&video.loop).toBe(true);
+    expect(screen.getByText(/Demonstração gerada por IA/)).toBeTruthy();
+  });
   it('usa demonstração real de flexão pike, credita fonte e licença e conserva fallback',()=>{
     const phase=funcionalPlan('high').find(p=>p.movement?.id==='funcional15:pike-push-up')!;
     const demos=funcionalMediaCandidates(phase,[]);
@@ -157,7 +169,7 @@ describe('Demonstração do Funcional 15', () => {
 
   it('todas as estações e alternativas próprias têm vídeo em primeiro lugar',()=>{
     const movements=[...FUNCIONAL_STANDARD,...FUNCIONAL_ALTERNATIVES,FUNCIONAL_CHILD_POSE];
-    expect(movements).toHaveLength(11);
+    expect(movements).toHaveLength(12);
     for(const movement of movements){
       const phase:FuncionalPhase={id:'coverage',kind:'work',name:movement.name,seconds:40,instruction:movement.instructions!,movement};
       expect(funcionalMediaCandidates(phase,[])[0]?.kind,movement.id).toBe('video');

@@ -20,6 +20,28 @@ describe('Ficha Garmin',()=>{
   }
   expect(localStorage.length).toBe(0);
  });
+ it('identifica a demonstração cruzada provisória, preserva imagem exata e orienta o cotovelo oposto durante o treino',()=>{
+  render(<Garmin15/>);fireEvent.click(screen.getByRole('button',{name:'Ver técnica de Alternância de pernas cruzada'}));
+  const dialog=screen.getByRole('dialog');
+  expect(within(dialog).getByRole('note').textContent).toMatch(/Vídeo aproximado.*cotovelo oposto/);
+  expect(within(dialog).getByAltText('Referência da posição cruzada correta').getAttribute('src')).toBe('/garmin15-media/crossclimber.png');
+  fireEvent.click(within(dialog).getByRole('button',{name:'Fechar'}));
+  fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
+  fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
+  let video=screen.getByLabelText('Demonstração: Abdominal engatinhado') as HTMLVideoElement;
+  expect(video.getAttribute('src')).toBe('/hiit15-real/mountain-climbers-muse-v2.mp4');
+  expect(screen.queryByTestId('garmin-approximate-disclosure')).toBeNull();
+  fireEvent.error(video);video=screen.getByLabelText('Demonstração: Abdominal engatinhado') as HTMLVideoElement;
+  expect(video.getAttribute('src')).toBe('/hiit15-real/mountain-climbers-v1.mp4');
+  fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
+  video=screen.getByLabelText('Demonstração: Alternância de pernas cruzada') as HTMLVideoElement;
+  expect(video.getAttribute('src')).toBe('/garmin15-media/crossclimber-muse-provisional-v1.mp4');
+  expect(video.muted&&video.loop).toBe(true);
+  expect(screen.getByTestId('garmin-approximate-disclosure').textContent).toMatch(/cotovelo oposto/);
+  expect(screen.getByRole('timer').textContent).toBe('1:00');
+  fireEvent.error(video);expect(screen.getByAltText('Referência de duas posições: Alternância de pernas cruzada').getAttribute('src')).toBe('/garmin15-media/crossclimber.png');
+  expect(readGarminHistory(localStorage,'guest-test')).toHaveLength(0);
+ });
  it('começa em 60s e respeita a pausa; pula sem completar estações; encerra com slider e descarta sem salvar',()=>{
   render(<Garmin15/>);fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
   expect(screen.getByRole('timer').textContent).toBe('1:00');expect(screen.getByRole('heading',{name:'Agachamento'})).toBeTruthy();

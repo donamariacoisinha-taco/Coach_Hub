@@ -145,7 +145,7 @@ describe('Demonstrações do HIIT 15', () => {
     const phase=phaseFor(HIIT_ALTERNATIVES[3]);
     const candidates=hiitMediaCandidates(phase,[]);
     expect(candidates[0]).toMatchObject({kind:'video',source:'synthetic',url:'/hiit15-real/standing-climber-v5.mp4',poster:'/hiit15-real/standing-climber-v5.webp',repeat:true,credit:{creator:'Google Flow',provider:'Omni Flash 1.2'}});
-    expect(hiitMediaCandidates(phaseFor(HIIT_STANDARD[3]),[])[0].url).toBe('/hiit15-real/mountain-climbers-v1.mp4');
+    expect(hiitMediaCandidates(phaseFor(HIIT_STANDARD[3]),[])[0].url).toBe('/hiit15-real/mountain-climbers-muse-v2.mp4');
     expect(hiitMediaCandidates(phaseFor(HIIT_ALTERNATIVES[0]),[]).some(x=>x.url.includes('standing-climber-v5'))).toBe(false);
     render(<Hiit15Media phase={phase} running={false} catalog={[]} />);
     const media=screen.getByLabelText('Demonstração: Mountain climber em pé') as HTMLVideoElement;
@@ -159,6 +159,21 @@ describe('Demonstrações do HIIT 15', () => {
     expect(fallback.getAttribute('src')).toContain('/hiit15-media/standing-climber.mp4');
     fireEvent.error(fallback);
     expect(screen.getByRole('img',{name:'Demonstração: Mountain climber em pé'}).getAttribute('src')).toContain('/hiit15-media/standing-climber.webp');
+  });
+  it('usa Muse somente para mountain climber convencional e preserva o vídeo real anterior',()=>{
+    const phase=phaseFor(HIIT_STANDARD[3]);
+    const candidates=hiitMediaCandidates(phase,[]);
+    expect(candidates[0]).toMatchObject({source:'synthetic',url:'/hiit15-real/mountain-climbers-muse-v2.mp4',poster:'/hiit15-real/mountain-climbers-muse-v2.webp',repeat:true});
+    expect(candidates[1].url).toBe('/hiit15-real/mountain-climbers-v1.mp4');
+    const crossed=phaseFor({...HIIT_STANDARD[3],id:'custom-cross',name:'Mountain climber cruzado'});
+    expect(hiitMediaCandidates(crossed,[]).some(c=>c.url.includes('mountain-climbers-muse'))).toBe(false);
+    expect(hiitMediaCandidates(phaseFor(HIIT_ALTERNATIVES[3]),[]).some(c=>c.url.includes('mountain-climbers-muse'))).toBe(false);
+    render(<Hiit15Media phase={phase} running catalog={[]}/>);
+    let video=screen.getByLabelText('Demonstração: Mountain climber') as HTMLVideoElement;
+    expect(video.muted&&video.loop).toBe(true);
+    expect(video.parentElement?.getAttribute('data-framing')).toBe('wide-muse');
+    fireEvent.error(video);video=screen.getByLabelText('Demonstração: Mountain climber') as HTMLVideoElement;
+    expect(video.getAttribute('src')).toBe('/hiit15-real/mountain-climbers-v1.mp4');
   });
   it('mantém vídeo mudo em loop e troca para a referência original quando o arquivo falha', () => {
     const phase=phaseFor(HIIT_STANDARD[1]);
@@ -184,7 +199,7 @@ describe('Demonstrações do HIIT 15', () => {
     expect(container.querySelector('[data-framing="expanded"]')).toBeTruthy();
     rerender(<Hiit15Media phase={phaseFor(HIIT_STANDARD[3])} running={false} catalog={[]} />);
     expect(container.querySelector('[data-framing="expanded"]')).toBeNull();
-    expect(hiitMediaCandidates(phaseFor(HIIT_STANDARD[3]),[])[0].url).toBe('/hiit15-real/mountain-climbers-v1.mp4');
+    expect(hiitMediaCandidates(phaseFor(HIIT_STANDARD[3]),[])[0].url).toBe('/hiit15-real/mountain-climbers-muse-v2.mp4');
   });
   it('rotula agachamento sintético honestamente, remove marcha incorreta da seleção e preserva os backups corretos',()=>{
     const squat=hiitMediaCandidates(phaseFor(HIIT_STANDARD[4]),[]);

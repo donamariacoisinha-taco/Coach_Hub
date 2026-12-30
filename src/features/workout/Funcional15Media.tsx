@@ -23,7 +23,7 @@ const wallPike:Demo={url:'/funcional15-media/wall-pike-rocketbox-v1.mp4',kind:'v
 const kneePushUp:Demo={url:'/funcional15-media/knee-push-up-owngym-v1.mp4',kind:'video',source:'anatomical',poster:'/funcional15-media/knee-push-up-owngym-v1.webp',credit:{creator:'OwnGym exercise library',provider:'CC BY 4.0',url:'https://assets.owngym.app/developers/',licenseUrl:'https://creativecommons.org/licenses/by/4.0/',changes:'GIF convertido, ampliado e desacelerado'}};
 
 
-/** Only these two HIIT movements are identical to the corresponding Funcional built-in movement.
+/** Only the exact HIIT movement IDs/aliases below are eligible for reuse in Funcional.
  * Never assign a similar-looking clip to another catalog exercise. */
 export function funcionalMediaCandidates(phase:FuncionalPhase,catalog:readonly Exercise[]):Demo[]{
   if(!phase.movement)return [];
@@ -41,7 +41,9 @@ export function funcionalMediaCandidates(phase:FuncionalPhase,catalog:readonly E
   if(movement.id==='funcional15:gentle-cross-crunch')result.push(gentleCrossCrunch);
   if(movement.id==='funcional15:short-hinge')result.push(shortHinge);
   if(movement.id==='funcional15:wall-pike')result.push(wallPike);
-  const hiitId=id==='high-knees'?'high-knees':movement.id==='funcional15:march'?'march':undefined;
+  const name=movement.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const conventionalClimber=movement.id==='funcional15:mountain-climbers'||['mountain climber','mountain climbers','escalador'].includes(name);
+  const hiitId=conventionalClimber?'mountain-climbers':id==='high-knees'?'high-knees':movement.id==='funcional15:march'?'march':undefined;
   if(hiitId){
     const reviewed=hiitMediaCandidates({...phase,movement:{...movement,id:'hiit15:'+hiitId}},[]);
     for(const demo of reviewed)if(demo.kind==='video'&&(demo.source==='real'||demo.source==='approved'||demo.source==='synthetic')&&demo.url.startsWith('/hiit15-real/'))result.push({url:demo.url,kind:'video',source:demo.source,poster:demo.poster,credit:demo.credit});
@@ -94,7 +96,7 @@ function MovementMedia({phase,running,catalog,dark=false,compact=false,detailsHo
   },[isVideo,media?.url,running,motionAllowed]);
   const caption=media?.source==='real'?'Vídeo real · siga seu ritmo':media?.source==='synthetic'?(isVideo?'Demonstração gerada por IA · siga seu ritmo':'Posições de referência · geradas por IA'):media?.source==='original3d'?'Animação 3D original · siga seu ritmo':media?.source==='anatomical'?'Animação 3D anatômica · siga seu ritmo':media?.source==='approved'?'Demonstração ilustrativa · siga seu ritmo':media?.source==='local'?((phase.movement?.id==='funcional15:cross-crunch'||phase.movement?.id==='funcional15:gentle-cross-crunch')?'Posições de referência · geradas por IA':phase.movement?.id==='funcional15:wall-pike'?'Posições de referência · geradas por IA · flexão curta dos cotovelos':phase.movement?.id==='funcional15:hip-hinge'?'Posições de referência · geradas por IA · lado oposto espelhado':'Ilustração realista · posições de referência'):media?.source==='existing'?'Vídeo 3D · demonstração':isVideo?'Vídeo da biblioteca · siga seu ritmo':media?'Imagem da biblioteca':'Orientações de execução';
   const showPlay=running&&isVideo&&(!motionAllowed||playBlocked);
-  const wideFraming=media?.url==='/hiit15-real/high-knees-v6.mp4';
+  const wideFraming=['/hiit15-real/high-knees-v6.mp4','/hiit15-real/mountain-climbers-muse-v2.mp4'].includes(media?.url||'');
   return <figure className={'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[1.65rem] border '+(dark?'border-[#243248] bg-[#0E1A2C]':'border-[#E1E7F0] bg-[#EDF2F8]')}>
     <div className="relative min-h-0 flex-1 overflow-hidden" data-framing={wideFraming?'wide':undefined}>
       {media?.kind==='video'&&!wideFraming&&media.poster&&<div aria-hidden="true" className="pointer-events-none absolute -inset-3 bg-cover bg-center blur-xl opacity-70" style={{backgroundImage:'url("'+media.poster+'")'}}/>}

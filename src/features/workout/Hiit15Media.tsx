@@ -136,12 +136,13 @@ const real = (id: string): Demo[] => {
   const updated = latest || v4Clips[id];
   const version = latest ? 'v5' : 'v4';
   const primary: Demo[] = updated ? [{kind:'video', source:updated.source, url:'/hiit15-real/'+id+'-'+version+'.mp4',poster:'/hiit15-real/'+id+'-'+version+'.webp',repeat:true,credit:updated.credit}] : [];
+  const museClimber: Demo[] = id==='mountain-climbers' ? [{kind:'video',source:'synthetic',url:'/hiit15-real/mountain-climbers-muse-v2.mp4',poster:'/hiit15-real/mountain-climbers-muse-v2.webp',repeat:true,credit:{creator:'Kyron',provider:'Muse AI',url:'https://muse.ai/'}}] : [];
   const museLateral: Demo[] = id==='lateral-jumps' ? [{kind:'video',source:'synthetic',url:'/hiit15-real/lateral-jumps-muse-v1.mp4',poster:'/hiit15-real/lateral-jumps-muse-v1.webp',repeat:true,credit:{creator:'Kyron',provider:'Muse AI',url:'https://muse.ai/share/m/kP2cvm8fpgTX'}}] : [];
   const illustratedLateral: Demo[] = id==='lateral-jumps' ? [{kind:'video',source:'illustratedFrames',url:'/hiit15-real/lateral-jumps-frames-v10.mp4',poster:'/hiit15-real/lateral-jumps-frames-v10.webp',repeat:true},{kind:'image',source:'illustratedFrames',url:'/hiit15-real/lateral-jumps-frames-v10.webp'}] : [];
   if(id==='gentle-march')return [{kind:'video',source:'approved',url:'/hiit15-real/gentle-march-hd-v3.mp4',poster:'/hiit15-real/gentle-march-hd-v3.webp',repeat:true},{kind:'video',source:'approved',url:'/hiit15-real/gentle-march-wide-v2.mp4',poster:'/hiit15-real/gentle-march-wide-v2.webp',repeat:true},...primary];
   if(id==='march')return primary;
   const mobility: Demo[] = id==='mobility' ? ['mobility-wide-v8','mobility-v7'].map((name):Demo=>({kind:'video',source:'real',url:'/hiit15-real/'+name+'.mp4',poster:'/hiit15-real/'+name+'.webp',repeat:true,credit:{creator:'Polina Tankilevitch',provider:'Pexels',url:name==='mobility-wide-v8'?'https://www.pexels.com/video/woman-stretching-6525522/':'https://www.pexels.com/video/young-woman-exercising-6525519/'}})) : [];
-  return [...museLateral,...illustratedLateral,...mobility,...priorityDemo(id),...primary,...[reframedRealClips[id],realClips[id],previousRealClips[id]].filter(Boolean).map((credit):Demo=>({
+  return [...museClimber,...museLateral,...illustratedLateral,...mobility,...priorityDemo(id),...primary,...[reframedRealClips[id],realClips[id],previousRealClips[id]].filter(Boolean).map((credit):Demo=>({
     kind:'video',source:'real',url:'/hiit15-real/'+id+'-'+credit.version+'.mp4',
     poster:'/hiit15-real/'+id+'-'+credit.version+'.webp',repeat:true,credit,
   }))];
@@ -309,7 +310,7 @@ export function Hiit15Media({ phase, running, catalog, dark = false, compact = f
   const mobilityFraming = media?.url==='/hiit15-real/mobility-wide-v8.mp4';
   const realWideFraming = [realMarch.url,realLightJog.url].includes(media?.url||'');
   const framesFraming = media?.source==='illustratedFrames';
-  const museFraming = media?.url==='/hiit15-real/lateral-jumps-muse-v1.mp4';
+  const museFraming = ['/hiit15-real/lateral-jumps-muse-v1.mp4','/hiit15-real/mountain-climbers-muse-v2.mp4'].includes(media?.url||'');
   const wideFraming = museFraming || hdFraming || mobilityFraming || realWideFraming || framesFraming || ['/hiit15-real/gentle-march-wide-v2.mp4','/hiit15-real/high-knees-v6.mp4','/hiit15-real/breathing-v6.mp4','/hiit15-real/lateral-jumps-v6.mp4','/hiit15-real/mobility-v7.mp4'].includes(media?.url||'');
   return <figure className={'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[1.65rem] border ' + (dark ? 'border-[#243248] bg-[#0E1A2C]' : 'border-[#E1E7F0] bg-[#EDF2F8]')}>
     <div className="relative min-h-0 flex-1 overflow-hidden" data-framing={museFraming ? 'wide-muse' : framesFraming ? 'wide-frames' : realWideFraming ? 'wide-real' : mobilityFraming ? 'wide-mobility' : hdFraming ? 'wide-hd' : wideFraming ? 'wide' : expandedReal ? 'expanded' : undefined}>
