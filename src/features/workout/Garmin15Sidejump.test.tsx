@@ -25,14 +25,14 @@ describe('Garmin: animação ilustrativa do salto lateral',()=>{
   for(let i=0;i<5;i++)fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
   video=screen.getByLabelText('Demonstração: '+name) as HTMLVideoElement;
   expect(video.getAttribute('src')).toBe('/garmin15-media/sidejump-illustrated-v1.mp4');
-  expect(document.querySelector('audio')?.getAttribute('src')).toBe('/garmin15-audio/continuous/s6.mp3');
+  expect(document.querySelector('audio')?.getAttribute('src')).toBe('/garmin15-audio/natural-v2/s6.mp3');
   expect(screen.getByRole('timer').textContent).toBe('1:00');
   fireEvent.error(video);
   expect(screen.getByAltText('Referência de duas posições: '+name).getAttribute('src')).toBe('/garmin15-media/sidejump.png');
   for(let i=0;i<8;i++)fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
   video=screen.getByLabelText('Demonstração: '+name) as HTMLVideoElement;
   expect(video.getAttribute('src')).toBe('/garmin15-media/sidejump-illustrated-v1.mp4');
-  expect(document.querySelector('audio')?.getAttribute('src')).toBe('/garmin15-audio/continuous/s6.mp3');
+  expect(document.querySelector('audio')?.getAttribute('src')).toBe('/garmin15-audio/natural-v2/s6.mp3');
   expect(screen.getByRole('timer').textContent).toBe('1:00');
   expect(readGarminHistory(localStorage,'guest-test')).toHaveLength(0);
  });
@@ -49,7 +49,7 @@ describe('Garmin: animação ilustrativa do salto lateral',()=>{
   for(let i=0;i<6;i++)fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
   video=screen.getByLabelText('Demonstração: Burpee') as HTMLVideoElement;
   expect(video.getAttribute('src')).toBe('/garmin15-media/burpee-flow-v1.mp4');
-  expect(document.querySelector('audio')?.getAttribute('src')).toBe('/garmin15-audio/continuous/s7.mp3');
+  expect(document.querySelector('audio')?.getAttribute('src')).toBe('/garmin15-audio/natural-v2/s7.mp3');
   expect(screen.getByRole('timer').textContent).toBe('1:00');
   fireEvent.error(video);
   video=screen.getByLabelText('Demonstração: Burpee') as HTMLVideoElement;
@@ -57,7 +57,7 @@ describe('Garmin: animação ilustrativa do salto lateral',()=>{
   for(let i=0;i<8;i++)fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
   video=screen.getByLabelText('Demonstração: Burpee') as HTMLVideoElement;
   expect(video.getAttribute('src')).toBe('/garmin15-media/burpee-flow-v1.mp4');
-  expect(document.querySelector('audio')?.getAttribute('src')).toBe('/garmin15-audio/continuous/s7.mp3');
+  expect(document.querySelector('audio')?.getAttribute('src')).toBe('/garmin15-audio/natural-v2/s7.mp3');
   expect(screen.getByRole('timer').textContent).toBe('1:00');
   expect(readGarminHistory(localStorage,'guest-test')).toHaveLength(0);
  });
