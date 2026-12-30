@@ -12,7 +12,7 @@ vi.mock('../../lib/offline/offlineQueue',()=>({offlineQueue:{}}));
 vi.mock('../../navigation/navigation',()=>({useNavigation:()=>({navigate:mocks.navigate,goBack:mocks.goBack})}));
 vi.mock('../../context/ExercisePreviewContext',()=>({useExercisePreview:()=>({openExercisePreview:mocks.preview})}));
 vi.mock('../../hooks/useErrorHandler',()=>({useErrorHandler:()=>({showError:mocks.showError,showSuccess:mocks.showSuccess})}));
-vi.mock('../../lib/api/exerciseApi',()=>({exerciseApi:{getExercises:async()=>[{id:'demo',name:'Remada QA',muscle_group:'Costas'}],getFavorites:async()=>[],getPublicExercises:async()=>[]}}));
+vi.mock('../../lib/api/exerciseApi',()=>({exerciseApi:{getExercises:async()=>[{id:'demo',name:'Remada QA',muscle_group:'Costas'},{id:'demo2',name:'Agachamento QA',muscle_group:'Pernas'}],getFavorites:async()=>[],getPublicExercises:async()=>[]}}));
 vi.mock('../../components/VictoryScreen',()=>({VictoryScreen:()=>null}));
 beforeEach(()=>{localStorage.clear();useWorkoutStore.getState().resetWorkout();vi.clearAllMocks();localStorage.setItem('kyron:workout-player-variant:v2','new');vi.stubGlobal('ResizeObserver',class{observe(){} unobserve(){} disconnect(){}});if(!Element.prototype.scrollIntoView)Element.prototype.scrollIntoView=()=>{}});
 afterEach(()=>{cleanup();vi.unstubAllGlobals();vi.restoreAllMocks();});
@@ -46,5 +46,48 @@ it('reabrir o jogador durante a escolha continua sem gravar sessão e mantém a 
  expect(getGuestDashboard().history).toHaveLength(0);
  fireEvent.click(screen.getByRole('button',{name:'Descartar'}));
  await waitFor(()=>expect(mocks.navigate).toHaveBeenCalledWith('dashboard'));
+ expect(getGuestDashboard().history).toHaveLength(0);
+},15000);
+
+it('desfaz a série terminal antes de salvar e permite concluir novamente, sem duplicar histórico',async()=>{
+ await reachFinish();const undo=screen.getByRole('button',{name:'Desfazer última série'});
+ await waitFor(()=>expect((undo as HTMLButtonElement).disabled).toBe(false));
+ fireEvent.click(undo);await waitFor(()=>expect(screen.queryByRole('dialog',{name:'Escolha de finalização'})).toBeNull());
+ expect(getGuestDashboard().history).toHaveLength(0);
+ const finish=await screen.findByRole('button',{name:'Finalizar treino'});await waitFor(()=>expect((finish as HTMLButtonElement).disabled).toBe(false));
+ fireEvent.click(finish);const rest=await screen.findByRole('button',{name:'Pular descanso'});fireEvent.click(rest);
+ await screen.findByRole('heading',{name:'Treino encerrado'},{timeout:5000});
+ fireEvent.click(screen.getByRole('button',{name:'Salvar e Sair'}));
+ await waitFor(()=>expect(getGuestDashboard().history).toHaveLength(1));expect(getGuestDashboard().history[0].workout_sets_logs).toHaveLength(1);
+},20000);
+for(const variant of ['new','classic']){
+ it('adiciona exercício configurado na sessão sem alterar a posição usando '+variant,async()=>{
+  localStorage.setItem('kyron:workout-player-variant:v2',variant);
+  const w=createGuestWorkout({name:'QA adicionar',exercises:[{exercise_id:'demo',exercise_name:'Remada QA',sets:2,reps:'10',weight:20,rest_time:60,sets_json:[{reps:'10',weight:20,rest_time:60,type:SetType.NORMAL,rpe:8},{reps:'10',weight:20,rest_time:60,type:SetType.NORMAL,rpe:8}]}]});
+  render(<WorkoutPlayer workoutId={w.id}/>);
+  const add=await screen.findByRole('button',{name:'Adicionar exercício',exact:true},{timeout:5000});fireEvent.click(add);
+  const option=await screen.findByRole('button',{name:'Selecionar Agachamento QA'},{timeout:5000});fireEvent.click(option);
+  const modal=await screen.findByRole('dialog',{name:'Configurar exercício para esta sessão'},{timeout:5000});
+  expect(modal).toBeTruthy();
+  fireEvent.change(screen.getByRole('spinbutton',{name:'Séries'}),{target:{value:'4'}});
+  fireEvent.change(screen.getByRole('spinbutton',{name:'Repetições'}),{target:{value:'8'}});
+  fireEvent.change(screen.getByRole('spinbutton',{name:'Carga (kg)'}),{target:{value:'10'}});
+  fireEvent.change(screen.getByRole('spinbutton',{name:'Descanso (s)'}),{target:{value:'45'}});
+  fireEvent.click(screen.getByRole('button',{name:'Adicionar à sessão'}));
+  await waitFor(()=>expect(useWorkoutStore.getState().exercises).toHaveLength(2));
+  expect(useWorkoutStore.getState().currentIndex).toBe(0);
+  expect(useWorkoutStore.getState().exercises[1]).toMatchObject({exercise_id:'demo2',sets:4,reps:'8',weight:10,rest_time:45});
+  expect(useWorkoutStore.getState().exercises[1].sets_json).toHaveLength(4);
+  expect(getGuestDashboard().history).toHaveLength(0);
+ },15000);
+}
+it('ajusta o descanso no moderno em quinze segundos e desfaz a série sem alterar a anterior',async()=>{
+ const w=createGuestWorkout({name:'QA descanso',exercises:[{exercise_id:'demo',exercise_name:'Remada QA',sets:2,reps:'10',weight:20,rest_time:60,sets_json:[{reps:'10',weight:20,rest_time:60,type:SetType.NORMAL,rpe:8},{reps:'10',weight:20,rest_time:60,type:SetType.NORMAL,rpe:8}]}]});
+ render(<WorkoutPlayer workoutId={w.id}/>);
+ const complete=await screen.findByRole('button',{name:'Concluir série'},{timeout:5000});await waitFor(()=>expect((complete as HTMLButtonElement).disabled).toBe(false));fireEvent.click(complete);
+ const plus=await screen.findByRole('button',{name:'Aumentar descanso em 15 segundos'});fireEvent.click(plus);
+ expect(screen.getByText('1:15')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Reduzir descanso em 15 segundos'}));expect(screen.getByText('1:00')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Desfazer última série'}));await screen.findByRole('button',{name:'Concluir série'});
  expect(getGuestDashboard().history).toHaveLength(0);
 },15000);
