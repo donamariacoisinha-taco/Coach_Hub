@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { hybridPlan } from '../../domain/workout/hybrid15';
-import { videoForPhase, originalHybridVideoForPhase, tickHybridPlayer, pauseHybridPlayer, moveHybridPlayer, syncHybridVideo } from '../../domain/workout/hybrid15Media';
+import { videoForPhase, originalHybridVideoForPhase, backpackReferenceForPhase, tickHybridPlayer, pauseHybridPlayer, moveHybridPlayer, syncHybridVideo } from '../../domain/workout/hybrid15Media';
 import { initialHybridClock, resumeHybridClock } from '../../domain/workout/hybrid15';
 
 const manifest = JSON.parse(readFileSync(resolve(process.cwd(),'public/hybrid15-media/manifest.json'),'utf8')) as {videos: {file:string;size:number;sha256:string;seconds:number;duration:number}[]};
@@ -103,8 +103,29 @@ describe('Arquivos originais aprovados do Híbrido 15', () => {
       }
       for(const field of ['audioSha256','audioStart','audioDuration','videoDuration','formatDuration'])expect(v.updated[field]).toBe(v.original[field]);
       const phase=hybridPlan(1).find(p=>p.kind==='work'&&p.station===3)!;
-      expect(videoForPhase({...phase,seconds:v.seconds})).toBe('/hybrid15-media/'+v.updated.file);
+      expect(backpackReferenceForPhase({...phase,seconds:v.seconds})).toBe('/hybrid15-media/'+v.updated.file);
       expect(originalHybridVideoForPhase({...phase,seconds:v.seconds})).toBe('/hybrid15-media/'+v.original.file);
+    }
+    const poster=readFileSync(resolve(process.cwd(),'public/hybrid15-media',extra.poster.file));
+    expect(createHash('sha256').update(poster).digest('hex')).toBe(extra.poster.sha256);
+  });
+  it('valida os quatro vídeos 3D originais da remada e preserva AAC, relógio e fallback',()=>{
+    const extra=JSON.parse(readFileSync(resolve(process.cwd(),'public/hybrid15-media/manifest-backpack-rocketbox-v1.json'),'utf8'));
+    expect(extra).toMatchObject({license:'MIT',model:'Microsoft Rocketbox Sports Male 04',format:{width:960,height:540,fps:24,audio:'Original AAC copied'}});
+    expect(readFileSync(resolve(process.cwd(),'public/funcional15-media/LICENSE-Microsoft-Rocketbox-MIT.txt'),'utf8')).toContain('Copyright (c) 2020 Microsoft');
+    expect(extra.videos.map(v=>v.seconds)).toEqual([25,30,35,40]);
+    expect(extra.videos.map(v=>v.cycles)).toEqual([6,7,8,10]);
+    for(const v of extra.videos){
+      for(const media of [v.original,v.updated]){
+        const bytes=readFileSync(resolve(process.cwd(),'public/hybrid15-media',media.file));
+        expect(bytes.length).toBe(media.bytes);
+        expect(createHash('sha256').update(bytes).digest('hex')).toBe(media.sha256);
+      }
+      for(const field of ['audioSha256','audioStart','audioDuration','videoDuration','formatDuration'])expect(v.updated[field]).toBe(v.original[field]);
+      const phase={...hybridPlan(1).find(p=>p.kind==='work'&&p.station===3)!,seconds:v.seconds};
+      expect(videoForPhase(phase)).toBe('/hybrid15-media/'+v.updated.file);
+      expect(backpackReferenceForPhase(phase)).toBe('/hybrid15-media/remada-mochila-reference-v1-'+v.seconds+'s.mp4');
+      expect(originalHybridVideoForPhase(phase)).toBe('/hybrid15-media/'+v.original.file);
     }
     const poster=readFileSync(resolve(process.cwd(),'public/hybrid15-media',extra.poster.file));
     expect(createHash('sha256').update(poster).digest('hex')).toBe(extra.poster.sha256);

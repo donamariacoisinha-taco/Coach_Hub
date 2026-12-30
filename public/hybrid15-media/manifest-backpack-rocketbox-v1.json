@@ -1,0 +1,136 @@
+{
+  "exercise": "Remada com mochila leve",
+  "source": "Kyron — animação original 3D em Blender 4.3.2",
+  "model": "Microsoft Rocketbox Sports Male 04",
+  "modelCreator": "Microsoft / Rocketbox",
+  "modelCommit": "0943055db6ec570bcef9f2c8b41c9e5467c808f9",
+  "sourceUrl": "https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Sports_Male_04",
+  "license": "MIT",
+  "licenseUrl": "https://github.com/microsoft/Microsoft-Rocketbox/blob/0943055db6ec570bcef9f2c8b41c9e5467c808f9/LICENSE.md",
+  "licenseFile": "/funcional15-media/LICENSE-Microsoft-Rocketbox-MIT.txt",
+  "description": "Animação contínua original local: 48 graus de inclinação sustentada pelo quadril, pés e tronco fixos, cotovelos para trás, mãos agarrando duas alças. Mochila sem marca, prop e materiais criados pelo Kyron, sem mídia de terceiros além do modelo MIT. Não é filmagem real nem vídeo gerado por IA. Cada duração usa ciclos completos (6/7/8/10 repetições), ritmo controlado na subida e descida. Narração AAC integral dos arquivos originais, bit a bit, com offsets, duração e sincronização idênticos.",
+  "format": {
+    "width": 960,
+    "height": 540,
+    "fps": 24,
+    "audio": "Original AAC copied",
+    "codec": "H264"
+  },
+  "qualityCheck": {
+    "framesReviewed": 96,
+    "hipPositions": 1,
+    "shoulderPositionsEach": 1,
+    "anklePositionsEach": 1,
+    "bodyBagIntersectionCount": 0,
+    "minimumBagFloorClearanceM": 0.0516,
+    "elbowBackTravelM": 0.2368,
+    "handVerticalTravelM": 0.3606,
+    "loopMeanPixelDelta": 0.6819,
+    "averageFramePixelDelta": 0.5506,
+    "maxFramePixelDelta": 0.7867
+  },
+  "fallback": "remada-mochila-reference-v1-{seconds}s.mp4 (imagem estática com narração original); se falhar, original remada-mochila-{seconds}s.mp4 somente áudio oculto",
+  "videos": [
+    {
+      "seconds": 25,
+      "cycles": 6,
+      "original": {
+        "file": "remada-mochila-25s.mp4",
+        "bytes": 3172337,
+        "sha256": "713805aedc02e401d26628879635bdf704e8e8c99468f31a2587edbe34933f4c",
+        "audioSha256": "a3581a725bf103235b06b50227923d5de6dbe6cdaab69bf38aa47b23dfb6a425",
+        "audioStart": "0.276780",
+        "audioDuration": "24.729252",
+        "videoDuration": "25.000000",
+        "formatDuration": "25.006032"
+      },
+      "updated": {
+        "file": "remada-mochila-rocketbox-v1-25s.mp4",
+        "bytes": 774934,
+        "sha256": "06d4ea0536b5e738b056829fa786121b769734967942a40d0e1c3287aa4ad84b",
+        "audioSha256": "a3581a725bf103235b06b50227923d5de6dbe6cdaab69bf38aa47b23dfb6a425",
+        "audioStart": "0.276780",
+        "audioDuration": "24.729252",
+        "videoDuration": "25.000000",
+        "formatDuration": "25.006032"
+      }
+    },
+    {
+      "seconds": 30,
+      "cycles": 7,
+      "original": {
+        "file": "remada-mochila-30s.mp4",
+        "bytes": 3750409,
+        "sha256": "91922bbec73e61bf42d34f1fa7e3c19a298cf670466c6e5494588716ddf84a48",
+        "audioSha256": "6d7803ec9379c224abb51a0d16591585f1b19e473bc78c5a923cedc39450a5f9",
+        "audioStart": "0.276780",
+        "audioDuration": "29.744762",
+        "videoDuration": "30.000000",
+        "formatDuration": "30.021542"
+      },
+      "updated": {
+        "file": "remada-mochila-rocketbox-v1-30s.mp4",
+        "bytes": 844882,
+        "sha256": "f3b46c5033d9638a462a4514d9e75fbc8009d83c9a04a61f9553373fef661720",
+        "audioSha256": "6d7803ec9379c224abb51a0d16591585f1b19e473bc78c5a923cedc39450a5f9",
+        "audioStart": "0.276780",
+        "audioDuration": "29.744762",
+        "videoDuration": "30.000000",
+        "formatDuration": "30.021542"
+      }
+    },
+    {
+      "seconds": 35,
+      "cycles": 8,
+      "original": {
+        "file": "remada-mochila-35s.mp4",
+        "bytes": 4325211,
+        "sha256": "14cbf7ce63b817ebe2edfe5eb372dcf1e77974e04d98bdaf1d770de2e8c345ff",
+        "audioSha256": "b1f40679c9f13e32900c6555d80bdf79c2310bd8d7bf13f44480357cc3e774f9",
+        "audioStart": "0.276780",
+        "audioDuration": "34.737052",
+        "videoDuration": "35.000000",
+        "formatDuration": "35.013832"
+      },
+      "updated": {
+        "file": "remada-mochila-rocketbox-v1-35s.mp4",
+        "bytes": 947450,
+        "sha256": "90332d1aa487c8a56fee83f3f710f38bbe39dd497c53496807302d67055ae535",
+        "audioSha256": "b1f40679c9f13e32900c6555d80bdf79c2310bd8d7bf13f44480357cc3e774f9",
+        "audioStart": "0.276780",
+        "audioDuration": "34.737052",
+        "videoDuration": "35.000000",
+        "formatDuration": "35.013832"
+      }
+    },
+    {
+      "seconds": 40,
+      "cycles": 10,
+      "original": {
+        "file": "remada-mochila-40s.mp4",
+        "bytes": 4838698,
+        "sha256": "8dc97ae35702f12c9e722b4472ce39d8f49b8d44ecc8c35d3395f13702588c84",
+        "audioSha256": "c9e9cbe326ae8774071834d327863c7584aa8d8d748986207db9531f08570466",
+        "audioStart": "0.276780",
+        "audioDuration": "39.729342",
+        "videoDuration": "40.000000",
+        "formatDuration": "40.006122"
+      },
+      "updated": {
+        "file": "remada-mochila-rocketbox-v1-40s.mp4",
+        "bytes": 1044467,
+        "sha256": "a59c38d040aedc71425aedaecc31f3475a1c074b1404f519a2e060e3fd255bc2",
+        "audioSha256": "c9e9cbe326ae8774071834d327863c7584aa8d8d748986207db9531f08570466",
+        "audioStart": "0.276780",
+        "audioDuration": "39.729342",
+        "videoDuration": "40.000000",
+        "formatDuration": "40.006122"
+      }
+    }
+  ],
+  "poster": {
+    "file": "remada-mochila-rocketbox-v1-poster.webp",
+    "bytes": 23952,
+    "sha256": "989f48b14f10c12a5ea7611f558f1e76581ba5a19150ce8271fb0b71e9466ff0"
+  }
+}
