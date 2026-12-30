@@ -6,8 +6,9 @@ import { exerciseApi } from '../../lib/api/exerciseApi';
 import './funcional15Player.css';
 import { useWorkoutCountdownCue } from './useWorkoutCountdownCue';
 import { ExerciseReplaceScreen } from '../../components/ExerciseReplaceScreen';
-import { approvedGymPlanLocalMedia, isApprovedGymPlanVideo } from '../../lib/exercises/gymPlanMedia';
+import { isApprovedGymPlanVideo } from '../../lib/exercises/gymPlanMedia';
 import { GymPlanSetupVideo } from './GymPlanSetupVideo';
+import { selectSetupDemo, SetupPreviewThumbnail, WorkoutSetupPreview } from './WorkoutSetupPreview';
 import { Funcional15Media, funcionalMediaCandidates } from './Funcional15Media';
 import { GymPlan15Media, GymPlan15Preview } from './GymPlan15Media';
 import { GYMPLAN_TITLE, GYMPLAN_DESCRIPTION, GYMPLAN_LEVELS, GYMPLAN_STANDARD, GYMPLAN_ALTERNATIVES, GYMPLAN_TOTAL_SECONDS, GYMPLAN_WORK_STATIONS, GYMPLAN_MOBILITY, GYMPLAN_SOURCE, defaultGymplanPreference, gymplanStation, gymplanPlan, readGymplanPreference, saveGymplanPreference, readGymplanHistory, saveGymplanSession } from '../../domain/workout/gymplan15';
@@ -145,18 +146,19 @@ function SetupStationRow({ station, catalog, index, revealed, expanded, onReveal
   </li>;
 }
 
+function funcionalSetupMedia(movement:FuncionalExercise,catalog:readonly Exercise[]){
+  if(movement.id.startsWith('gymplan15:')&&movement.video_url)return {url:movement.video_url,kind:'video' as const,poster:movement.image_url};
+  return selectSetupDemo(funcionalMediaCandidates({id:'setup-thumbnail',kind:'work',name:movement.name,seconds:1,instruction:'',movement},catalog),movement.video_url);
+}
 function StationThumbnail({ movement, catalog, index, showIndex = true }: { movement: FuncionalExercise; catalog: readonly Exercise[]; index: number; showIndex?: boolean }) {
-  const candidates = funcionalMediaCandidates({ id: 'setup-thumbnail', kind: 'work', name: movement.name, seconds: 1, instruction: '', movement }, catalog);
-  // Keep actual catalog images first; use only a pinned, reviewed local GymPlan poster as fallback.
-  const exactGymPlanPoster=approvedGymPlanLocalMedia(movement.video_url)?.poster;
-  const approvedVideo=isApprovedGymPlanVideo(movement.video_url);
-  const source = movement.id.startsWith('gymplan15:') ? movement.image_url : movement.id.startsWith('funcional15:') ? candidates.find(item=>item.kind==='video'&&item.poster)?.poster ?? candidates.find(item=>item.kind==='image')?.url : candidates.find(item=>item.kind==='image'&&item.source==='catalog')?.url ?? exactGymPlanPoster;
+  const media=funcionalSetupMedia(movement,catalog);
+  const source=media?.kind==='video'?media.poster:media?.url;
   const [failedSources,setFailedSources]=useState<ReadonlySet<string>>(()=>new Set());
-  const usableSource=[source,exactGymPlanPoster].find(item=>item&&!failedSources.has(item));
+  const usableSource=source&&!failedSources.has(source)?source:undefined;
   return <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-100 sm:h-14 sm:w-14">
     {usableSource
       ? <img src={usableSource} alt={'Demonstração: ' + movement.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-contain" onError={() => setFailedSources(previous=>new Set([...previous,usableSource]))} />
-      : approvedVideo ? <span role="img" aria-label={'Vídeo disponível: ' + movement.name} className="grid h-full w-full place-items-center text-blue-700"><Play aria-hidden="true" className="size-5" /></span> : <span role="img" aria-label={'Sem imagem: ' + movement.name} className="grid h-full w-full place-items-center text-slate-500"><ImageIcon aria-hidden="true" className="size-5" /></span>}
+      : media?.kind==='video' ? <span role="img" aria-label={'Vídeo disponível: ' + movement.name} className="grid h-full w-full place-items-center text-blue-700"><Play aria-hidden="true" className="size-5" /></span> : <span role="img" aria-label={'Sem imagem: ' + movement.name} className="grid h-full w-full place-items-center text-slate-500"><ImageIcon aria-hidden="true" className="size-5" /></span>}
     {showIndex&&<span aria-hidden="true" className="absolute left-0.5 top-0.5 grid size-4 place-items-center rounded bg-slate-900/90 text-[10px] font-semibold text-white">{index + 1}</span>}
   </span>;
 }
@@ -274,7 +276,6 @@ function TimedStrengthProgram({gymplan=false}:{gymplan?:boolean}={}) {
   };
   const closeSetupSheet=()=>{returnStationFocus.current=null;returnStationFocusTarget.current='more';previewReturnToEdit.current=false;setPreviewStation(null);setRevealedStation(null);setExpandedStation(null);setSetupSheet(null);};
   const openGymplanPreview=(index:number,opener?:HTMLButtonElement)=>{
-    if(!gymplan)return;
     previewReturnToEdit.current=setupSheet==='stations';
     if(opener)sheetOpener.current=opener;
     setPreviewStation(index);setRevealedStation(null);setExpandedStation(null);setSetupSheet('preview');
@@ -409,8 +410,8 @@ function TimedStrengthProgram({gymplan=false}:{gymplan?:boolean}={}) {
           <div><h2>Sua ficha</h2><p>5 estações · {rounds} voltas</p></div>
           <button type="button" className="funcional-setup-link" onClick={e=>openSetupSheet('stations',e.currentTarget)}>Editar ficha<ChevronRight aria-hidden="true" className="size-4"/></button>
         </div>
-        <ol className="funcional-setup-thumbnails" data-testid="funcional-station-preview" aria-label="Prévia das cinco estações">{stations.map((s,i)=><li key={i}>{gymplan?<button type="button" className="gymplan-thumbnail-button" aria-haspopup="dialog" aria-label={'Ver demonstração e técnica de '+s.name} onClick={e=>openGymplanPreview(i,e.currentTarget)}><StationThumbnail movement={s} catalog={catalog} index={i} showIndex={false}/><span aria-hidden="true" className="gymplan-thumbnail-play"><Play className="size-2.5" fill="currentColor"/></span></button>:<StationThumbnail movement={s} catalog={catalog} index={i} showIndex={false}/>}</li>)}</ol>
-        <p>{gymplan?'Toque em uma miniatura para ver o vídeo e a técnica.':'Personalize os movimentos e veja a técnica.'}</p>{gymplan?<p>Vídeos exclusivamente <a href={GYMPLAN_SOURCE} className="font-semibold underline" target="_blank" rel="noreferrer">GymPlan (CC0)</a> · 12 opções de estação.</p>:<p>Volta à calma inclui 30s na posição da criança, se confortável.</p>}
+        <ol className="funcional-setup-thumbnails" data-testid="funcional-station-preview" aria-label="Prévia das cinco estações">{stations.map((s,i)=><li key={i}>{gymplan?<button type="button" className="gymplan-thumbnail-button" aria-haspopup="dialog" aria-label={'Ver demonstração e técnica de '+s.name} onClick={e=>openGymplanPreview(i,e.currentTarget)}><StationThumbnail movement={s} catalog={catalog} index={i} showIndex={false}/><span aria-hidden="true" className="gymplan-thumbnail-play"><Play className="size-2.5" fill="currentColor"/></span></button> :<SetupPreviewThumbnail name={s.name} media={funcionalSetupMedia(s,catalog)} onClick={e=>openGymplanPreview(i,e.currentTarget)}><StationThumbnail movement={s} catalog={catalog} index={i} showIndex={false}/></SetupPreviewThumbnail>}</li>)}</ol>
+        <p>Toque em uma miniatura para ver o vídeo e a técnica.</p>{gymplan?<p>Vídeos exclusivamente <a href={GYMPLAN_SOURCE} className="font-semibold underline" target="_blank" rel="noreferrer">GymPlan (CC0)</a> · 12 opções de estação.</p>:<p>Volta à calma inclui 30s na posição da criança, se confortável.</p>}
         {libraryLoading&&<p role="status">Carregando a biblioteca. As opções locais já estão disponíveis.</p>}
         {libraryError&&<p role="alert" className="text-amber-800">Biblioteca indisponível; você pode usar as opções locais do programa.</p>}
       </section>
@@ -471,8 +472,8 @@ function TimedStrengthProgram({gymplan=false}:{gymplan?:boolean}={}) {
       </>}
     </div>}
 
-    {screen==='setup'&&gymplan&&setupSheet==='preview'&&previewStation!==null&&stations[previewStation]&&<SetupSheet title={stations[previewStation].name} subtitle="Demonstração e técnica" onClose={closeGymplanPreview}>
-      <GymPlan15Preview exercise={stations[previewStation]}/>
+    {screen==='setup'&&setupSheet==='preview'&&previewStation!==null&&stations[previewStation]&&<SetupSheet title={stations[previewStation].name} subtitle="Demonstração e técnica" onClose={closeGymplanPreview}>
+      {gymplan?<GymPlan15Preview exercise={stations[previewStation]}/>:<WorkoutSetupPreview key={stations[previewStation].id} name={stations[previewStation].name} media={funcionalSetupMedia(stations[previewStation],catalog)} instruction={stations[previewStation].instructions||stations[previewStation].description} technique={stations[previewStation].technical_tips} equipment={stations[previewStation].equipment} impact={stations[previewStation].impact}/>}
     </SetupSheet>}
     {screen==='setup'&&setupSheet==='stations'&&replacing===null&&<SetupSheet title="Editar ficha" subtitle={"5 estações · "+rounds+" voltas"} onClose={closeSetupSheet} initialFocus={returnStationFocus.current===null?undefined:'[data-testid="funcional-station-row-'+returnStationFocus.current+'"] '+(returnStationFocusTarget.current==='identity'?'.funcional-station-identity':'.funcional-more-action')}>
       <p className="funcional-sheet-hint">Deslize para revelar ações ou toque em <MoreHorizontal aria-hidden="true" className="size-4"/> na linha.</p>

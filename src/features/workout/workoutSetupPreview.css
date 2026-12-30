@@ -1,0 +1,12 @@
+.workout-preview-thumb{position:relative;display:block;width:min(100%,3.4rem);min-width:44px;min-height:44px;aspect-ratio:1;border-radius:12px;overflow:hidden;}
+.workout-preview-thumb>span:first-child{width:100%;height:100%;border-radius:inherit;}
+.workout-preview-thumb:focus-visible{outline:2px solid #0066e5;outline-offset:2px;}
+.workout-preview-play{display:grid;place-items:center;position:absolute;right:3px;bottom:3px;width:18px;height:18px;border-radius:50%;background:#0066e5;color:white;box-shadow:0 1px 5px #122c5b75;}
+.workout-setup-preview{display:grid;gap:10px;color:#111e33;font-size:.8rem;line-height:1.42;}
+.workout-setup-preview h3{font-size:.85rem;font-weight:700;margin-bottom:4px;}
+.workout-setup-preview p,.workout-setup-preview dt{color:#53637a;}
+.workout-setup-preview-figure{margin:0;overflow:hidden;border:1px solid #e1e7f0;border-radius:14px;background:white;}
+.workout-setup-preview-media{display:block;width:100%;max-height:43dvh;object-fit:contain;background:#161b23;}
+.workout-setup-preview-media:focus-visible{outline:2px solid #79b8ff;outline-offset:-3px;}
+.workout-setup-preview-credit{padding:6px 9px;text-align:center;font-size:.68rem;color:#53637a;}
+.workout-setup-preview-credit a{text-decoration:underline;}

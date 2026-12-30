@@ -44,6 +44,18 @@ describe('Acesso ao Híbrido 15', () => {
     fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
     expect(screen.getByRole('figure',{name:'Demonstração visual: Flexão inclinada'})).toBeTruthy();
   });
+  it('abre o vídeo correto da semana selecionada antes do treino, inicialmente silencioso',()=>{
+    render(<Hybrid15/>);fireEvent.click(screen.getByRole('button',{name:/Semana 4/}));
+    const row=screen.getByRole('button',{name:/2\. Flexão inclinada/});
+    fireEvent.click(row);
+    const video=screen.getByLabelText('Vídeo: Flexão inclinada') as HTMLVideoElement;
+    expect(video.getAttribute('src')).toBe('/hybrid15-media/flexao-inclinada-pexels-v1-40s.mp4');
+    expect(video.getAttribute('poster')).toBe(row.querySelector('img')?.getAttribute('src'));
+    expect(video.controls&&video.muted&&!video.autoplay).toBe(true);
+    expect(screen.queryByRole('timer')).toBeNull();
+    fireEvent.click(row);expect(screen.queryByLabelText('Vídeo: Flexão inclinada')).toBeNull();
+    expect(localStorage.length).toBe(0);
+  });
   it('permite selecionar e restaurar uma alternativa GymPlan sem narração, com mesma fase cronometrada',()=>{
     render(<Hybrid15/>);
     fireEvent.click(screen.getByRole('button',{name:/1\. Agachamento para cadeira/}));

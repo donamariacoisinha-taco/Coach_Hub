@@ -5,10 +5,11 @@ import './hybrid15Player.css';
 import { useWorkoutCountdownCue } from './useWorkoutCountdownCue';
 import Hybrid15Media from './Hybrid15Media';
 import { videoForPhase, tickHybridPlayer, pauseHybridPlayer, moveHybridPlayer, syncHybridVideo } from '../../domain/workout/hybrid15Media';
-import { approvedGymPlanLocalMedia } from '../../lib/exercises/gymPlanMedia';
+import { approvedGymPlanLocalMedia, GYMPLAN_CREDIT } from '../../lib/exercises/gymPlanMedia';
+import { WorkoutSetupPreview } from './WorkoutSetupPreview';
 import { useNavigation } from '../../navigation/navigation';
 import { useAuthStore } from '../../store/authStore';
-import { HYBRID_TITLE, HYBRID_DESCRIPTION, HYBRID_EQUIPMENT, HYBRID_SAFETY, HYBRID_EXERCISES, HYBRID_GYMPLAN_OPTIONS, hybridGymPlanOption, type HybridGymPlanSelection, HYBRID_WEEKS, HYBRID_PHASE_LABEL, hybridPlan, hybridDuration, initialHybridClock, resumeHybridClock, hybridProgress, hybridRounds, readHybridHistory, saveHybridSession, type HybridWeek, type HybridSession } from '../../domain/workout/hybrid15';
+import { HYBRID_TITLE, HYBRID_DESCRIPTION, HYBRID_EQUIPMENT, HYBRID_SAFETY, HYBRID_EXERCISES, HYBRID_GYMPLAN_OPTIONS, hybridGymPlanOption, type HybridGymPlanSelection, HYBRID_WEEKS, HYBRID_PHASE_LABEL, hybridPlan, hybridDuration, initialHybridClock, resumeHybridClock, hybridProgress, hybridRounds, readHybridHistory, saveHybridSession, type HybridWeek, type HybridSession, type HybridPhase } from '../../domain/workout/hybrid15';
 
 const primary = 'min-h-12 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-600';
 const secondary = 'min-h-12 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-blue-600';
@@ -63,15 +64,18 @@ function useFinishedSwipe(onFinish: (direction: -1 | 1, event: React.PointerEven
 const stationPosters = ['agachamento-cadeira','flexao-inclinada','remada-mochila','marcha-rapida','dead-bug'];
 const stationPoster = (index: number) => '/hybrid15-media/' + (index===1?'flexao-inclinada-pexels-v1':index===4?'dead-bug-owngym-v1':index===3?'marcha-rapida-shared-v4':index===2?'remada-mochila-rocketbox-v1':stationPosters[index]) + '-poster.webp';
 
-function HybridStationPreview({ index, selectedId, onChoose }: { key?: string; index: number; selectedId?:string; onChoose:(id?:string)=>void }) {
+function HybridStationPreview({ index, selectedId, phase, onChoose }: { key?: string; index: number; selectedId?:string; phase?:HybridPhase; onChoose:(id?:string)=>void }) {
   const selected = hybridGymPlanOption(index,selectedId);
-  const localPoster = approvedGymPlanLocalMedia(selected?.video)?.poster;
+  const local = approvedGymPlanLocalMedia(selected?.video);
+  const localPoster = local?.poster;
+  const video=selected?(local?.video||selected.video):videoForPhase(phase);
+  const media=video?{url:video,kind:'video' as const,poster:selected?localPoster:stationPoster(index),...(selected?{credit:GYMPLAN_CREDIT}:{})}:undefined;
   const exercise = selected || HYBRID_EXERCISES[index];
   const [open, setOpen] = useState(false);
   const swipe = useFinishedSwipe(direction => setOpen(direction < 0));
   return <li className="hybrid-station" {...swipe}>
     <button type="button" className="hybrid-station-row" aria-expanded={open} aria-controls={'hybrid-technique-' + index} onClick={() => setOpen(value => !value)}>{selected?localPoster?<img src={localPoster} alt="" width={54} height={54} loading="lazy"/>:<span aria-label="Vídeo GymPlan" className="grid size-[52px] shrink-0 place-items-center rounded-lg bg-blue-50"><Play aria-hidden="true" className="size-6"/></span>:<img src={stationPoster(index)} alt="" width={54} height={54} loading="lazy"/>}<span className="min-w-0 flex-1 text-left"><strong>{index + 1}. {exercise.name}</strong><small>{exercise.muscles}{selected?' · GymPlan · sem narração':''}</small></span><ChevronRight aria-hidden="true" className={'size-5 shrink-0 ' + (open ? 'rotate-90' : '')}/></button>
-    <div id={'hybrid-technique-' + index} hidden={!open} className="hiit-station-details"><p>{exercise.instruction}</p><p><b>Técnica:</b> {exercise.technique}</p><p><b>Mais fácil:</b> {exercise.easier}</p><p><b>Mais difícil:</b> {exercise.harder}</p><p><b>Segurança:</b> {exercise.safety}</p>
+    <div id={'hybrid-technique-' + index} hidden={!open} className="hiit-station-details">{open&&<WorkoutSetupPreview key={video} name={exercise.name} media={media}/>}<p>{exercise.instruction}</p><p><b>Técnica:</b> {exercise.technique}</p><p><b>Mais fácil:</b> {exercise.easier}</p><p><b>Mais difícil:</b> {exercise.harder}</p><p><b>Segurança:</b> {exercise.safety}</p>
       <div className="mt-3 space-y-2 rounded-xl border border-slate-200 bg-white p-3">
         <p className="font-semibold text-slate-900">Substituir exercício</p>
         <p className="text-xs">A opção GymPlan mantém o mesmo tempo, mas não usa a narração do movimento original.</p>
@@ -227,7 +231,7 @@ export default function Hybrid15() {
     {screen==='setup'&&<>
       <section className="hiit-setup-hero" aria-label="Duração e estrutura do treino"><p className="hiit-setup-duration">15 min</p><h2>Calistenia + HIIT</h2><p>Força e condicionamento · Iniciante · sem saltos</p><div className="hiit-setup-timeline" aria-hidden="true"><span/><span/><span/></div><div className="hiit-timeline-labels"><span>2 min aquecer</span><span>11 min circuito</span><span>2 min desacelerar</span></div></section>
       <fieldset className="hiit-setup-intensity"><legend>Semana de treino</legend><p className="hiit-level-guide">Esforço / recuperação</p><div className="hiit-level-control hybrid-level-control" style={{'--hiit-level-index':week-1} as React.CSSProperties} {...weekSwipe} onKeyDown={e=>{const delta=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!delta&&e.key!=='Home'&&e.key!=='End')return;e.preventDefault();const index=e.key==='Home'?0:e.key==='End'?3:Math.max(0,Math.min(3,week-1+delta));chooseWeek(index);(e.currentTarget as HTMLDivElement).querySelectorAll<HTMLButtonElement>('button')[index]?.focus();}}><span className="hiit-level-thumb" aria-hidden="true"/>{HYBRID_WEEKS.map(w=><button type="button" key={w.week} aria-pressed={week===w.week} onClick={()=>chooseWeek(w.week-1)}><strong>Semana {w.week}</strong><span>{w.work}s / {w.rest}s</span></button>)}</div><div className="hiit-level-foot"><span>Toque ou deslize</span><span>Esforço alvo: {HYBRID_WEEKS[week-1].effort}</span></div>{week===4&&<label className="hybrid-alternative"><input type="checkbox" className="size-5 shrink-0" checked={alternative} onChange={e=>setAlternative(e.target.checked)}/><span>Manter 35/25 e usar variação mais difícil, se a técnica estiver boa.</span></label>}<p className="mt-2 text-xs text-slate-600" data-testid="hybrid-work-rest">{work}s esforço · {60-work}s recuperação{week>=3?' · Avance somente com técnica e recuperação boas.':''}</p></fieldset>
-      <section className="hiit-setup-section"><div className="hiit-setup-overview-row"><div><h2>Sua ficha</h2><p>5 estações · 2 voltas · pausa de 1 min entre voltas</p></div></div><ol className="hiit-station-list mt-3 hybrid-station-list" aria-label="Prévia das cinco estações">{HYBRID_EXERCISES.map((e,i)=><HybridStationPreview key={e.name} index={i} selectedId={gymPlanSelection[i]} onChoose={id=>setGymPlanSelection(old=>{const next={...old};if(id)next[i]=id;else delete next[i];return next;})}/>)}</ol><p>Toque ou deslize para ver técnica, variações e segurança. As estações originais mantêm a narração. Você pode escolher uma alternativa GymPlan sem narração.</p></section>
+      <section className="hiit-setup-section"><div className="hiit-setup-overview-row"><div><h2>Sua ficha</h2><p>5 estações · 2 voltas · pausa de 1 min entre voltas</p></div></div><ol className="hiit-station-list mt-3 hybrid-station-list" aria-label="Prévia das cinco estações">{HYBRID_EXERCISES.map((e,i)=><HybridStationPreview key={e.name} index={i} selectedId={gymPlanSelection[i]} phase={phases.find(p=>p.kind==='work'&&p.station===i+1)} onChoose={id=>setGymPlanSelection(old=>{const next={...old};if(id)next[i]=id;else delete next[i];return next;})}/>)}</ol><p>Toque ou deslize para ver o vídeo, técnica, variações e segurança. As estações originais mantêm a narração. Você pode escolher uma alternativa GymPlan sem narração.</p></section>
       <details className="hiit-setup-safety"><summary><ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-teal-700"/><span>Equipamentos, frequência e segurança</span><ChevronRight aria-hidden="true" className="size-4 shrink-0"/></summary><p>{HYBRID_DESCRIPTION} {HYBRID_EQUIPMENT}</p><p>Sugestão: segunda, quarta e sexta, com descanso entre sessões. Caminhada leve nos outros dias é opcional. Reavalie após a semana 4.</p><p>{HYBRID_SAFETY}</p></details>
     </>}
     {screen==='player'&&phase&&<>

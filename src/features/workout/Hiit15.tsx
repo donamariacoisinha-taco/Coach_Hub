@@ -7,8 +7,9 @@ import { useUserStore } from '../../store/userStore';
 import './hiit15Player.css';
 import { useWorkoutCountdownCue } from './useWorkoutCountdownCue';
 import { ExerciseReplaceScreen } from '../../components/ExerciseReplaceScreen';
-import { approvedGymPlanLocalMedia, isApprovedGymPlanVideo } from '../../lib/exercises/gymPlanMedia';
+import { isApprovedGymPlanVideo } from '../../lib/exercises/gymPlanMedia';
 import { GymPlanSetupVideo } from './GymPlanSetupVideo';
+import { selectSetupDemo, SetupPreviewThumbnail, WorkoutSetupPreview } from './WorkoutSetupPreview';
 import { Hiit15Media, hiitMediaCandidates } from './Hiit15Media';
 import type { Exercise } from '../../types';
 import { hybridDuration, hybridProgress, initialHybridClock, moveHybridClock, pauseHybridClock, resumeHybridClock, tickHybridClock, HYBRID_PHASE_LABEL, type HybridClock } from '../../domain/workout/hybrid15';
@@ -143,20 +144,18 @@ function SetupStationRow({ station, catalog, index, revealed, expanded, onReveal
   </li>;
 }
 
+function hiitSetupMedia(movement:HiitExercise,catalog:readonly Exercise[]){
+  return selectSetupDemo(hiitMediaCandidates({id:'setup-thumbnail',kind:'work',name:movement.name,seconds:1,instruction:'',movement},catalog),movement.video_url);
+}
 function StationThumbnail({ movement, catalog, index, showIndex = true }: { movement: HiitExercise; catalog: readonly Exercise[]; index: number; showIndex?: boolean }) {
-  const candidates = hiitMediaCandidates({ id: 'setup-thumbnail', kind: 'work', name: movement.name, seconds: 1, instruction: '', movement }, catalog);
-  // Keep actual catalog images first; use only a pinned, reviewed local GymPlan poster as fallback.
-  const exactGymPlanPoster=approvedGymPlanLocalMedia(movement.video_url)?.poster;
-  const approvedVideo=isApprovedGymPlanVideo(movement.video_url);
-  const source = movement.id.startsWith('hiit15:')
-    ? (candidates.find(item => (item.source === 'real' || item.source === 'synthetic' || item.source === 'approved' || item.source === 'original3d') && item.poster)?.poster ?? candidates.find(item => item.kind === 'image' && item.source === 'poster')?.url)
-    : candidates.find(item => item.kind === 'image' && item.source === 'catalog')?.url ?? exactGymPlanPoster;
+  const media=hiitSetupMedia(movement,catalog);
+  const source=media?.kind==='video'?media.poster:media?.url;
   const [failedSources,setFailedSources]=useState<ReadonlySet<string>>(()=>new Set());
-  const usableSource=[source,exactGymPlanPoster].find(item=>item&&!failedSources.has(item));
+  const usableSource=source&&!failedSources.has(source)?source:undefined;
   return <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-100 sm:h-14 sm:w-14">
     {usableSource
       ? <img src={usableSource} alt={'Demonstração: ' + movement.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-contain" onError={() => setFailedSources(previous=>new Set([...previous,usableSource]))} />
-      : approvedVideo ? <span role="img" aria-label={'Vídeo disponível: ' + movement.name} className="grid h-full w-full place-items-center text-blue-700"><Play aria-hidden="true" className="size-5" /></span> : <span role="img" aria-label={'Sem imagem: ' + movement.name} className="grid h-full w-full place-items-center text-slate-500"><ImageIcon aria-hidden="true" className="size-5" /></span>}
+      : media?.kind==='video' ? <span role="img" aria-label={'Vídeo disponível: ' + movement.name} className="grid h-full w-full place-items-center text-blue-700"><Play aria-hidden="true" className="size-5" /></span> : <span role="img" aria-label={'Sem imagem: ' + movement.name} className="grid h-full w-full place-items-center text-slate-500"><ImageIcon aria-hidden="true" className="size-5" /></span>}
     {showIndex&&<span aria-hidden="true" className="absolute left-0.5 top-0.5 grid size-4 place-items-center rounded bg-slate-900/90 text-[10px] font-semibold text-white">{index + 1}</span>}
   </span>;
 }
@@ -202,7 +201,8 @@ export default function Hiit15() {
   const [replacing, setReplacing] = useState<number | null>(null);
   const [expandedStation, setExpandedStation] = useState<number | null>(null);
   const [revealedStation,setRevealedStation] = useState<number|null>(null);
-  const [setupSheet,setSetupSheet] = useState<'energy'|'stations'|null>(null);
+  const [setupSheet,setSetupSheet] = useState<'energy'|'stations'|'preview'|null>(null);
+  const [previewStation,setPreviewStation]=useState<number|null>(null);
   const sheetOpener = useRef<HTMLButtonElement|null>(null);
   const returnStationFocus=useRef<number|null>(null);
   const [screen, setScreen] = useState<'setup' | 'player' | 'summary' | 'saved'>('setup');
@@ -257,10 +257,10 @@ export default function Hiit15() {
     const bounds=event.currentTarget.getBoundingClientRect();
     chooseLevel(bounds.width>0?Math.floor((event.clientX-bounds.left)/bounds.width*HIIT_LEVELS.length):selectionIndex+direction);
   });
-  const openSetupSheet=(sheet:'energy'|'stations',opener: HTMLButtonElement)=>{
+  const openSetupSheet=(sheet:'energy'|'stations'|'preview',opener: HTMLButtonElement)=>{
     sheetOpener.current=opener;returnStationFocus.current=null;setRevealedStation(null);setExpandedStation(null);setSetupSheet(sheet);
   };
-  const closeSetupSheet=()=>{returnStationFocus.current=null;setRevealedStation(null);setExpandedStation(null);setSetupSheet(null);};
+  const closeSetupSheet=()=>{setPreviewStation(null);returnStationFocus.current=null;setRevealedStation(null);setExpandedStation(null);setSetupSheet(null);};
   useEffect(()=>{
     if(!setupSheet&&sheetOpener.current){const target=sheetOpener.current;sheetOpener.current=null;if(target.isConnected)target.focus();}
   },[setupSheet]);
@@ -270,7 +270,7 @@ export default function Hiit15() {
       sessionOwner.current = undefined;
       const next = user ? readHiitPreference(localStorage, user) : defaultHiitPreference();
       setPreference(next); setScreen('setup'); setSessionId(''); setConfirmEnd(false); setConfirmDiscard(false);
-      setEndedEarly(false); setEffort(''); setError(''); setRunningPhases([]); setFavorites([]); setReplacing(null); setExpandedStation(null);setRevealedStation(null);setSetupSheet(null);sheetOpener.current=null;returnStationFocus.current=null;
+      setEndedEarly(false); setEffort(''); setError(''); setRunningPhases([]); setFavorites([]); setReplacing(null); setExpandedStation(null);setRevealedStation(null);setSetupSheet(null);setPreviewStation(null);sheetOpener.current=null;returnStationFocus.current=null;
       setPlayerState({clock:initialHybridClock(hiitPlan(next.level,next.stations)),energy:zeroHiitEnergy()});
     }
     energyEdits.current = {weight:false,age:false,height:false,sex:false};
@@ -325,7 +325,7 @@ export default function Hiit15() {
     if (!user) { setError('Entre ou continue como convidado para iniciar.'); return; }
     const plan = hiitPlan(preference.level, stations);
     sessionOwner.current = user;
-    setSetupSheet(null);setRevealedStation(null);setExpandedStation(null);
+    setSetupSheet(null);setPreviewStation(null);setRevealedStation(null);setExpandedStation(null);
     setRunningPhases(plan); setEndedEarly(false); setConfirmEnd(false); setConfirmDiscard(false); setEffort(''); setError('');
     setSessionId(crypto.randomUUID()); setPlayerState({clock: resumeHybridClock(initialHybridClock(plan), plan, performance.now()), energy: zeroHiitEnergy()}); setScreen('player');
   };
@@ -424,8 +424,8 @@ export default function Hiit15() {
           <div><h2>Sua ficha</h2><p>5 estações · 2 voltas</p></div>
           <button type="button" className="hiit-setup-link" onClick={e=>openSetupSheet('stations',e.currentTarget)}>Editar ficha<ChevronRight aria-hidden="true" className="size-4"/></button>
         </div>
-        <ol className="hiit-setup-thumbnails" data-testid="hiit-station-preview" aria-label="Prévia das cinco estações">{stations.map((s,i)=><li key={i}><StationThumbnail movement={s} catalog={catalog} index={i} showIndex={false}/></li>)}</ol>
-        <p>Personalize os movimentos e veja a técnica.</p>
+        <ol className="hiit-setup-thumbnails" data-testid="hiit-station-preview" aria-label="Prévia das cinco estações">{stations.map((s,i)=><li key={i}><SetupPreviewThumbnail name={s.name} media={hiitSetupMedia(s,catalog)} onClick={e=>{setPreviewStation(i);openSetupSheet('preview',e.currentTarget);}}><StationThumbnail movement={s} catalog={catalog} index={i} showIndex={false}/></SetupPreviewThumbnail></li>)}</ol>
+        <p>Toque em uma miniatura para ver o vídeo e a técnica.</p>
         {libraryLoading&&<p role="status">Carregando a biblioteca. As opções locais já estão disponíveis.</p>}
         {libraryError&&<p role="alert" className="text-amber-800">Biblioteca indisponível; você pode usar as opções locais do programa.</p>}
       </section>
@@ -489,6 +489,9 @@ export default function Hiit15() {
       </>}
     </div>}
 
+    {screen==='setup'&&setupSheet==='preview'&&previewStation!==null&&stations[previewStation]&&<SetupSheet title={stations[previewStation].name} subtitle="Demonstração e técnica" onClose={closeSetupSheet}>
+      <WorkoutSetupPreview key={stations[previewStation].id} name={stations[previewStation].name} media={hiitSetupMedia(stations[previewStation],catalog)} instruction={stations[previewStation].instructions||stations[previewStation].description} technique={stations[previewStation].technical_tips} equipment={stations[previewStation].equipment} impact={stations[previewStation].impact}/>
+    </SetupSheet>}
     {screen==='setup'&&setupSheet==='energy'&&<SetupSheet title="Editar dados" subtitle="Estimativa de energia ativa · dados desta sessão" onClose={closeSetupSheet}>
       <div className="hiit-energy-fields"><label className="block font-semibold text-sm">Seu peso (kg) para ativar o contador<input type="number" min={30} max={300} step="0.1" value={weight} onChange={e => {energyEdits.current.weight=true; setWeight(e.target.value);}} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-200 p-2" /></label>
           <div className="grid grid-cols-2 gap-2"><label className="block font-semibold">Idade (anos)<input type="number" min={19} max={78} value={age} onChange={e => {energyEdits.current.age=true;setAge(e.target.value);}} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-200 p-2" /></label><label className="block font-semibold">Altura (cm)<input type="number" min={120} max={230} value={height} onChange={e => {energyEdits.current.height=true;setHeight(e.target.value);}} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-200 p-2" /></label></div>
