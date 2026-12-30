@@ -143,7 +143,7 @@ describe('Ficha Garmin',()=>{
   expect(intensity.getAttribute('aria-valuetext')).toBe('Moderada');expect(weight.getAttribute('aria-valuetext')).toMatch(/Não informado/);
   expect(screen.queryByRole('spinbutton')).toBeNull();expect(screen.queryByRole('combobox')).toBeNull();expect(localStorage.length).toBe(0);
   fireEvent.change(intensity,{target:{value:'2'}});expect(intensity.getAttribute('aria-valuetext')).toBe('Muito alta');
-  fireEvent.click(screen.getByRole('button',{name:'Alta',exact:true}));expect(intensity.getAttribute('aria-valuetext')).toBe('Alta');
+  fireEvent.click(screen.getByRole('button',{name:'Alta'}));expect(intensity.getAttribute('aria-valuetext')).toBe('Alta');
   fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));expect(screen.getByText('informe o peso')).toBeTruthy();
  });
  it('começa pelo peso do perfil correto e retém última seleção por conta sem tocar o perfil',()=>{
