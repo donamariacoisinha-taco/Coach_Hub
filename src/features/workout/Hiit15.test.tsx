@@ -66,6 +66,37 @@ describe('Acesso ao HIIT 15', () => {
     }
     expect(localStorage.length).toBe(0);expect(screen.getByRole('button',{name:startName})).toBeTruthy();
   });
+  it('mostra todos os blocos de 15 minutos, abre aquecimento e volta à calma e mantém editor sem iniciar',async()=>{
+    render(<Hiit15/>);await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
+    expect(screen.getByRole('heading',{name:'Aquecimento 3 min'})).toBeTruthy();
+    expect(screen.getByRole('heading',{name:'Circuito principal 10 min'})).toBeTruthy();
+    expect(screen.getByRole('heading',{name:'Volta à calma 2 min'})).toBeTruthy();
+    expect(within(screen.getByRole('list',{name:'Exercícios de aquecimento'})).getAllByRole('button')).toHaveLength(3);
+    expect(within(screen.getByRole('list',{name:'Exercícios de volta à calma'})).getAllByRole('button')).toHaveLength(2);
+    for(const name of ['Marcha progressiva','Mobilidade dinâmica','Corrida leve ou marcha rápida','Marcha leve','Respiração e mobilidade leve']){
+      const button=screen.getByRole('button',{name:'Ver demonstração e técnica de '+name});
+      const img=button.querySelector('img')?.getAttribute('src');
+      fireEvent.click(button);
+      const dialog=screen.getByRole('dialog',{name});
+      expect(within(dialog).getByText(/60s/)).toBeTruthy();
+      const video=dialog.querySelector('video') as HTMLVideoElement;
+      expect(video).toBeTruthy();expect(video.getAttribute('poster')).toBe(img);
+      expect(video.controls&&video.muted&&!video.autoplay).toBe(true);
+      fireEvent.keyDown(dialog,{key:'Escape'});expect(document.activeElement).toBe(button);
+    }
+    fireEvent.click(screen.getByRole('button',{name:/Recuperação ativa 30s/}));
+    expect(screen.getByRole('dialog',{name:'Recuperação ativa'})).toBeTruthy();closeSheet();
+    openSheet();const editor=screen.getByRole('dialog',{name:'Editar ficha'});
+    expect(within(editor).getByRole('heading',{name:'Aquecimento 3 min'})).toBeTruthy();
+    expect(within(editor).getByRole('heading',{name:'Recuperação 5:00 no circuito'})).toBeTruthy();
+    expect(within(editor).getByRole('heading',{name:'Volta à calma 2 min'})).toBeTruthy();
+    fireEvent.click(within(editor).getByRole('button',{name:'Ver demonstração e técnica de Marcha progressiva'}));
+    expect(within(editor).getByLabelText('Vídeo: Marcha progressiva')).toBeTruthy();
+    fireEvent.click(within(editor).getByRole('button',{name:'Ver demonstração e técnica de Marcha progressiva'}));
+    fireEvent.click(within(editor).getByRole('button',{name:'Detalhes de Burpee'}));
+    expect(within(editor).getByLabelText('Vídeo: Burpee')).toBeTruthy();
+    expect(screen.queryByRole('timer')).toBeNull();closeSheet();expect(localStorage.length).toBe(0);
+  });
   it('mostra o card e abre a rota hiit15', () => {
     render(<Hiit15CatalogCard />);
     expect(screen.getByRole('heading', { name: 'HIIT 15 — Cardio Intenso' })).toBeTruthy();
@@ -128,8 +159,6 @@ describe('Acesso ao HIIT 15', () => {
     list=screen.getByTestId('hiit-station-list');
     expect(within(list).getByRole('img',{name:'Vídeo disponível: Remo GymPlan'})).toBeTruthy();
     fireEvent.click(within(list).getByRole('button',{name:'Detalhes de Remo GymPlan'}));
-    expect(list.querySelector('video')).toBeNull();
-    fireEvent.click(within(list).getByRole('button',{name:'Ver demonstração: Remo GymPlan'}));
     expect(list.querySelector('video')?.getAttribute('src')).toBe(base+'concept-2-rowing-machine.mp4');
     expect(list.querySelector('video')?.hasAttribute('poster')).toBe(false);
     closeSheet();expect(screen.getByRole('img',{name:'Vídeo disponível: Remo GymPlan'})).toBeTruthy();

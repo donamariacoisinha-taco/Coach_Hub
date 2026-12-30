@@ -156,3 +156,23 @@
 @container (min-aspect-ratio:1/1) and (max-aspect-ratio:1232/814) {
   [data-player-theme] [data-framing="wide-real"] > video {object-fit:cover;}
 }
+
+/* Complete workout itinerary from the exact executable phase plan. */
+.hiit-preview-block,.hiit-editor-block{min-width:0;border-top:1px solid #e1e7f0;padding-top:10px;margin-top:10px;}
+.hiit-preview-block h3,.hiit-editor-block h3{display:flex;align-items:baseline;justify-content:space-between;gap:8px;color:#111e33;font-size:.90rem;font-weight:700;}
+.hiit-preview-block h3 span,.hiit-editor-block h3 span{font-size:.72rem;font-weight:600;color:#53637a;white-space:nowrap;}
+.hiit-preview-block>p{font-size:.72rem;color:#53637a;margin-top:3px;}
+.hiit-preview-phase-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 2px;padding:0;list-style:none;}
+.hiit-preview-phase-strip li{min-width:0;display:grid;justify-items:start;gap:3px;}
+.hiit-preview-phase-name{font-size:.71rem;line-height:1.2;font-weight:600;overflow-wrap:anywhere;color:#111e33;}
+.hiit-preview-phase-strip small{font-size:.66rem;color:#53637a;}
+.hiit-preview-recovery,.hiit-fixed-phase-row{display:flex;align-items:center;gap:9px;min-height:48px;width:100%;text-align:left;color:#111e33;}
+.hiit-preview-recovery{border-radius:12px;background:#ebf8f5;padding:5px 8px;}
+.hiit-preview-recovery>span:nth-child(2){flex:1;min-width:0;}
+.hiit-preview-recovery strong,.hiit-fixed-phase-row strong{display:block;font-size:.78rem;font-weight:700;}
+.hiit-preview-recovery small,.hiit-fixed-phase-row small{display:block;font-size:.68rem;color:#53637a;line-height:1.2;}
+.hiit-fixed-phase-row{padding:6px 4px;}
+.hiit-preview-recovery:focus-visible,.hiit-fixed-phase-row:focus-visible{outline:2px solid #0066e5;outline-offset:2px;}
+.hiit-editor-block .hiit-station-list{margin-top:6px;}
+
+.hiit-work-phase-name{display:block;margin-top:4px;font-size:.65rem;line-height:1.15;}
