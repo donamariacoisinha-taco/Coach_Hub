@@ -51,7 +51,22 @@ describe('Demonstrações do HIIT 15', () => {
   it('nunca associa arbitrariamente exercício similar por substring e não aceita URL insegura', () => {
     const custom = { ...HIIT_STANDARD[1], id: 'custom', name: 'Burpee com caixa e salto lateral', video_url: 'javascript:fake.mp4', image_url: '//unknown.invalid/fake.png' };
     expect(hiitMediaCandidates(phaseFor(custom), [])).toEqual([]);
-    expect(hiitMediaCandidates(phaseFor({...custom, name:'Burpee sem salto'}), [])[0].url).toBe('/hiit15-media/step-burpee.mp4?v=3d-20261226');
+    expect(hiitMediaCandidates(phaseFor({...custom, name:'Burpee sem salto'}), [])[0].url).toBe('/hiit15-media/step-burpee-crop-v1.mp4');
+  });
+  it('reenquadra somente o burpee sem salto, mantém o 3D rotulado e fallback original',()=>{
+    const phase=phaseFor(HIIT_ALTERNATIVES[1]);
+    const candidates=hiitMediaCandidates(phase,[]);
+    expect(candidates[0]).toMatchObject({kind:'video',source:'illustrated',url:'/hiit15-media/step-burpee-crop-v1.mp4',poster:'/hiit15-media/step-burpee-crop-v1.webp',repeat:true});
+    expect(candidates[1].url).toBe('/hiit15-media/step-burpee.mp4?v=3d-20261226');
+    expect(hiitMediaCandidates(phaseFor(HIIT_STANDARD[1]),[]).some(m=>m.url.includes('step-burpee-crop'))).toBe(false);
+    render(<Hiit15Media phase={phase} running catalog={[]}/>);
+    let media=screen.getByLabelText('Demonstração: Burpee sem salto') as HTMLVideoElement;
+    expect(media.getAttribute('poster')).toBe(candidates[0].poster);
+    expect(media.muted).toBe(true);expect(media.loop).toBe(true);
+    expect(screen.getByText('Vídeo 3D · demonstração contínua')).toBeTruthy();
+    fireEvent.error(media);
+    media=screen.getByLabelText('Demonstração: Burpee sem salto') as HTMLVideoElement;
+    expect(media.getAttribute('src')).toBe(candidates[1].url);
   });
   it('as 25 fases padrão começam com demonstração revisada e pôster correspondente',()=>{
     for(const phase of hiitPlan('moderate')){
