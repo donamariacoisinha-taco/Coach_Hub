@@ -12,7 +12,7 @@ vi.mock('../../lib/offline/offlineQueue',()=>({offlineQueue:{}}));
 vi.mock('../../navigation/navigation',()=>({useNavigation:()=>({navigate:mocks.navigate,goBack:mocks.goBack})}));
 vi.mock('../../context/ExercisePreviewContext',()=>({useExercisePreview:()=>({openExercisePreview:mocks.preview})}));
 vi.mock('../../hooks/useErrorHandler',()=>({useErrorHandler:()=>({showError:mocks.showError,showSuccess:mocks.showSuccess})}));
-vi.mock('../../lib/api/exerciseApi',()=>({exerciseApi:{getExercises:async()=>[{id:'demo',name:'Remada QA',muscle_group:'Costas'},{id:'demo2',name:'Agachamento QA',muscle_group:'Pernas'}],getFavorites:async()=>[],getPublicExercises:async()=>[]}}));
+vi.mock('../../lib/api/exerciseApi',()=>({exerciseApi:{getExercises:async()=>[{id:'demo',name:'Remada QA',muscle_group:'Costas'},{id:'demo2',name:'Agachamento QA',muscle_group:'Pernas'}],getFavorites:async()=>['back-fav'],getPublicExercises:async()=>[{id:'demo',name:'Remada QA',muscle_group:'Costas'},{id:'demo2',name:'Agachamento QA',muscle_group:'Pernas'},{id:'chest-a',name:'Supino QA',muscle_group:'Peito',movement_pattern:'push'},{id:'chest-b',name:'Supino inclinado QA',muscle_group:'Peito',movement_pattern:'push'},{id:'back-fav',name:'Puxada favorita QA',muscle_group:'Costas',movement_pattern:'pull'},{id:'back-other',name:'Remada alternativa QA',muscle_group:'Costas',movement_pattern:'pull'}]}}));
 vi.mock('../../components/VictoryScreen',()=>({VictoryScreen:()=>null}));
 beforeEach(()=>{localStorage.clear();useWorkoutStore.getState().resetWorkout();vi.clearAllMocks();localStorage.setItem('kyron:workout-player-variant:v2','new');vi.stubGlobal('ResizeObserver',class{observe(){} unobserve(){} disconnect(){}});if(!Element.prototype.scrollIntoView)Element.prototype.scrollIntoView=()=>{}});
 afterEach(()=>{cleanup();vi.unstubAllGlobals();vi.restoreAllMocks();});
@@ -84,7 +84,7 @@ for(const variant of ['new','classic']){
 it('ajusta o descanso no moderno em quinze segundos e desfaz a série sem alterar a anterior',async()=>{
  const w=createGuestWorkout({name:'QA descanso',exercises:[{exercise_id:'demo',exercise_name:'Remada QA',sets:2,reps:'10',weight:20,rest_time:60,sets_json:[{reps:'10',weight:20,rest_time:60,type:SetType.NORMAL,rpe:8},{reps:'10',weight:20,rest_time:60,type:SetType.NORMAL,rpe:8}]}]});
  render(<WorkoutPlayer workoutId={w.id}/>);
- const complete=await screen.findByRole('button',{name:'Concluir série'},{timeout:5000});await waitFor(()=>expect((complete as HTMLButtonElement).disabled).toBe(false));fireEvent.click(complete);
+ const complete=await screen.findByRole('button',{name:'Concluir série'},{timeout:5000});await waitFor(()=>{expect((complete as HTMLButtonElement).disabled).toBe(false);expect(useWorkoutStore.getState().historyId).toBeTruthy()});await new Promise(resolve=>setTimeout(resolve,250));fireEvent.click(complete);
  const plus=await screen.findByRole('button',{name:'Aumentar descanso em 15 segundos'});fireEvent.click(plus);
  expect(screen.getByText(/^1:1[45]$/)).toBeTruthy();
  fireEvent.click(screen.getByRole('button',{name:'Reduzir descanso em 15 segundos'}));expect(screen.getByText(/^(1:00|0:59)$/)).toBeTruthy();
@@ -95,7 +95,7 @@ it('ajusta o descanso no moderno em quinze segundos e desfaz a série sem altera
 it('edita carga, reps e esforço da série atual e, durante descanso, somente da próxima',async()=>{
  const w=createGuestWorkout({name:'QA controles',exercises:[{exercise_id:'demo',exercise_name:'Remada QA',sets:2,reps:'10',weight:20,rest_time:60,sets_json:[{reps:'10',weight:20,rest_time:60,type:SetType.NORMAL,rpe:8},{reps:'10',weight:20,rest_time:60,type:SetType.NORMAL,rpe:8}]}]});
  render(<WorkoutPlayer workoutId={w.id}/>);
- const increase=await screen.findByRole('button',{name:'Aumentar carga em 2 kg'});await waitFor(()=>expect((increase as HTMLButtonElement).disabled).toBe(false));
+ const increase=await screen.findByRole('button',{name:'Aumentar carga em 2 kg'});await waitFor(()=>{expect((increase as HTMLButtonElement).disabled).toBe(false);expect(useWorkoutStore.getState().historyId).toBeTruthy()});await new Promise(resolve=>setTimeout(resolve,250));
  fireEvent.click(increase);fireEvent.click(screen.getByRole('button',{name:'Aumentar repetições'}));fireEvent.change(screen.getByRole('slider',{name:'Esforço percebido de 1 a 10'}),{target:{value:'7'}});
  await waitFor(()=>expect(useWorkoutStore.getState().exercises[0].sets_json?.[0]).toMatchObject({weight:22,reps:'11',rpe:7}));
  fireEvent.click(screen.getByRole('button',{name:'Concluir série'}));
@@ -106,4 +106,16 @@ it('edita carga, reps e esforço da série atual e, durante descanso, somente da
  await waitFor(()=>expect(useWorkoutStore.getState().exercises[0].sets_json?.[1]).toMatchObject({weight:22,reps:'11',rpe:9}));
  expect(useWorkoutStore.getState().exercises[0].sets_json?.[0]).toMatchObject({weight:22,reps:'11',rpe:7});
  expect(getGuestDashboard().history).toHaveLength(0);
+},15000);
+
+it('tocar Costas substitui a recomendação inicial de Peito e prioriza favoritos deste grupo',async()=>{
+ const w=createGuestWorkout({name:'QA substituir',exercises:[{exercise_id:'chest-a',exercise_name:'Supino QA',muscle_group:'Peito',sets:2,reps:'10',weight:20,rest_time:60,sets_json:[{reps:'10',weight:20,rest_time:60,type:SetType.NORMAL,rpe:8},{reps:'10',weight:20,rest_time:60,type:SetType.NORMAL,rpe:8}]}]});
+ render(<WorkoutPlayer workoutId={w.id}/>);
+ const replace=await screen.findByRole('button',{name:'Substituir exercício'});fireEvent.click(replace);
+ await screen.findByRole('button',{name:'Selecionar Supino inclinado QA'});
+ const costas=await screen.findByRole('button',{name:'Costas',exact:true});fireEvent.click(costas);
+ const favorite=await screen.findByRole('button',{name:'Selecionar Puxada favorita QA'});
+ expect(screen.queryByRole('button',{name:'Selecionar Supino inclinado QA'})).toBeNull();
+ const other=await screen.findByRole('button',{name:'Selecionar Remada alternativa QA'});
+ expect(favorite.compareDocumentPosition(other)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 },15000);

@@ -66,7 +66,7 @@ import { athleteMemoryEngine, playSensoryTone, playHapticFeedback } from "../../
 import { createGuestWorkout, claimGuestStorageMigrationNoticeDisplay, consumeGuestStorageMigrationNotice, finishGuestWorkout, getGuestWorkout, getOrCreateGuestWorkoutSession, migrateGuestStorage, readGuestWorkoutTemp, saveGuestWorkoutTemp, updateGuestWorkoutExercises, validateGuestWorkoutSession } from "../../lib/guest/guestPersistence";
 import { ExerciseSelectorRow } from "./ExerciseSelectorRow";
 import { filterExerciseSelectorCandidates, remapIndexedExerciseState, replaceOrSwapExercise } from "./exerciseSelector";
-import { filterReplacementCandidates } from "../../lib/exercises/replacementFilters";
+import { EMPTY_REPLACEMENT_FILTERS, filterReplacementCandidates } from "../../lib/exercises/replacementFilters";
 import { useReplacementFilters } from "../../hooks/useReplacementFilters";
 import { ReplacementRefinements } from "../../components/ReplacementRefinements";
 import { shouldCloseSheetFromDrag } from "../../lib/ui/sheetGestures";
@@ -884,7 +884,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       if (group === 'Tudo') {
         replacement.resetFilters();
         setSearchQuery('');
-      } else replacement.setFilters({ ...replacement.filters, muscle: group });
+      } else replacement.setFilters({ ...EMPTY_REPLACEMENT_FILTERS, muscle: group });
     } else setAddSelectedMuscleGroup(group);
   };
   useEffect(() => {
@@ -1608,7 +1608,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   const filteredSelectorExercises = useMemo(() => {
     if (!allAvailableExercises) return [];
     if (exerciseSelectorMode === 'replace') {
-      return filterReplacementCandidates(allAvailableExercises, replacementOriginal, searchQuery, replacement.filters, favoritesList);
+      return filterReplacementCandidates(allAvailableExercises, replacementOriginal, searchQuery, replacement.filters, favoritesList).sort((a,b)=>Number(favoritesList.includes(b.id))-Number(favoritesList.includes(a.id)));
     }
     return filterExerciseSelectorCandidates(allAvailableExercises, searchQuery, selectedMuscleGroup);
   }, [allAvailableExercises, searchQuery, selectedMuscleGroup, exerciseSelectorMode, favoritesList, replacementOriginal, replacement.filters]);
@@ -3889,7 +3889,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
             </div>
             <footer className="modern-workout-dock" data-testid="modern-workout-dock">
               <div className="mx-auto max-w-[34rem]">
-                <button type="button" disabled={saving || isTransitioning}
+                <button type="button" disabled={!historyId || saving || isTransitioning || undoBusy}
                   onClick={isResting ? () => { if (pendingSetToComplete !== null) advanceWorkout(pendingSetToComplete); } : handlePrimarySetAction}
                   className="modern-primary-action">
                   {saving ? 'Salvando…' : isResting ? (timeLeft <= 0 ? 'Próxima série' : 'Pular descanso') : isWorkoutTerminal ? 'Finalizar treino' : 'Concluir série'}
@@ -4545,7 +4545,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                           log("[REST_SKIPPED] Manual skip");
                           if (pendingSetToComplete !== null) advanceWorkout(pendingSetToComplete);
                         } : handlePrimarySetAction}
-                        disabled={saving || isTransitioning || undoBusy}
+                        disabled={!historyId || saving || isTransitioning || undoBusy}
                         className="flex-1 h-11 bg-[#7BA7FF] hover:bg-[#6b97ee] hover:scale-[1.01] active:scale-[0.96] text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-100 flex items-center justify-center gap-2 shadow-md shadow-[#7BA7FF]/20"
                       >
                         {saving ? (
@@ -4742,7 +4742,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                         log("[REST_SKIPPED] Manual skip");
                         if (pendingSetToComplete !== null) advanceWorkout(pendingSetToComplete);
                       } : handlePrimarySetAction}
-                      disabled={saving || isTransitioning}
+                      disabled={!historyId || saving || isTransitioning || undoBusy}
                       className="flex-1 h-11 bg-[#7BA7FF] hover:bg-[#6b97ee] text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-md shadow-[#7BA7FF]/25"
                     >
                       {saving ? (
@@ -4905,7 +4905,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                       log("[REST_SKIPPED] Manual skip");
                       if (pendingSetToComplete !== null) advanceWorkout(pendingSetToComplete);
                     } : handlePrimarySetAction}
-                    disabled={saving || isTransitioning}
+                    disabled={!historyId || saving || isTransitioning || undoBusy}
                     className="w-full h-12 bg-[#7BA7FF] hover:bg-[#6b97ee] text-white rounded-xl text-xs font-[1000] uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#7BA7FF]/25 shrink-0"
                   >
                     {saving ? (
