@@ -6,6 +6,8 @@ import { exerciseApi } from '../../lib/api/exerciseApi';
 import './funcional15Player.css';
 import { useWorkoutCountdownCue } from './useWorkoutCountdownCue';
 import { ExerciseReplaceScreen } from '../../components/ExerciseReplaceScreen';
+import { approvedGymPlanLocalMedia, isApprovedGymPlanVideo } from '../../lib/exercises/gymPlanMedia';
+import { GymPlanSetupVideo } from './GymPlanSetupVideo';
 import { Funcional15Media, funcionalMediaCandidates } from './Funcional15Media';
 import { GymPlan15Media, GymPlan15Preview } from './GymPlan15Media';
 import { GYMPLAN_TITLE, GYMPLAN_DESCRIPTION, GYMPLAN_LEVELS, GYMPLAN_STANDARD, GYMPLAN_ALTERNATIVES, GYMPLAN_TOTAL_SECONDS, GYMPLAN_WORK_STATIONS, GYMPLAN_MOBILITY, GYMPLAN_SOURCE, defaultGymplanPreference, gymplanStation, gymplanPlan, readGymplanPreference, saveGymplanPreference, readGymplanHistory, saveGymplanSession } from '../../domain/workout/gymplan15';
@@ -136,6 +138,7 @@ function SetupStationRow({ station, catalog, index, revealed, expanded, onReveal
       {(station.instructions||station.description)&&<p>{station.instructions||station.description}</p>}
       {station.technical_tips&&station.technical_tips!==(station.instructions||station.description)&&<p><b>Técnica:</b> {station.technical_tips}</p>}
       {station.equipment&&<p>Equipamento: {station.equipment}</p>}
+      {expanded&&!onPreview&&isApprovedGymPlanVideo(station.video_url)&&<GymPlanSetupVideo key={station.video_url} name={station.name} video={station.video_url}/>}
       {!hasDetails&&<p>Descrição técnica indisponível na biblioteca.</p>}
     </div>
   </li>;
@@ -143,13 +146,16 @@ function SetupStationRow({ station, catalog, index, revealed, expanded, onReveal
 
 function StationThumbnail({ movement, catalog, index, showIndex = true }: { movement: FuncionalExercise; catalog: readonly Exercise[]; index: number; showIndex?: boolean }) {
   const candidates = funcionalMediaCandidates({ id: 'setup-thumbnail', kind: 'work', name: movement.name, seconds: 1, instruction: '', movement }, catalog);
-  // Built-ins have exact original posters; an arbitrary catalog replacement only gets its actual catalog image.
-  const source = movement.id.startsWith('gymplan15:') ? movement.image_url : movement.id.startsWith('funcional15:') ? candidates.find(item=>item.kind==='video'&&item.poster)?.poster ?? candidates.find(item=>item.kind==='image')?.url : candidates.find(item=>item.kind==='image'&&item.source==='catalog')?.url;
-  const [failedSource, setFailedSource] = useState<string | undefined>();
+  // Keep actual catalog images first; use only a pinned, reviewed local GymPlan poster as fallback.
+  const exactGymPlanPoster=approvedGymPlanLocalMedia(movement.video_url)?.poster;
+  const approvedVideo=isApprovedGymPlanVideo(movement.video_url);
+  const source = movement.id.startsWith('gymplan15:') ? movement.image_url : movement.id.startsWith('funcional15:') ? candidates.find(item=>item.kind==='video'&&item.poster)?.poster ?? candidates.find(item=>item.kind==='image')?.url : candidates.find(item=>item.kind==='image'&&item.source==='catalog')?.url ?? exactGymPlanPoster;
+  const [failedSources,setFailedSources]=useState<ReadonlySet<string>>(()=>new Set());
+  const usableSource=[source,exactGymPlanPoster].find(item=>item&&!failedSources.has(item));
   return <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-100 sm:h-14 sm:w-14">
-    {source && source !== failedSource
-      ? <img src={source} alt={'Demonstração: ' + movement.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-contain" onError={() => setFailedSource(source)} />
-      : <span role="img" aria-label={'Sem imagem: ' + movement.name} className="grid h-full w-full place-items-center text-slate-500"><ImageIcon aria-hidden="true" className="size-5" /></span>}
+    {usableSource
+      ? <img src={usableSource} alt={'Demonstração: ' + movement.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-contain" onError={() => setFailedSources(previous=>new Set([...previous,usableSource]))} />
+      : approvedVideo ? <span role="img" aria-label={'Vídeo disponível: ' + movement.name} className="grid h-full w-full place-items-center text-blue-700"><Play aria-hidden="true" className="size-5" /></span> : <span role="img" aria-label={'Sem imagem: ' + movement.name} className="grid h-full w-full place-items-center text-slate-500"><ImageIcon aria-hidden="true" className="size-5" /></span>}
     {showIndex&&<span aria-hidden="true" className="absolute left-0.5 top-0.5 grid size-4 place-items-center rounded bg-slate-900/90 text-[10px] font-semibold text-white">{index + 1}</span>}
   </span>;
 }

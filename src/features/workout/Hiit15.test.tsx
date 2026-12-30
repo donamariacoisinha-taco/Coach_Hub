@@ -88,6 +88,34 @@ describe('Acesso ao HIIT 15', () => {
     fireEvent.click(screen.getByRole('button', { name: /Alta 40/ }));
     expect(screen.getByTestId('hiit-global-work-rest').textContent).toContain('40s esforço · 20s recuperação');
   });
+  it('uses exact local GymPlan poster, respects catalog image and provides playback for video-only replacements',async()=>{
+    const base='https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/';
+    const fixture={muscle_group:'Peito',muscle_group_id:'chest',movement_pattern:'push',training_goal:'endurance',type:'bodyweight',instructions:'Execução controlada',is_active:true,difficulty_level:'intermediate'};
+    mocks.getExercises.mockResolvedValueOnce([
+      {...fixture,id:'gym-local',name:'Flexão GymPlan',image_url:'',video_url:base+'push-up.mp4'},
+      {...fixture,id:'gym-image',name:'Agachamento GymPlan',image_url:'https://example.test/catalog-agachamento.webp',video_url:base+'bodyweight-jump-squat.mp4'},
+      {...fixture,id:'gym-remote',name:'Remo GymPlan',image_url:'',video_url:base+'concept-2-rowing-machine.mp4'}
+    ] as any);
+    render(<Hiit15/>);await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
+    openSheet();replaceStation('Burpee');
+    fireEvent.click(screen.getByRole('button',{name:'Flexão GymPlan'}));
+    let list=screen.getByTestId('hiit-station-list');
+    expect(within(list).getByRole('img',{name:'Demonstração: Flexão GymPlan'}).getAttribute('src')).toBe('/gymplan15-media/push-up.webp');
+    replaceStation('Flexão GymPlan');fireEvent.click(screen.getByRole('button',{name:'Agachamento GymPlan'}));
+    list=screen.getByTestId('hiit-station-list');
+    const catalogImage=within(list).getByRole('img',{name:'Demonstração: Agachamento GymPlan'});
+    expect(catalogImage.getAttribute('src')).toBe('https://example.test/catalog-agachamento.webp');
+    fireEvent.error(catalogImage);expect(within(list).getByRole('img',{name:'Demonstração: Agachamento GymPlan'}).getAttribute('src')).toBe('/gymplan15-media/bodyweight-jump-squat.webp');
+    replaceStation('Agachamento GymPlan');fireEvent.click(screen.getByRole('button',{name:'Remo GymPlan'}));
+    list=screen.getByTestId('hiit-station-list');
+    expect(within(list).getByRole('img',{name:'Vídeo disponível: Remo GymPlan'})).toBeTruthy();
+    fireEvent.click(within(list).getByRole('button',{name:'Detalhes de Remo GymPlan'}));
+    expect(list.querySelector('video')).toBeNull();
+    fireEvent.click(within(list).getByRole('button',{name:'Ver demonstração: Remo GymPlan'}));
+    expect(list.querySelector('video')?.getAttribute('src')).toBe(base+'concept-2-rowing-machine.mp4');
+    expect(list.querySelector('video')?.hasAttribute('poster')).toBe(false);
+    closeSheet();expect(screen.getByRole('img',{name:'Vídeo disponível: Remo GymPlan'})).toBeTruthy();
+  });
   it('oferece todos os níveis e abre a biblioteca com o movimento original', async () => {
     render(<Hiit15 />);
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
