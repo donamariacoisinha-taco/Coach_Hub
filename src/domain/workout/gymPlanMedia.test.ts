@@ -49,6 +49,17 @@ describe('Vídeos GymPlan revisados e alternativas silenciosas',()=>{
     expect(finished.index).toBe(index+1);
     expect(finished.completedWork).toContain(plan[index].id);
   });
+  it('confere arquivo, imagem e sequência de mobilidade da mesma série Pexels',()=>{
+    const root=resolve(process.cwd(),'public/hiit15-real');
+    const m=JSON.parse(readFileSync(resolve(root,'manifest-v7-mobility.json'),'utf8'));
+    const video=readFileSync(resolve(root,m.file)),poster=readFileSync(resolve(root,m.poster));
+    expect(createHash('sha256').update(video).digest('hex')).toBe(m.videoSha256);
+    expect(createHash('sha256').update(poster).digest('hex')).toBe(m.posterSha256);
+    expect(m.source).toBe('real');expect(m.tracks).toBe(1);expect(m.width).toBe(1000);expect(m.height).toBe(814);
+    expect(m.sources).toHaveLength(2);expect(m.sequence.map((x:any)=>x.repeatCycles)).toEqual([4,2]);
+    expect(m.sequence[0].end).toBe(m.sequence[1].start);expect(m.sequence[1].end).toBe(m.duration);
+    expect(video.toString('ascii',4,8)).toBe('ftyp');expect(poster.toString('ascii',8,12)).toBe('WEBP');
+  });
   it('confere hashes e pôsteres dos três novos vídeos revisados',()=>{
     const root=resolve(process.cwd(),'public/hiit15-real');
     const manifest=JSON.parse(readFileSync(resolve(root,'manifest-v6-priority.json'),'utf8'));

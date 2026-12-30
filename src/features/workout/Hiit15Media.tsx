@@ -129,7 +129,8 @@ const real = (id: string): Demo[] => {
   const primary: Demo[] = updated ? [{kind:'video', source:updated.source, url:'/hiit15-real/'+id+'-'+version+'.mp4',poster:'/hiit15-real/'+id+'-'+version+'.webp',repeat:true,credit:updated.credit}] : [];
   if(id==='gentle-march')return [{kind:'video',source:'approved',url:'/hiit15-real/gentle-march-wide-v2.mp4',poster:'/hiit15-real/gentle-march-wide-v2.webp',repeat:true},...primary];
   if(id==='march')return primary;
-  return [...priorityDemo(id),...primary,...[reframedRealClips[id],realClips[id],previousRealClips[id]].filter(Boolean).map((credit):Demo=>({
+  const mobility: Demo[] = id==='mobility' ? [{kind:'video',source:'real',url:'/hiit15-real/mobility-v7.mp4',poster:'/hiit15-real/mobility-v7.webp',repeat:true,credit:{creator:'Polina Tankilevitch',provider:'Pexels',url:'https://www.pexels.com/video/young-woman-exercising-6525519/'}}] : [];
+  return [...mobility,...priorityDemo(id),...primary,...[reframedRealClips[id],realClips[id],previousRealClips[id]].filter(Boolean).map((credit):Demo=>({
     kind:'video',source:'real',url:'/hiit15-real/'+id+'-'+credit.version+'.mp4',
     poster:'/hiit15-real/'+id+'-'+credit.version+'.webp',repeat:true,credit,
   }))];
@@ -276,7 +277,7 @@ export function Hiit15Media({ phase, running, catalog, dark = false }: { phase: 
   }
   const isAwaitingFrame = isVideo && !media?.poster && loadedSource !== source;
   const caption = !media ? 'Demonstração não disponível para este exercício' :
-    media.source === 'real' ? (phase.id === 'warm-2' ? 'Vídeo real · exemplos de mobilidade' : phase.id === 'cool-2' && media.url.endsWith('/breathing-v6.mp4') ? 'Mobilidade leve · respire naturalmente' : 'Vídeo real · siga seu ritmo') :
+    media.source === 'real' ? (phase.id === 'warm-2' ? (media.url.endsWith('/mobility-v7.mp4')?'Círculos de ombros · agachamentos controlados':'Vídeo real · exemplos de mobilidade') : phase.id === 'cool-2' && media.url.endsWith('/breathing-v6.mp4') ? 'Mobilidade leve · respire naturalmente' : 'Vídeo real · siga seu ritmo') :
     media.source === 'original3d' ? 'Animação 3D original · siga seu ritmo' :
     media.source === 'synthetic' ? 'Demonstração realista gerada por IA · siga seu ritmo' :
     media.source === 'approved' ? 'Demonstração ilustrativa · siga seu ritmo' :
@@ -286,7 +287,7 @@ export function Hiit15Media({ phase, running, catalog, dark = false }: { phase: 
     'Vídeo de referência · siga seu ritmo';
   const showPlay = running && isVideo && (!motionAllowed || ended || blocked);
   const expandedReal = media?.kind === 'video' && ((media.url.startsWith('/hiit15-real/') && !media.url.includes('/mountain-climbers-')) || media.url.includes('/step-burpee-crop-v1.mp4'));
-  const wideFraming = ['/hiit15-real/gentle-march-wide-v2.mp4','/hiit15-real/high-knees-v6.mp4','/hiit15-real/breathing-v6.mp4','/hiit15-real/lateral-jumps-v6.mp4'].includes(media?.url||'');
+  const wideFraming = ['/hiit15-real/gentle-march-wide-v2.mp4','/hiit15-real/high-knees-v6.mp4','/hiit15-real/breathing-v6.mp4','/hiit15-real/lateral-jumps-v6.mp4','/hiit15-real/mobility-v7.mp4'].includes(media?.url||'');
   return <figure className={'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[1.65rem] border ' + (dark ? 'border-[#243248] bg-[#0E1A2C]' : 'border-[#E1E7F0] bg-[#EDF2F8]')}>
     <div className="relative min-h-0 flex-1 overflow-hidden" data-framing={wideFraming ? 'wide' : expandedReal ? 'expanded' : undefined}>
       {/* A soft, matching frame fills any remaining aspect-ratio gaps without cropping the athlete. */}
