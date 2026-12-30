@@ -17,7 +17,7 @@ vi.mock('../../lib/api/exerciseApi', () => ({ exerciseApi: { getExercises: mocks
 vi.mock('../../components/ExerciseReplaceScreen', () => ({
   ExerciseReplaceScreen: (props: any) => {
     mocks.openSelector(props);
-    return <div role="dialog" aria-label="Substituir estação">{props.availableExercises.map((ex: any) => <button key={ex.id} onClick={() => props.onSelect(ex)}>{ex.name}</button>)}</div>;
+    return <div role="dialog" aria-label="Substituir estação"><button onClick={props.onClose}>Cancelar substituição</button>{props.availableExercises.map((ex: any) => <button key={ex.id} onClick={() => props.onSelect(ex)}>{ex.name}</button>)}</div>;
   }
 }));
 vi.mock('./Hiit15Media', async () => {
@@ -25,6 +25,7 @@ vi.mock('./Hiit15Media', async () => {
   return { ...actual,
     Hiit15Media: (props: { phase: { id: string }; running: boolean }) => <span data-testid="mock-hiit-media" data-phase-id={props.phase.id} data-running={String(props.running)}>Demonstração teste</span>,
   };
+
 });
 import Hiit15, { Hiit15CatalogCard, Hiit15History } from './Hiit15';
 import { readHiitHistory, readHiitPreference } from '../../domain/workout/hiit15';
@@ -298,5 +299,26 @@ describe('Acesso ao HIIT 15', () => {
     fireEvent.keyDown(sheet,{key:'Escape'});
     expect(screen.queryByRole('dialog',{name:'Editar ficha'})).toBeNull();
     expect(document.activeElement).toBe(opener);
+  });
+  it('restaura o foco do menu por teclado, técnica e substituição confirmada ou cancelada', async ()=>{
+    render(<Hiit15/>);await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
+    openSheet();
+    const more=screen.getByRole('button',{name:'Ações de Burpee'});
+    more.focus();fireEvent.click(more,{detail:0});
+    let replacement=screen.getByRole('button',{name:'Substituir Burpee'});
+    expect(document.activeElement).toBe(replacement);
+    fireEvent.keyDown(replacement,{key:'Escape'});
+    expect(document.activeElement).toBe(screen.getByRole('button',{name:'Ações de Burpee'}));
+    reveal('Burpee');
+    fireEvent.click(screen.getByRole('button',{name:'Ver técnica de Burpee'}),{detail:0});
+    expect(document.activeElement).toBe(screen.getByRole('button',{name:'Detalhes de Burpee'}));
+    replaceStation('Burpee');
+    fireEvent.click(screen.getByRole('button',{name:'Cancelar substituição'}));
+    expect(document.activeElement).toBe(screen.getByRole('button',{name:'Ações de Burpee'}));
+    replaceStation('Burpee');
+    fireEvent.click(screen.getByRole('button',{name:'Cardio da biblioteca'}));
+    expect(document.activeElement).toBe(screen.getByRole('button',{name:'Ações de Cardio da biblioteca'}));
+    closeSheet();openSheet();
+    expect(document.activeElement).toBe(screen.getByRole('button',{name:'Fechar editar ficha'}));
   });
 });

@@ -71,11 +71,14 @@ function useFinishedSwipe(onFinish: (direction: -1 | 1, event: React.PointerEven
   };
 }
 
-function SetupSheet({ title, subtitle, children, onClose }: { title: string; subtitle?: string; children: React.ReactNode; onClose: () => void }) {
+function SetupSheet({ title, subtitle, children, onClose, initialFocus }: { title: string; subtitle?: string; children: React.ReactNode; onClose: () => void; initialFocus?: string }) {
   const panel=useRef<HTMLDivElement>(null);
   const close=useRef<HTMLButtonElement>(null);
   const drag=useRef<number|null>(null);
-  useEffect(()=>{ close.current?.focus(); },[]);
+  useEffect(()=>{
+    const target=initialFocus?(panel.current as HTMLDivElement|null)?.querySelector<HTMLElement>(initialFocus):null;
+    (target??close.current)?.focus();
+  },[]);
   const keyDown=(event: React.KeyboardEvent<HTMLDivElement>)=>{
     if(event.key==='Escape'){event.preventDefault();onClose();return;}
     if(event.key!=='Tab'||!panel.current)return;
@@ -96,19 +99,36 @@ function SetupSheet({ title, subtitle, children, onClose }: { title: string; sub
 }
 
 function SetupStationRow({ station, catalog, index, revealed, expanded, onReveal, onExpand, onReplace }: { key?: string; station: HiitExercise; catalog: readonly Exercise[]; index: number; revealed: boolean; expanded: boolean; onReveal: (open: boolean)=>void; onExpand: (open: boolean)=>void; onReplace:()=>void }) {
-  const swipe=useFinishedSwipe(direction=>{onReveal(direction<0);if(direction<0)onExpand(false);});
+  const identity=useRef<HTMLButtonElement>(null);
+  const more=useRef<HTMLButtonElement>(null);
+  const replace=useRef<HTMLButtonElement>(null);
+  const row=useRef<HTMLDivElement>(null);
+  const pendingFocus=useRef<'identity'|'more'|'replace'|null>(null);
+  useEffect(()=>{
+    const target=pendingFocus.current;
+    if(!target)return;
+    const element=target==='identity'?identity.current:target==='more'?more.current:replace.current;
+    if(element){pendingFocus.current=null;element.focus();}
+  },[revealed,expanded]);
+  const swipe=useFinishedSwipe(direction=>{
+    // A gesture alone should not move focus. Restore only if it removes a focused control.
+    const focused=document.activeElement;
+    if(direction<0&&focused===more.current)pendingFocus.current='replace';
+    if(direction>0&&revealed&&focused&&row.current?.contains(focused)&&focused!==identity.current)pendingFocus.current='more';
+    onReveal(direction<0);if(direction<0)onExpand(false);
+  });
   const detailsId='hiit-station-details-'+index;
   const hasDetails=Boolean(station.instructions||station.description||station.technical_tips||station.equipment);
   return <li className="hiit-swipe-station" data-testid={'hiit-station-row-'+index}>
-    <div className="hiit-swipe-row" data-revealed={revealed} {...swipe} onKeyDown={e=>{if(e.key==='Escape'&&revealed){e.stopPropagation();e.preventDefault();onReveal(false);}}}>
-      <button type="button" aria-label={'Detalhes de '+station.name} aria-expanded={expanded} aria-controls={detailsId} className="hiit-station-identity" onClick={()=>{onReveal(false);onExpand(!expanded);}}>
+    <div ref={row} className="hiit-swipe-row" data-revealed={revealed} {...swipe} onKeyDown={e=>{if(e.key==='Escape'&&revealed){e.stopPropagation();e.preventDefault();pendingFocus.current='more';onReveal(false);}}}>
+      <button ref={identity} type="button" aria-label={'Detalhes de '+station.name} aria-expanded={expanded} aria-controls={detailsId} className="hiit-station-identity" onClick={()=>{onReveal(false);onExpand(!expanded);}}>
         <StationThumbnail movement={station} catalog={catalog} index={index}/>
         <span className="hiit-station-name"><strong>{station.name}</strong>{station.impact&&<span>Impacto {station.impact.toLowerCase()}</span>}</span>
       </button>
       {revealed ? <div className="hiit-revealed-actions" role="group" aria-label={'Ações de '+station.name}>
-        <button type="button" className="hiit-replace-action" aria-label={'Substituir '+station.name} onClick={onReplace}><ArrowLeftRight aria-hidden="true" className="size-5"/>Substituir</button>
-        <button type="button" className="hiit-technique-action" aria-label={'Ver técnica de '+station.name} onClick={()=>{onReveal(false);onExpand(true);}}><BookOpen aria-hidden="true" className="size-5"/>Ver técnica</button>
-      </div> : <button type="button" className="hiit-more-action" aria-label={'Ações de '+station.name} aria-expanded={false} onClick={()=>{onExpand(false);onReveal(true);}}><MoreHorizontal aria-hidden="true" className="size-6"/></button>}
+        <button ref={replace} type="button" className="hiit-replace-action" aria-label={'Substituir '+station.name} onClick={onReplace}><ArrowLeftRight aria-hidden="true" className="size-5"/>Substituir</button>
+        <button type="button" className="hiit-technique-action" aria-label={'Ver técnica de '+station.name} onClick={e=>{if(e.detail===0||document.activeElement===e.currentTarget)pendingFocus.current='identity';onReveal(false);onExpand(true);}}><BookOpen aria-hidden="true" className="size-5"/>Ver técnica</button>
+      </div> : <button ref={more} type="button" className="hiit-more-action" aria-label={'Ações de '+station.name} aria-expanded={false} onClick={e=>{if(e.detail===0||document.activeElement===e.currentTarget)pendingFocus.current='replace';onExpand(false);onReveal(true);}}><MoreHorizontal aria-hidden="true" className="size-6"/></button>}
     </div>
     <div id={detailsId} hidden={!expanded} className="hiit-station-details">
       {(station.instructions||station.description)&&<p>{station.instructions||station.description}</p>}
@@ -177,6 +197,7 @@ export default function Hiit15() {
   const [revealedStation,setRevealedStation] = useState<number|null>(null);
   const [setupSheet,setSetupSheet] = useState<'energy'|'stations'|null>(null);
   const sheetOpener = useRef<HTMLButtonElement|null>(null);
+  const returnStationFocus=useRef<number|null>(null);
   const [screen, setScreen] = useState<'setup' | 'player' | 'summary' | 'saved'>('setup');
   const [{ clock, energy }, setPlayerState] = useState(() => ({ clock: initialHybridClock(hiitPlan(preference.level, preference.stations)), energy: zeroHiitEnergy() }));
   const [playerTheme, setPlayerTheme] = useState<'light' | 'dark'>('light');
@@ -230,9 +251,9 @@ export default function Hiit15() {
     chooseLevel(bounds.width>0?Math.floor((event.clientX-bounds.left)/bounds.width*HIIT_LEVELS.length):selectionIndex+direction);
   });
   const openSetupSheet=(sheet:'energy'|'stations',opener: HTMLButtonElement)=>{
-    sheetOpener.current=opener;setRevealedStation(null);setExpandedStation(null);setSetupSheet(sheet);
+    sheetOpener.current=opener;returnStationFocus.current=null;setRevealedStation(null);setExpandedStation(null);setSetupSheet(sheet);
   };
-  const closeSetupSheet=()=>{setRevealedStation(null);setExpandedStation(null);setSetupSheet(null);};
+  const closeSetupSheet=()=>{returnStationFocus.current=null;setRevealedStation(null);setExpandedStation(null);setSetupSheet(null);};
   useEffect(()=>{
     if(!setupSheet&&sheetOpener.current){const target=sheetOpener.current;sheetOpener.current=null;if(target.isConnected)target.focus();}
   },[setupSheet]);
@@ -242,7 +263,7 @@ export default function Hiit15() {
       sessionOwner.current = undefined;
       const next = user ? readHiitPreference(localStorage, user) : defaultHiitPreference();
       setPreference(next); setScreen('setup'); setSessionId(''); setConfirmEnd(false); setConfirmDiscard(false);
-      setEndedEarly(false); setEffort(''); setError(''); setRunningPhases([]); setFavorites([]); setReplacing(null); setExpandedStation(null);setRevealedStation(null);setSetupSheet(null);sheetOpener.current=null;
+      setEndedEarly(false); setEffort(''); setError(''); setRunningPhases([]); setFavorites([]); setReplacing(null); setExpandedStation(null);setRevealedStation(null);setSetupSheet(null);sheetOpener.current=null;returnStationFocus.current=null;
       setPlayerState({clock:initialHybridClock(hiitPlan(next.level,next.stations)),energy:zeroHiitEnergy()});
     }
     energyEdits.current = {weight:false,age:false,height:false,sex:false};
@@ -467,9 +488,9 @@ export default function Hiit15() {
           <p className="text-xs leading-relaxed">Estimativa de energia acima do repouso, não medição de calorias. O contador usa somente tempo em execução, faixas de intensidade e peso. Idade, altura e sexo são opcionais para estimar o repouso. Ritmo real, substituições e preparo alteram o gasto. Os dados informados permanecem nesta sessão. Referência: <a href="https://pacompendium.com/conditioning-exercise/" target="_blank" rel="noreferrer" className="underline">2024 Adult Compendium</a>.</p>
         </div>
     </SetupSheet>}
-    {screen==='setup'&&setupSheet==='stations'&&replacing===null&&<SetupSheet title="Editar ficha" subtitle="5 estações · 2 voltas" onClose={closeSetupSheet}>
+    {screen==='setup'&&setupSheet==='stations'&&replacing===null&&<SetupSheet title="Editar ficha" subtitle="5 estações · 2 voltas" onClose={closeSetupSheet} initialFocus={returnStationFocus.current===null?undefined:'[data-testid="hiit-station-row-'+returnStationFocus.current+'"] .hiit-more-action'}>
       <p className="hiit-sheet-hint">Deslize para revelar ações ou toque em <MoreHorizontal aria-hidden="true" className="size-4"/> na linha.</p>
-      <ol data-testid="hiit-station-list" className="hiit-station-list">{stations.map((s,i)=><SetupStationRow key={i} station={s} catalog={catalog} index={i} revealed={revealedStation===i} expanded={expandedStation===i} onReveal={opened=>setRevealedStation(opened?i:null)} onExpand={opened=>setExpandedStation(opened?i:null)} onReplace={()=>{setRevealedStation(null);setReplacing(i);}}/>)}</ol>
+      <ol data-testid="hiit-station-list" className="hiit-station-list">{stations.map((s,i)=><SetupStationRow key={i} station={s} catalog={catalog} index={i} revealed={revealedStation===i} expanded={expandedStation===i} onReveal={opened=>setRevealedStation(opened?i:null)} onExpand={opened=>setExpandedStation(opened?i:null)} onReplace={()=>{returnStationFocus.current=i;setRevealedStation(null);setReplacing(i);}}/>)}</ol>
       <p className="hiit-sheet-hint">As trocas valem nas duas voltas sem alterar os 15 minutos; prefira movimentos de cardio. O circuito sempre mantém cinco estações.</p>
       <button type="button" className="hiit-restore-ficha" onClick={()=>{setExpandedStation(null);setRevealedStation(null);changePreference({...preference,stations:[...HIIT_STANDARD]});}}>Restaurar padrão</button>
       {libraryLoading&&<p role="status" className="text-xs text-slate-600">Carregando a biblioteca. As opções locais já estão disponíveis.</p>}
