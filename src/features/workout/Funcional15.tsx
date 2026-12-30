@@ -21,13 +21,14 @@ const card = 'rounded-3xl border border-slate-100 bg-white p-5 shadow-sm';
 const format = (seconds: number) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 const safety = 'Técnica antes da velocidade. O circuito tem 15 minutos, além de 5 minutos de aquecimento e 5 de volta à calma; níveis vigorosos podem exigir aquecer e desacelerar por 5–10 minutos cada. Pause o cronômetro se precisar de mais tempo. Se estiver retomando, escolha a intensidade moderada. Não force dor ou amplitude. Pare e procure avaliação se sentir dor no peito, sensação de desmaio, tontura ou falta de ar desproporcional.';
 
-const gymplanSafety = 'Treino de força em ritmo controlado, com carga leve. São 3 minutos de mobilidade, 10 de circuito e 2 de volta à calma. Aqueça e desacelere por mais tempo (5–10 min cada) se necessário, principalmente em intensidade alta. Pare se perder a técnica, doer ou precisar recuperar o fôlego. Não faça esforço máximo. Se estiver retomando, escolha o nível leve. Pare e procure avaliação se sentir dor no peito, sensação de desmaio, tontura ou falta de ar desproporcional.';
+const gymplanSafety = 'Treino de força em ritmo controlado, com carga leve. São 3 minutos de mobilidade, 10 de circuito e 2 de volta à calma. Aqueça e desacelere por mais tempo (5–10 min cada) se necessário, principalmente em intensidade alta. Pare se perder a técnica, doer ou precisar recuperar o fôlego. Não faça esforço máximo. Se estiver retomando, escolha o nível leve.';
 const urgentSafety = 'Dor no peito, sensação de desmaio, tontura ou falta de ar desproporcional? Pare e procure avaliação.';
 const actionDock = 'shrink-0 border-t border-slate-200/80 bg-white px-3 pt-2 sm:px-6 [padding-bottom:max(0.5rem,env(safe-area-inset-bottom))]';
 
 function SafetyDetails({ dark = false, gymplan = false }: { dark?: boolean; gymplan?: boolean }) {
   return <details className={'group rounded-xl px-3 text-xs leading-relaxed ' + (dark ? 'border border-[#344157] bg-[#111D2D] text-[#F1C26D]' : 'border border-amber-200/70 bg-amber-50/60 text-amber-950')}>
     <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden"><ShieldCheck aria-hidden="true" className="size-4 shrink-0" /><span className="flex-1">Orientações de segurança</span><ChevronRight aria-hidden="true" className="size-4 shrink-0 group-open:rotate-90" /></summary>
+    {gymplan&&<p className="pb-2 font-semibold">{urgentSafety}</p>}
     <p className="pb-3">{gymplan ? gymplanSafety : safety} <a className="font-semibold underline" href="https://www.heart.org/en/healthy-living/exercise-and-physical-activity/fitness-basics/warm-up-cool-down" rel="noreferrer" target="_blank">Orientações de aquecimento e volta à calma (AHA)</a>.</p>
   </details>;
 }
@@ -329,6 +330,8 @@ function TimedStrengthProgram({gymplan=false}:{gymplan?:boolean}={}) {
   };
   const phase = runningPhases[clock.index];
   const nextPhase = runningPhases[clock.index + 1];
+  const gymplanRecovery = gymplan && phase?.kind === 'rest';
+  const gymplanRecoveryHasNext = gymplanRecovery && Boolean(nextPhase?.movement);
   const nextMovement=runningPhases.slice(clock.index+1).find(item=>item.kind==='work');
   useEffect(() => {
     // Each new phase starts at its timer and demonstration, even if the previous instructions were scrolled.
@@ -411,21 +414,21 @@ function TimedStrengthProgram({gymplan=false}:{gymplan?:boolean}={}) {
         {libraryLoading&&<p role="status">Carregando a biblioteca. As opções locais já estão disponíveis.</p>}
         {libraryError&&<p role="alert" className="text-amber-800">Biblioteca indisponível; você pode usar as opções locais do programa.</p>}
       </section>
-      <details className="funcional-setup-safety"><summary><ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-teal-700"/><span>Orientações de segurança</span><ChevronRight aria-hidden="true" className="size-4 shrink-0"/></summary><p>{gymplan?gymplanSafety:safety} Sem esforço máximo; reduza a velocidade se perder o controle. <a className="font-semibold underline" href="https://www.heart.org/en/healthy-living/exercise-and-physical-activity/fitness-basics/warm-up-cool-down" rel="noreferrer" target="_blank">Orientações AHA</a>.</p></details>
+      <details className="funcional-setup-safety"><summary><ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-teal-700"/><span>Orientações de segurança</span><ChevronRight aria-hidden="true" className="size-4 shrink-0"/></summary><p>{gymplan?gymplanSafety:safety} Sem esforço máximo; reduza a velocidade se perder o controle. {gymplan&&<strong>{urgentSafety} </strong>}<a className="font-semibold underline" href="https://www.heart.org/en/healthy-living/exercise-and-physical-activity/fitness-basics/warm-up-cool-down" rel="noreferrer" target="_blank">Orientações AHA</a>.</p></details>
     </>}
     {screen === 'player' && phase && <>
-      <section aria-label="Demonstração e execução" className="grid min-w-0 gap-2 md:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] md:items-start">
+      <section aria-label="Demonstração e execução" className={'grid min-w-0 gap-2 md:items-start '+(gymplanRecovery?'':'md:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]')}>
         <div key={phase.id} data-testid="funcional-demonstration-stage" data-phase-kind={phase.kind} className={"relative isolate min-w-0 overflow-hidden rounded-[1.65rem] "+(gymplan?(phase.movement?"gymplan-media-stage":"gymplan-recovery-stage"):"h-[clamp(220px,38dvh,320px)] sm:h-[clamp(255px,45dvh,470px)]")}>
           {gymplan?<GymPlan15Media phase={phase} running={running} dark={darkPlayer} nextPhase={nextPhase}/>:<Funcional15Media phase={phase} running={running} catalog={catalog} dark={darkPlayer} />}
         </div>
-        <section aria-label="Como executar" className={'min-w-0 px-1 py-0.5 ' + playerMuted}>
+        {!gymplanRecovery&&<section aria-label="Como executar" className={'min-w-0 px-1 py-0.5 ' + playerMuted}>
           <p className={'text-[12px] leading-snug sm:text-sm ' + playerText}>{phase.instruction}</p>{gymplan&&phase.movement?.equipment&&<p className={'mt-1 text-[11px] font-semibold ' + playerMuted}>Equipamento: {phase.movement.equipment}</p>}
           {((phase.movement?.technical_tips && phase.movement.technical_tips !== phase.instruction) || (phase.movement?.equipment && phase.movement.equipment.toLocaleLowerCase('pt-BR') !== 'peso corporal')) && <details key={phase.id} className="group text-xs">
             <summary className={'flex min-h-11 cursor-pointer list-none items-center gap-1 font-semibold [&::-webkit-details-marker]:hidden ' + playerAccent}>Técnica e adaptações <ChevronRight aria-hidden="true" className="size-3.5 group-open:rotate-90" /></summary>
             {phase.movement?.technical_tips && phase.movement.technical_tips !== phase.instruction && <p className="pb-1 leading-relaxed">{phase.movement.technical_tips}</p>}
             {phase.movement?.equipment && phase.movement.equipment.toLocaleLowerCase('pt-BR') !== 'peso corporal' && <p className="pb-1">Equipamento: {phase.movement.equipment}</p>}
           </details>}
-        </section>
+        </section>}
       </section>
       <section aria-label="Indicadores do treino" data-testid="funcional-metrics" className="grid min-w-0 grid-cols-2 gap-2 sm:gap-3">
         <div className={metricCard} role="progressbar" aria-label="Progresso do treino" aria-valuemin={0} aria-valuemax={totalSeconds} aria-valuenow={elapsed} aria-valuetext={format(elapsed) + ' de '+totalMinutes+' minutos programados'}>
@@ -435,14 +438,14 @@ function TimedStrengthProgram({gymplan=false}:{gymplan?:boolean}={}) {
           <p className={'text-[10px] font-bold leading-tight ' + playerMuted}>Estações</p><div className="flex min-w-0 items-center justify-between gap-1"><p title="Só conta estações executadas até o fim" data-testid="funcional-completed-stations" className={'text-[clamp(1rem,4.6vw,1.35rem)] font-bold tabular-nums ' + playerText}>{clock.completedWork.length}/{workStations}</p><MetricRing dark={darkPlayer} recovery fraction={clock.completedWork.length/workStations}/></div><p className={'text-[10px] leading-tight ' + playerMuted}>concluídas</p>
         </div>
       </section>
-      <section aria-label="Próxima fase" className={'flex min-h-11 items-center gap-2 border-t px-1 py-2 ' + playerLine}>
+      {!gymplanRecoveryHasNext&&<section aria-label="Próxima fase" className={'flex min-h-11 items-center gap-2 border-t px-1 py-2 ' + playerLine}>
         <div className="min-w-0 flex-1">
           <p className={'text-[10px] font-bold uppercase tracking-wide ' + playerRecovery}>A seguir</p>
           <p className={'break-words text-[17px] font-semibold leading-tight ' + playerText}>{nextPhase?.name || 'Registro da sessão'}</p>
           {nextMovement && nextMovement !== nextPhase && <p className={'break-words text-[11px] ' + playerMuted}>Depois: {nextMovement.name}</p>}
         </div>
         {nextPhase && <span className={'shrink-0 text-[clamp(1.3rem,5vw,1.7rem)] font-bold tabular-nums ' + (nextPhase.kind === 'rest' || nextPhase.kind === 'cooldown' ? playerRecovery : playerText)}>{format(nextPhase.seconds)}</span>}
-      </section>
+      </section>}
       <SafetyDetails dark={darkPlayer} gymplan={gymplan} />
     </>}
     {screen === 'summary' && <section className={card + ' space-y-4'}>
@@ -457,7 +460,7 @@ function TimedStrengthProgram({gymplan=false}:{gymplan?:boolean}={}) {
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     </div>
     {immersive && <div data-testid="funcional-action-dock" role="group" aria-label={screen === 'setup' ? 'Iniciar o treino' : 'Controles do treino'} inert={screen==='setup'&&setupSheet!==null} aria-hidden={screen==='setup'&&setupSheet!==null?true:undefined} className={screen === 'setup' ? actionDock+' funcional-setup-dock' : 'shrink-0 border-t px-4 pt-1.5 sm:px-6 [padding-bottom:max(0.5rem,env(safe-area-inset-bottom))] ' + playerLine + ' funcional-glass-dock'}>
-      <p className={'mb-1 text-[11px] font-medium leading-tight ' + (screen === 'player' ? (darkPlayer ? 'text-[#D8C4A4]' : 'text-[#80500E]') : 'text-[#80500E]')}>{urgentSafety}</p>
+      {!gymplan&&<p className={'mb-1 text-[11px] font-medium leading-tight ' + (screen === 'player' ? (darkPlayer ? 'text-[#D8C4A4]' : 'text-[#80500E]') : 'text-[#80500E]')}>{urgentSafety}</p>}
       {screen === 'setup' ? <button type="button" className="funcional-glass-primary funcional-setup-start" onClick={start}><Play aria-hidden="true" className="size-5"/><span>Iniciar treino · {totalMinutes} min</span></button> : <>
         <div className="mx-auto grid max-w-md grid-cols-3 items-end gap-2 text-center">
           <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={clock.index === 0 || confirmEnd} onClick={() => setClock(c=>moveHybridClock(c,runningPhases,-1,performance.now()))}><span className={'grid size-[54px] place-items-center rounded-full ' + glassControl}><SkipBack aria-hidden="true" className="size-6"/></span>Voltar fase</button>
