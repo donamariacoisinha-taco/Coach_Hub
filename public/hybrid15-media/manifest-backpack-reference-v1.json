@@ -1,0 +1,106 @@
+{
+  "exercise": "Remada com mochila leve",
+  "source": "ChatGPT ImageGen (geração própria, sem API paga)",
+  "sourceUrl": "https://chatgpt.com/",
+  "termsUrl": "https://openai.com/policies/terms-of-use/",
+  "description": "Duas posições estáticas (inicial com braços estendidos e final com cotovelos para trás), coluna neutra e inclinação sustentada. Não é demonstração em movimento. O MP4 contém imagem fixa apenas para manter o relógio da narração, AAC original copiado integralmente, com os mesmos offsets e duração. O vídeo antigo permanece no repositório e pode ser carregado somente como áudio oculto se o novo contêiner falhar. Movimento contínuo correto ainda pendente.",
+  "videos": [
+    {
+      "seconds": 25,
+      "original": {
+        "file": "remada-mochila-25s.mp4",
+        "bytes": 3172337,
+        "sha256": "713805aedc02e401d26628879635bdf704e8e8c99468f31a2587edbe34933f4c",
+        "audioSha256": "a3581a725bf103235b06b50227923d5de6dbe6cdaab69bf38aa47b23dfb6a425",
+        "audioStart": "0.276780",
+        "audioDuration": "24.729252",
+        "videoDuration": "25.000000",
+        "formatDuration": "25.006032"
+      },
+      "updated": {
+        "file": "remada-mochila-reference-v1-25s.mp4",
+        "bytes": 545582,
+        "sha256": "e012c8b1d85b350fd0dcce1dfc73dc7a9220254fe77be94995f92e7d69fb835b",
+        "audioSha256": "a3581a725bf103235b06b50227923d5de6dbe6cdaab69bf38aa47b23dfb6a425",
+        "audioStart": "0.276780",
+        "audioDuration": "24.729252",
+        "videoDuration": "25.000000",
+        "formatDuration": "25.006032"
+      }
+    },
+    {
+      "seconds": 30,
+      "original": {
+        "file": "remada-mochila-30s.mp4",
+        "bytes": 3750409,
+        "sha256": "91922bbec73e61bf42d34f1fa7e3c19a298cf670466c6e5494588716ddf84a48",
+        "audioSha256": "6d7803ec9379c224abb51a0d16591585f1b19e473bc78c5a923cedc39450a5f9",
+        "audioStart": "0.276780",
+        "audioDuration": "29.744762",
+        "videoDuration": "30.000000",
+        "formatDuration": "30.021542"
+      },
+      "updated": {
+        "file": "remada-mochila-reference-v1-30s.mp4",
+        "bytes": 555544,
+        "sha256": "1f3bfd359d70bccb68a457998f5f329cedda6481224a9e689c5d81d4e2c8a957",
+        "audioSha256": "6d7803ec9379c224abb51a0d16591585f1b19e473bc78c5a923cedc39450a5f9",
+        "audioStart": "0.276780",
+        "audioDuration": "29.744762",
+        "videoDuration": "30.000000",
+        "formatDuration": "30.021542"
+      }
+    },
+    {
+      "seconds": 35,
+      "original": {
+        "file": "remada-mochila-35s.mp4",
+        "bytes": 4325211,
+        "sha256": "14cbf7ce63b817ebe2edfe5eb372dcf1e77974e04d98bdaf1d770de2e8c345ff",
+        "audioSha256": "b1f40679c9f13e32900c6555d80bdf79c2310bd8d7bf13f44480357cc3e774f9",
+        "audioStart": "0.276780",
+        "audioDuration": "34.737052",
+        "videoDuration": "35.000000",
+        "formatDuration": "35.013832"
+      },
+      "updated": {
+        "file": "remada-mochila-reference-v1-35s.mp4",
+        "bytes": 630198,
+        "sha256": "f6c76f724295d648508ce81a5d65f23fb88a02141b96789bf038dec13330cd11",
+        "audioSha256": "b1f40679c9f13e32900c6555d80bdf79c2310bd8d7bf13f44480357cc3e774f9",
+        "audioStart": "0.276780",
+        "audioDuration": "34.737052",
+        "videoDuration": "35.000000",
+        "formatDuration": "35.013832"
+      }
+    },
+    {
+      "seconds": 40,
+      "original": {
+        "file": "remada-mochila-40s.mp4",
+        "bytes": 4838698,
+        "sha256": "8dc97ae35702f12c9e722b4472ce39d8f49b8d44ecc8c35d3395f13702588c84",
+        "audioSha256": "c9e9cbe326ae8774071834d327863c7584aa8d8d748986207db9531f08570466",
+        "audioStart": "0.276780",
+        "audioDuration": "39.729342",
+        "videoDuration": "40.000000",
+        "formatDuration": "40.006122"
+      },
+      "updated": {
+        "file": "remada-mochila-reference-v1-40s.mp4",
+        "bytes": 640323,
+        "sha256": "2c32447cfeee758d43b110341975eb08233423f06fc75ade5845aad1ddeb93a5",
+        "audioSha256": "c9e9cbe326ae8774071834d327863c7584aa8d8d748986207db9531f08570466",
+        "audioStart": "0.276780",
+        "audioDuration": "39.729342",
+        "videoDuration": "40.000000",
+        "formatDuration": "40.006122"
+      }
+    }
+  ],
+  "poster": {
+    "file": "remada-mochila-reference-v1-poster.webp",
+    "bytes": 79050,
+    "sha256": "4850f18c94a0fc6a454dc81b54f6385b603a239212b4e860d2b208cb5c38e5b6"
+  }
+}

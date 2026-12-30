@@ -60,7 +60,7 @@ describe('Acesso ao Híbrido 15', () => {
     }
   });
   it('associa os 27 vídeos originais às quatro semanas e alternativa 35/25', () => {
-    const names: Record<string,string> = {'warm-1':'marcha-no-lugar','warm-2':'mobilidade-shared-v4','warm-3':'passo-lateral','station-1':'agachamento-cadeira','station-2':'flexao-inclinada-pexels-v1','station-3':'remada-mochila','station-4':'marcha-rapida-shared-v4','station-5':'dead-bug-owngym-v1','cool-1':'panturrilha-owngym-v1','cool-2':'quadriceps','cool-3':'peito','cool-4':'posterior'};
+    const names: Record<string,string> = {'warm-1':'marcha-no-lugar','warm-2':'mobilidade-shared-v4','warm-3':'passo-lateral','station-1':'agachamento-cadeira','station-2':'flexao-inclinada-pexels-v1','station-3':'remada-mochila-reference-v1','station-4':'marcha-rapida-shared-v4','station-5':'dead-bug-owngym-v1','cool-1':'panturrilha-owngym-v1','cool-2':'quadriceps','cool-3':'peito','cool-4':'posterior'};
     const used = new Set<string>();
     for (const [week,alternative] of [[1,false],[2,false],[3,false],[4,false],[4,true]] as const) {
       const plan = hybridPlan(week,alternative);
@@ -147,6 +147,27 @@ describe('Acesso ao Híbrido 15', () => {
       expect(video.muted).toBe(false);
       unmount();
     }
+  });
+  it('exibe remada como posições estáticas e mantém a narração original sem mostrar a técnica incorreta',()=>{
+    const phase=hybridPlan(1).find(p=>p.kind==='work'&&p.station===3)!;
+    const onVideoProgress=vi.fn();
+    render(<Hybrid15Media phase={phase} running narration onNarrationChange={vi.fn()} onVideoProgress={onVideoProgress}/>);
+    const media=screen.getByLabelText('Narração sincronizada: '+phase.name) as HTMLVideoElement;
+    expect(media.getAttribute('src')).toBe('/hybrid15-media/remada-mochila-reference-v1-25s.mp4');
+    expect(media.className).toContain('opacity-0');
+    expect(screen.getByRole('img',{name:/Posições de referência da remada/}).getAttribute('src')).toBe('/hybrid15-media/remada-mochila-reference-v1-poster.webp');
+    expect(screen.getByText('POSIÇÕES NARRADAS')).toBeTruthy();
+    expect(screen.getByText(/imagem fixa · narração sincronizada/)).toBeTruthy();
+    expect(screen.queryByText('VÍDEO GUIADO')).toBeNull();
+    media.currentTime=7;fireEvent.timeUpdate(media);
+    expect(onVideoProgress).toHaveBeenLastCalledWith(phase.id,7,false);
+    fireEvent.error(media);
+    expect(media.getAttribute('src')).toBe('/hybrid15-media/remada-mochila-25s.mp4');
+    expect(media.className).toContain('opacity-0');
+    expect(screen.getByRole('img',{name:/Posições de referência da remada/}).getAttribute('src')).toBe('/hybrid15-media/remada-mochila-reference-v1-poster.webp');
+    fireEvent.loadedMetadata(media);
+    expect(media.currentTime).toBe(7);
+    expect(media.muted).toBe(false);
   });
   it('segue o tempo real do vídeo e muda de fase somente quando termina', () => {
     render(<Hybrid15 />);

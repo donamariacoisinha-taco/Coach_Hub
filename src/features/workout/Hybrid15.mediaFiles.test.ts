@@ -91,6 +91,24 @@ describe('Arquivos originais aprovados do Híbrido 15', () => {
       expect(createHash('sha256').update(poster).digest('hex')).toBe(e.poster.sha256);
     }
   });
+  it('verifica as quatro referências estáticas narradas da remada, incluindo áudio byte a byte e duração originais',()=>{
+    const extra=JSON.parse(readFileSync(resolve(process.cwd(),'public/hybrid15-media/manifest-backpack-reference-v1.json'),'utf8'));
+    expect(extra.videos.map(v=>v.seconds)).toEqual([25,30,35,40]);
+    expect(extra.description).toContain('Não é demonstração em movimento');
+    for(const v of extra.videos){
+      for(const media of [v.original,v.updated]){
+        const bytes=readFileSync(resolve(process.cwd(),'public/hybrid15-media',media.file));
+        expect(bytes.length).toBe(media.bytes);
+        expect(createHash('sha256').update(bytes).digest('hex')).toBe(media.sha256);
+      }
+      for(const field of ['audioSha256','audioStart','audioDuration','videoDuration','formatDuration'])expect(v.updated[field]).toBe(v.original[field]);
+      const phase=hybridPlan(1).find(p=>p.kind==='work'&&p.station===3)!;
+      expect(videoForPhase({...phase,seconds:v.seconds})).toBe('/hybrid15-media/'+v.updated.file);
+      expect(originalHybridVideoForPhase({...phase,seconds:v.seconds})).toBe('/hybrid15-media/'+v.original.file);
+    }
+    const poster=readFileSync(resolve(process.cwd(),'public/hybrid15-media',extra.poster.file));
+    expect(createHash('sha256').update(poster).digest('hex')).toBe(extra.poster.sha256);
+  });
   it('não desconta tempo de carregamento nem pausa em vídeo; avanço ocorre somente no fim', () => {
     const phases=hybridPlan(1);
     let clock=resumeHybridClock(initialHybridClock(phases),phases,0);
