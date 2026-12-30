@@ -21,6 +21,20 @@ describe('Demonstração do Funcional 15', () => {
     expect(screen.getByRole('img',{name:'Demonstração: Flexão de braços'}).getAttribute('src')).toContain('push-up.webp');
     expect(screen.getByText('Ilustração realista · posições de referência')).toBeTruthy();
   });
+  it('usa demonstração real de flexão pike, credita fonte e licença e conserva fallback',()=>{
+    const phase=funcionalPlan('high').find(p=>p.movement?.id==='funcional15:pike-push-up')!;
+    const demos=funcionalMediaCandidates(phase,[]);
+    expect(demos[0]).toMatchObject({url:'/funcional15-media/pike-push-up-wikimedia-v1.mp4',source:'real',poster:'/funcional15-media/pike-push-up-wikimedia-v1.webp'});
+    expect(demos.find(d=>d.kind==='image')?.url).toContain('pike-push-up.webp');
+    render(<Funcional15Media phase={phase} running={false} catalog={[]}/>);
+    const video=screen.getByLabelText('Demonstração: '+phase.name);
+    expect(video.getAttribute('src')).toContain('pike-push-up-wikimedia-v1.mp4');
+    expect(screen.getByText('Danielflefil — Pike Push Ups.gif').getAttribute('href')).toBe('https://commons.wikimedia.org/wiki/File:Pike_Push_Ups.gif');
+    expect(screen.getByText('CC BY-SA 4.0').getAttribute('href')).toBe('https://creativecommons.org/licenses/by-sa/4.0/');
+    expect(screen.getByText(/GIF convertido em MP4 e pôster WebP/)).toBeTruthy();
+    fireEvent.error(video);
+    expect(screen.getByRole('img',{name:'Demonstração: '+phase.name}).getAttribute('src')).toContain('pike-push-up.webp');
+  });
   it('não inventa mídia quando o catálogo troca por movimento parecido', () => {
     const movement={...FUNCIONAL_STANDARD[1],id:'catalog-push',name:'Flexão inclinada',image_url:'/exact-image.webp',video_url:undefined};
     const phase: FuncionalPhase={id:'custom',kind:'work',name:movement.name,seconds:40,instruction:'',movement};
