@@ -91,6 +91,10 @@ describe('Vídeos GymPlan revisados e alternativas silenciosas',()=>{
     expect(m.clips.map((c:any)=>c.id)).toEqual(['gentle-march','light-jog']);
     for(const c of m.clips){
       expect(c.source).toBe('real');expect([c.width,c.height,c.tracks]).toEqual([1232,814,1]);
+      expect([c.sar,c.dar]).toEqual(['1:1','56:37']);
+      const encoded=readFileSync(resolve(root,c.file));
+      const pasp=encoded.indexOf('pasp');expect(pasp).toBeGreaterThan(0);
+      expect(encoded.readUInt32BE(pasp+4)).toBe(1);expect(encoded.readUInt32BE(pasp+8)).toBe(1);
       expect(createHash('sha256').update(readFileSync(resolve(root,c.file))).digest('hex')).toBe(c.videoSha256);
       expect(createHash('sha256').update(readFileSync(resolve(root,c.poster))).digest('hex')).toBe(c.posterSha256);
       expect(c.licenseUrl).toBe('https://www.pexels.com/license/');
