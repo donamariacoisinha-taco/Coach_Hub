@@ -1,3 +1,4 @@
+import {SavedTimedSummary} from './SavedWorkoutSummary';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play, ShieldCheck, Moon, Sun, SkipBack, SkipForward, RotateCcw, MoreHorizontal, ArrowLeftRight, BookOpen, X, Volume2, VolumeX, Image as ImageIcon, CheckCircle2, Timer, Flame, Flag } from 'lucide-react';
 import { useNavigation } from '../../navigation/navigation';
@@ -12,7 +13,7 @@ import { ExerciseReplaceScreen } from '../../components/ExerciseReplaceScreen';
 import { selectSetupDemo, SetupPreviewThumbnail, WorkoutSetupPreview } from './WorkoutSetupPreview';
 import { Hiit15Media, HiitMediaAttribution, hiitMediaCandidates, type HiitMediaInfo } from './Hiit15Media';
 import type { Exercise } from '../../types';
-import { hybridProgress, initialHybridClock, restartHybridClock, moveHybridClock, pauseHybridClock, resumeHybridClock, tickHybridClock, HYBRID_PHASE_LABEL, type HybridClock } from '../../domain/workout/hybrid15';
+import { hybridProgress, initialHybridClock, restartHybridClock, timedExecutionTotals, moveHybridClock, pauseHybridClock, resumeHybridClock, tickHybridClock, HYBRID_PHASE_LABEL, type HybridClock } from '../../domain/workout/hybrid15';
 import { defaultHiitPreference, enrichHiitExercise, HIIT_ALTERNATIVES, HIIT_DESCRIPTION, HIIT_LEVELS, HIIT_STANDARD, HIIT_TITLE, hiitPlan, readHiitHistory, readHiitPreference, saveHiitPreference, saveHiitSession, type HiitPhase, type HiitExercise, type HiitPreference, type HiitSession } from '../../domain/workout/hiit15';
 import { accrueHiitEnergy, discardCurrentHiitEnergy, estimateActiveHiitCalories, hasPersonalRestingEstimate, plannedHiitEnergy, zeroHiitEnergy, type EnergyProfile } from '../../domain/workout/hiit15Energy';
 
@@ -406,7 +407,7 @@ export default function Hiit15() {
   const save = () => {
     if (!user || !sessionId || effort === '' || sessionOwner.current !== user) return;
     try {
-      saveHiitSession(localStorage, user, { id: sessionId, completedAt: new Date().toISOString(), level: preference.level, names: runningPhases.filter(p => p.kind === 'work' && p.round === 1).map(p => p.name), completedStations: clock.completedWork.length, status: done ? 'complete' : 'partial', effort });
+      saveHiitSession(localStorage, user, { ...timedExecutionTotals(clock),calories:liveKcal??null, id: sessionId, completedAt: new Date().toISOString(), level: preference.level, names: runningPhases.filter(p => p.kind === 'work' && p.round === 1).map(p => p.name), completedStations: clock.completedWork.length, status: done ? 'complete' : 'partial', effort });
       setScreen('saved'); setError('');
     } catch { setError('Não foi possível salvar a sessão neste aparelho. Tente novamente.'); }
   };
@@ -536,7 +537,7 @@ export default function Hiit15() {
         {confirmDiscard ? <div role="group" aria-label="Confirmar descarte" className={'space-y-2 rounded-xl border p-3 '+playerSurface+' '+playerLine}><p className={'text-sm '+playerText}>Descartar esta sessão sem salvar? Seu histórico anterior não será alterado.</p><div className="grid grid-cols-2 gap-2"><button type="button" className={secondary} onClick={() => setConfirmDiscard(false)}>Cancelar</button><button type="button" className={primary + ' !bg-red-700'} onClick={discard}>Descartar sessão</button></div></div> : <button type="button" className="hiit-result-discard" onClick={() => setConfirmDiscard(true)}>Voltar à ficha sem salvar</button>}
       </div>
     </section>}
-    {screen === 'saved' && <section className="hiit-result" data-result="complete"><div className="hiit-result-hero"><div className="hiit-result-emblem" aria-hidden="true"><CheckCircle2 size={38}/></div><h2 className={'hiit-result-heading '+playerText}>Sessão registrada</h2><p className={playerMuted}>Inclua dias de recuperação entre sessões intensas.</p></div><div className="hiit-result-actions"><button className="hiit-result-save" onClick={() => navigate('history', { tab: 'timed' })}>Ver histórico</button><button className="hiit-result-discard" onClick={() => navigate('dashboard')}>Voltar ao início</button></div></section>}
+    {screen === 'saved' && <section className="hiit-result"><SavedTimedSummary metrics={{...timedExecutionTotals(clock),completed:clock.completedWork.length,planned:10,effort:effort===''?null:effort,calories:liveKcal,partial:!done}} dark={darkPlayer}/><div className="hiit-result-actions"><button className="hiit-result-save" onClick={() => navigate('history', { tab: 'timed' })}>Ver histórico</button><button className="hiit-result-discard" onClick={() => navigate('dashboard')}>Voltar ao início</button></div></section>}
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     </div>
     {immersive && <div data-testid="hiit-action-dock" role="group" aria-label={screen === 'setup' ? 'Iniciar o treino' : 'Controles do treino'} inert={hiddenBySheet} aria-hidden={hiddenBySheet?true:undefined} className={screen === 'setup' ? actionDock+' hiit-setup-dock' : 'hiit-player-dock shrink-0 border-t ' + playerLine + ' hiit-glass-dock'}>

@@ -14,20 +14,23 @@ import { exerciseApi } from "../lib/api/exerciseApi";
 import { calculatePR } from "../domain/progression/progressionEngine";
 import { getProgressInsights } from "../domain/progression/progressInsights";
 import { getGuestDashboard } from "../lib/guest/guestPersistence";
+import {SavedStrengthMetrics,type SavedSetLog} from "../features/workout/SavedWorkoutSummary";
 
 interface VictoryScreenProps {
   historyId: string;
   duration: number;
   exercisesCount: number;
   knownVolume?: number;
+  savedLogs?: SavedSetLog[];
   partial?: boolean;
   onDone?: () => void;
   onReturn?: () => void;
 }
 
-export const VictoryScreen: React.FC<VictoryScreenProps> = ({ historyId, duration, exercisesCount, knownVolume = 0, partial = false, onDone, onReturn }) => {
+export const VictoryScreen: React.FC<VictoryScreenProps> = ({ historyId, duration, exercisesCount, knownVolume = 0,savedLogs, partial = false, onDone, onReturn }) => {
   const { navigate } = useNavigation();
   const [totalVolume, setTotalVolume] = useState(0);
+  const [registeredLogs,setRegisteredLogs]=useState<SavedSetLog[]|undefined>(savedLogs);
   const [streak, setStreak] = useState(0);
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [feedback, setFeedback] = useState("");
@@ -40,10 +43,9 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({ historyId, duratio
         if (historyId.startsWith('guest-history-')) {
           const dashboard = getGuestDashboard();
           const latest = dashboard.history?.[0];
-          const performance = latest?.performance || {};
-          const volume = Object.values(performance).flatMap((sets: any) => sets || [])
-            .reduce((sum: number, set: any) => sum + Number(set.weight || 0) * Number(set.reps || 0), 0);
-          setTotalVolume(volume);
+          const logs=savedLogs??latest?.workout_sets_logs;
+          if(Array.isArray(logs)){setRegisteredLogs(logs);setTotalVolume(logs.reduce((sum:number,set:SavedSetLog)=>sum+(Number(set.weight_achieved||0)*Number(set.reps_achieved||0)),0))}
+          else setTotalVolume(knownVolume);
           setStreak(new Set((dashboard.history || []).map((item: any) =>
             new Date(item.completed_at).toDateString())).size);
           setFeedback('Sessão salva localmente');
@@ -59,7 +61,8 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({ historyId, duratio
         ]);
         
         const volume = logs.reduce((acc: number, curr: any) => acc + (Number(curr.weight_achieved) * Number(curr.reps_achieved) || 0), 0);
-        setTotalVolume(volume > 0 ? volume : knownVolume);
+        setTotalVolume(volume);
+        setRegisteredLogs(savedLogs??logs);
 
         // 2. Streak
         const currentStreak = calculateStreak(history.map((h: any) => h.completed_at));
@@ -110,15 +113,15 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({ historyId, duratio
       }
     }
     loadStats();
-  }, [historyId, knownVolume]);
+  }, [historyId, knownVolume,savedLogs]);
 
   return (
-    <div className="fixed inset-0 z-[2000] bg-white flex flex-col items-center justify-center p-8 text-center overflow-y-auto">
+    <div className="fixed inset-0 z-[2000] bg-white flex flex-col items-center justify-start p-4 sm:p-8 text-center overflow-y-auto">
       <motion.div
         initial={{ scale: 0.8, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: "spring", damping: 15 }}
-        className="w-24 h-24 bg-slate-50 rounded-[2.5rem] flex items-center justify-center text-slate-900 mb-10"
+        className="w-24 h-24 bg-slate-50 rounded-[2.5rem] flex items-center justify-center text-slate-900 mb-4"
       >
         <CheckCircle2 size={40} strokeWidth={2.5} />
       </motion.div>
@@ -145,7 +148,7 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({ historyId, duratio
         </motion.div>
       )}
 
-      <div className="grid grid-cols-2 gap-4 w-full max-w-xs mt-12">
+      <div className="grid grid-cols-2 gap-4 w-full max-w-xs mt-6">
         <motion.div
           initial={{ x: -20, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
@@ -168,6 +171,7 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({ historyId, duratio
         </motion.div>
       </div>
 
+      {registeredLogs!==undefined&&<div className="w-full max-w-2xl mt-4"><SavedStrengthMetrics logs={registeredLogs}/></div>}
       <AnimatePresence>
         {achievements.length > 0 && (
           <motion.div 
@@ -206,7 +210,7 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({ historyId, duratio
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ delay: 0.7 }}
-        className="mt-16 w-full max-w-xs space-y-4"
+        className="mt-6 w-full max-w-xs space-y-4"
       >
         <button 
           onClick={() => {
@@ -237,7 +241,7 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({ historyId, duratio
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1.2 }}
-        className="mt-12 flex items-center gap-2 text-[9px] font-bold uppercase tracking-widest text-green-500"
+        className="mt-6 flex items-center gap-2 text-[9px] font-bold uppercase tracking-widest text-green-500"
       >
         <CheckCircle2 size={12} />
         Sessão salva com sucesso

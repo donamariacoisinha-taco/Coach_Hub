@@ -100,6 +100,7 @@ export function saveHiitPreference(storage: StoragePort, user: string, preferenc
 export interface HiitSession {
   id: string; completedAt: string; level: HiitLevel; names: string[];
   completedStations: number; status: 'complete' | 'partial'; effort: number;
+  activeSeconds?:number; recoverySeconds?:number; calories?:[number,number]|null;
 }
 export function readHiitHistory(storage: StoragePort, user: string): HiitSession[] {
   if (!user) return [];

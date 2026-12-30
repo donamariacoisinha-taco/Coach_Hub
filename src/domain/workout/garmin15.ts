@@ -26,7 +26,7 @@ export function garminCue(phase:GarminPhase,remaining:number):{key:string;text:s
  if(remaining<=30)return{key:'30',text:'Metade do tempo. '+phase.movement?.cue};
  return{key:'start',text:phase.name+'. '+phase.instruction};
 }
-export type GarminSession={id:string;date:string;elapsedSeconds:number;completedStations:number;effort:number|null;calories:[number,number]|null};
+export type GarminSession={id:string;date:string;elapsedSeconds:number;completedStations:number;effort:number|null;calories:[number,number]|null;activeSeconds?:number;recoverySeconds?:number};
 export function readGarminHistory(storage:Pick<Storage,'getItem'>,user:string):GarminSession[]{
  if(!user)return [];
  const data:unknown=JSON.parse(storage.getItem('kyron:garmin15:history:v1:'+encodeURIComponent(user))||'[]');

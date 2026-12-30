@@ -54,6 +54,7 @@ import { saveSet } from "../../lib/saveSet";
 import { getNextSetDecision, getPreSetHint } from "../../domain/progression/progressionEngine";
 import { getEmotionalFeedback } from "../../domain/feedback/feedbackEngine";
 import { VictoryScreen } from "../../components/VictoryScreen";
+import type {SavedSetLog} from "./SavedWorkoutSummary";
 import { workoutEngine } from "../../domain/workout/workoutEngine";
 import { resolveResumeSetNumber, shouldConfirmPartialBeforeTerminalSet, computeSessionExerciseDiff, computeWorkoutCompletionSummary } from "../../domain/workout/workoutReliability";
 import { imagePrefetcher } from "../../lib/utils/imagePrefetcher";
@@ -826,6 +827,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   }, [memoryLoadSuggestion, exercises, currentIndex, activeSetsData]);
 
   const [showExitModal, setShowExitModal] = useState(false);
+  const [naturalFinishPending,setNaturalFinishPending]=useState(false);
+  const finishDecisionAt=useRef<number|null>(null);
+  const [finalSavedLogs,setFinalSavedLogs]=useState<SavedSetLog[]|undefined>();
   const [showEvolutionModal, setShowEvolutionModal] = useState(false);
   const [savePrompt, setSavePrompt] = useState<{
     exObj: any;
@@ -2468,12 +2472,12 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
   // Timers
   useEffect(() => {
-    if (!startTime || isFinished) return;
+    if (!startTime || isFinished || naturalFinishPending) return;
     const interval = setInterval(() => {
       setWorkoutDuration(Math.floor((Date.now() - startTime) / 1000));
     }, 1000);
     return () => clearInterval(interval);
-  }, [startTime, isFinished]);
+  }, [startTime, isFinished,naturalFinishPending]);
 
   // Subtle Beep Helper
   const playTimerBeep = (isTerminal = false) => {
@@ -2649,7 +2653,10 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         setCompletedSetIndices(new Set()); 
       } else {
         log("[ADVANCE_WORKOUT] Workout Finished");
-        finishWorkout(true, true);
+        finishDecisionAt.current=Date.now();
+        try{localStorage.setItem('kyron:finish-choice:'+historyId,String(finishDecisionAt.current))}catch{/* in-memory choice remains */}
+        setNaturalFinishPending(true);
+        setShowExitModal(true);
       }
     } else {
       log("[ADVANCE_WORKOUT] Next Set");
@@ -3239,7 +3246,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     removedExecution.current.forEach(({ exercise, sets }) => sets.forEach((set: any) => logs.push({ history_id: histId, user_id: userId, exercise_id: exercise.exercise_id, set_number: set.set_number, weight_achieved: Number(set.weight), reps_achieved: Number(set.reps), rpe: set.rpe, rest_time: set.rest_time || null, rest_time_actual: set.rest_time_actual || null, set_type: set.type || SetType.NORMAL })));
     if (logs.length === 0) {
       log("[SAVE_WORKOUT_EMPTY] No sets to save");
-      return;
+      return logs;
     }
 
     // 2. Database Write (Batch)
@@ -3269,29 +3276,40 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       }
 
       log("[SAVE_WORKOUT_SUCCESS]");
+      return logs;
     } catch (err) {
       log("[SAVE_WORKOUT_ERROR]", err);
       throw err;
     }
   };
 
+  useEffect(()=>{
+    if(!historyId||!isSessionReady||isHydrating||isFinished||showEvolutionModal||sessionClosedRef.current)return;
+    try{
+      const pending=Number(localStorage.getItem('kyron:finish-choice:'+historyId));
+      if(Number.isFinite(pending)&&pending>0){finishDecisionAt.current=pending;setNaturalFinishPending(true);setShowExitModal(true)}
+    }catch{/* no recovery marker */}
+  },[historyId,isSessionReady,isHydrating,isFinished,showEvolutionModal]);
+
   const finishWorkout = async (isSuccess: boolean, completedNaturally = false, forcePartial = false) => {
     sessionClosedRef.current = true;
-    localStorage.removeItem(`workout_session_temp_${workoutId}`);
 
     const currentStore = useWorkoutStore.getState();
     const currentHistoryId = currentStore.historyId;
     const currentStartTime = currentStore.startTime;
 
     if (!currentHistoryId) {
+      sessionClosedRef.current=false;
       showError(new Error("Sessão não encontrada."));
       return;
     }
     
+    const endedAt=finishDecisionAt.current??Date.now();
+    let resolved=false;
     setFinishing(true);
     try {
       if (isGuestWorkout) {
-        const finalDuration = Math.round((Date.now() - (currentStartTime || Date.now())) / 60000);
+        const finalDuration = Math.round((endedAt - (currentStartTime || endedAt)) / 60000);
         if (isSuccess) {
           const completionMap = { ...completedSetsByExercise, [currentIndex]: completedSetIndices };
           const localPerformance = Object.fromEntries(Object.entries({
@@ -3299,20 +3317,20 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
             [currentIndex]: activeSetsData,
           }).map(([exerciseIndex, sets]: [string, any]) => {
             const completed = completionMap[Number(exerciseIndex)] || new Set<number>();
-            return [exerciseIndex, completedNaturally && Number(exerciseIndex) === currentIndex
-              ? sets
-              : (sets || []).filter((_: any, setIndex: number) => completed.has(setIndex))];
+            const confirmed=new Set([...(confirmedSetsRef.current[Number(exerciseIndex)]||[]),...Array.from<number>(completed)]);
+            return [exerciseIndex,(sets || []).filter((_: any, setIndex: number) => confirmed.has(setIndex))];
           }).filter(([, sets]: [string, any]) => sets.length > 0));
           if (Object.keys(localPerformance).length === 0 && !removedExecution.current.length) {
             throw new Error('Conclua ao menos uma série antes de salvar esta sessão.');
           }
-          finishGuestWorkout(workoutId, {
-            duration_seconds: Math.max(0, Math.round((Date.now() - (currentStartTime || Date.now())) / 1000)),
+          const savedDashboard=finishGuestWorkout(workoutId, {
+            duration_seconds: Math.max(0, Math.round((endedAt - (currentStartTime || endedAt)) / 1000)),
             exercises,
             removedExecution: removedExecution.current,
             performance: localPerformance,
             partial: forcePartial || !incompleteSummary.complete,
           });
+          setFinalSavedLogs((savedDashboard.history?.[0]?.workout_sets_logs||[]).map((log:any)=>({...log,exercise_name:log.exercise_name||exercises.find(ex=>ex.exercise_id===log.exercise_id)?.exercise_name})));
           setFinalWasPartial(forcePartial || !incompleteSummary.complete);
           setWorkoutDuration(finalDuration);
           setFinalDurationMinutes(finalDuration);
@@ -3331,18 +3349,19 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         localStorage.removeItem(`workout_continuity_state_${currentHistoryId}`);
         localStorage.removeItem(`workout_rest_start_${workoutId}`);
         localStorage.removeItem(`workout_rest_time_left_${workoutId}`);
+        resolved=true;
         return;
       }
       const u = await authApi.getUser();
       if (!u) throw new Error("Usuário não autenticado");
 
-      const finalDuration = Math.round((Date.now() - (currentStartTime || Date.now())) / 60000);
+      const finalDuration = Math.round((endedAt - (currentStartTime || endedAt)) / 60000);
 
       if (isSuccess) {
         // GUARANTEE PERSISTENCE BEFORE COMPLETING
-        await saveWorkoutExecution(currentHistoryId, u.id);
-
-        const finalExCount = Object.keys(workoutPerformance).length;
+        const savedLogs=await saveWorkoutExecution(currentHistoryId,u.id);
+        setFinalSavedLogs((savedLogs||[]).map(log=>({...log,exercise_name:exercises.find(ex=>ex.exercise_id===log.exercise_id)?.exercise_name||removedExecution.current.find(item=>item.exercise.exercise_id===log.exercise_id)?.exercise.exercise_name})));
+        const finalExCount = new Set((savedLogs||[]).map(log=>log.exercise_id)).size;
         
         // Only mark as finished if there are actually exercises recorded
         if (finalExCount > 0) {
@@ -3419,12 +3438,13 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         resetWorkout();
         navigate('dashboard');
       }
+      resolved=true;
     } catch (err) {
       sessionClosedRef.current = false;
       showError(err);
     } finally {
       setFinishing(false);
-      setShowExitModal(false);
+      if(resolved){try{localStorage.removeItem(`workout_session_temp_${workoutId}`)}catch{/* storage unavailable */}setShowExitModal(false);setNaturalFinishPending(false);finishDecisionAt.current=null;try{localStorage.removeItem('kyron:finish-choice:'+currentHistoryId)}catch{/* storage unavailable */}}
     }
   };
 
@@ -3866,6 +3886,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
           duration={finalDurationMinutes ?? Math.max(1, Math.round(workoutDuration / 60))}
           exercisesCount={exercises.length}
           knownVolume={liveTelemetry.volume}
+          savedLogs={finalSavedLogs}
           partial={finalWasPartial}
           onDone={() => { resetWorkout(); navigate('dashboard'); }}
           onReturn={() => setIsFinished(false)}
@@ -5627,10 +5648,10 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
               initial={{ opacity: 0 }} 
               animate={{ opacity: 1 }} 
               exit={{ opacity: 0 }} 
-              onClick={() => setShowExitModal(false)} 
+              onClick={() => {if(!naturalFinishPending)setShowExitModal(false)}} 
               className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" 
             />
-            <motion.div 
+            <motion.div role="dialog" aria-modal="true" aria-label={naturalFinishPending?"Escolha de finalização":"Interromper treino"}
               initial={{ scale: 0.9, opacity: 0, y: 20 }} 
               animate={{ scale: 1, opacity: 1, y: 0 }} 
               exit={{ scale: 0.9, opacity: 0, y: 20 }} 
@@ -5640,7 +5661,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                 <div className="w-16 h-16 bg-[#7BA7FF]/10 rounded-full flex items-center justify-center mb-6">
                   <Target size={32} className="text-[#7BA7FF]" />
                 </div>
-                <h3 className="text-xl font-[1000] text-slate-900 uppercase tracking-tighter mb-2">Interromper Treino?</h3>
+                <h3 className="text-xl font-[1000] text-slate-900 uppercase tracking-tighter mb-2">{naturalFinishPending?"Treino encerrado":"Interromper Treino?"}</h3>
                 <p className="text-sm text-slate-500 font-medium leading-relaxed mb-8">
                   {incompleteSummary.complete
                     ? 'Todas as séries foram concluídas. Deseja salvar e encerrar esta sessão?'
@@ -5659,7 +5680,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                 
                 <div className="w-full space-y-3">
                   <button 
-                    onClick={() => finishWorkout(true, false, !incompleteSummary.complete)}
+                    onClick={() => finishWorkout(true, naturalFinishPending&&incompleteSummary.complete, !incompleteSummary.complete)}
                     disabled={finishing || incompleteSummary.completedSets === 0}
                     className="w-full py-4 bg-[#7BA7FF] text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg shadow-[#7BA7FF]/25 active:scale-95 transition-all flex items-center justify-center gap-2"
                   >
@@ -5674,12 +5695,12 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                   >
                     Descartar
                   </button>
-                  <button 
+                  {!naturalFinishPending&&<button 
                     onClick={() => setShowExitModal(false)}
                     className="w-full py-2 text-slate-300 font-black text-[10px] uppercase tracking-widest hover:text-slate-500 transition-colors"
                   >
                     Cancelar
-                  </button>
+                  </button>}
                 </div>
               </div>
             </motion.div>

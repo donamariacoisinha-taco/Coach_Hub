@@ -82,20 +82,36 @@ export function hybridPlan(week: HybridWeek, alternative = false, gymPlanSelecti
 export const hybridDuration = (phases: HybridPhase[]) => phases.reduce((total, p) => total + p.seconds, 0);
 export interface HybridClock {
   index: number; remainingMs: number; endAt: number | null; completedWork: string[];
+  recordedMs?: {active:number;recovery:number};
 }
 export function initialHybridClock(phases: HybridPhase[]): HybridClock {
   return { index: 0, remainingMs: (phases[0]?.seconds ?? 0) * 1000, endAt: null, completedWork: [] };
 }
+export function addRecordedPhaseTime(clock:HybridClock,phase:HybridPhase|undefined,ms:number):HybridClock{
+ if(!phase||!Number.isFinite(ms)||ms<=0)return clock;
+ const recorded=clock.recordedMs||{active:0,recovery:0};
+ const key=phase.kind==='rest'||phase.kind==='round-break'?'recovery':'active';
+ return {...clock,recordedMs:{...recorded,[key]:recorded[key]+ms}};
+}
+export function timedExecutionTotals(clock:HybridClock){
+ const data=clock.recordedMs||{active:0,recovery:0};
+ return {activeSeconds:Math.floor(Math.max(0,data.active)/1000),recoverySeconds:Math.floor(Math.max(0,data.recovery)/1000)};
+}
 export function tickHybridClock(clock: HybridClock, phases: HybridPhase[], now: number): HybridClock {
   if (clock.endAt === null || clock.index >= phases.length) return clock;
+  let recorded=clock, deltaMs=Math.max(0,now-(clock.endAt-clock.remainingMs));
+  for(let i=clock.index;i<phases.length&&deltaMs>0;i++){
+    const used=Math.min(deltaMs,i===clock.index?clock.remainingMs:phases[i].seconds*1000);
+    recorded=addRecordedPhaseTime(recorded,phases[i],used);deltaMs-=used;
+  }
   let { index, endAt, completedWork } = clock;
   while (index < phases.length && now >= endAt) {
     if (phases[index].kind === 'work' && !completedWork.includes(phases[index].id)) completedWork = [...completedWork, phases[index].id];
     index++;
-    if (index >= phases.length) return { index, remainingMs: 0, endAt: null, completedWork };
+    if (index >= phases.length) return { ...recorded,index, remainingMs: 0, endAt: null, completedWork };
     endAt += phases[index].seconds * 1000;
   }
-  return { index, remainingMs: Math.max(0, endAt - now), endAt, completedWork };
+  return { ...recorded,index, remainingMs: Math.max(0, endAt - now), endAt, completedWork };
 }
 export function resumeHybridClock(clock: HybridClock, phases: HybridPhase[], now: number): HybridClock {
   if (clock.endAt !== null || clock.index >= phases.length) return clock;
@@ -109,7 +125,7 @@ export function moveHybridClock(clock: HybridClock, phases: HybridPhase[], delta
   const index = Math.max(0, Math.min(phases.length, current.index + delta));
   const remainingMs = (phases[index]?.seconds ?? 0) * 1000;
   const completedWork = delta < 0 ? current.completedWork.filter(id => phases.findIndex(p => p.id === id) < index) : current.completedWork;
-  return { index, remainingMs, completedWork, endAt: current.endAt !== null && index < phases.length ? now + remainingMs : null };
+  return { ...current,index, remainingMs, completedWork, endAt: current.endAt !== null && index < phases.length ? now + remainingMs : null };
 }
 /** Restart only the visible phase. The preceding completion ledger and pause
  * state survive; unlike back/skip this never changes the phase index. */
@@ -117,7 +133,11 @@ export function restartHybridClock(clock:HybridClock, phases:readonly HybridPhas
   const phase=phases[clock.index];
   if(!phase||!Number.isFinite(now))return clock;
   const remainingMs=phase.seconds*1000;
+  const elapsed=Math.max(0,Math.min(remainingMs,remainingMs-clock.remainingMs));
+  const recorded=clock.recordedMs;
+  const key=phase.kind==='rest'||phase.kind==='round-break'?'recovery':'active';
   return {...clock,remainingMs,endAt:clock.endAt===null?null:now+remainingMs,
+    ...(recorded?{recordedMs:{...recorded,[key]:Math.max(0,recorded[key]-elapsed)}}:{}),
     completedWork:clock.completedWork.filter(id=>id!==phase.id)};
 }
 export function hybridProgress(clock: HybridClock, phases: HybridPhase[]) {
@@ -129,6 +149,7 @@ export interface HybridSession {
   status: 'complete' | 'partial'; stations: string[]; rounds: number;
   effort: number; reps: Record<string, number>; notes: string; discomfort: boolean;
   stationNames?: Record<string,string>;
+  activeSeconds?:number; recoverySeconds?:number;
 }
 export function hybridRounds(stations: readonly string[]): number {
   return [1, 2].filter(round => HYBRID_EXERCISES.every((_, index) => stations.includes('r' + round + '-s' + (index + 1) + '-work'))).length;
