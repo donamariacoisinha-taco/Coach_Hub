@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { HybridPhase } from '../../domain/workout/hybrid15';
 import { GYMPLAN_CREDIT, isApprovedGymPlanVideo, approvedGymPlanLocalMedia } from '../../lib/exercises/gymPlanMedia';
 import Hybrid15Demonstration from './Hybrid15Demonstration';
+import {TimedMediaCaption} from './TimedWorkoutLayout';
 
 import { videoForPhase, originalHybridVideoForPhase, backpackReferenceForPhase } from '../../domain/workout/hybrid15Media';
 export { videoForPhase } from '../../domain/workout/hybrid15Media';
@@ -10,11 +11,13 @@ interface MediaProps {
   running: boolean;
   dark?: boolean;
   narration: boolean;
+  compact?: boolean;
+  detailsHost?: HTMLElement|null;
   onNarrationChange: (enabled: boolean) => void;
   onVideoProgress: (id: string, elapsed: number, ended: boolean) => void;
 }
 
-function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoProgress, src, dark = false }: MediaProps & {src:string}) {
+function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoProgress, src, dark = false, compact=false, detailsHost }: MediaProps & {src:string}) {
   const ref = useRef<HTMLVideoElement>(null);
   const [activeSrc,setActiveSrc] = useState(src);
   const fallbackPosition = useRef<number|null>(null);
@@ -110,15 +113,16 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
         onEnded={e => onVideoProgress(phase.id, e.currentTarget.currentTime, true)}
       />
       {staticReference && <img src={poster} alt="Posições de referência da remada com mochila: braços estendidos e cotovelos para trás, mantendo o tronco inclinado" className="hybrid-video-element"/>}
-      {!failed && <span className="hybrid-video-badge"><span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-300"/>{staticReference?'POSIÇÕES NARRADAS':isBackpack3d?'ANIMAÇÃO 3D':'VÍDEO GUIADO'}</span>}
+      {!failed && <span className="hybrid-video-badge"><span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-300"/>{staticReference?(compact?'POSIÇÕES NARRADAS · IA':'POSIÇÕES NARRADAS'):isBackpack3d?'ANIMAÇÃO 3D':'VÍDEO GUIADO'}</span>}
       {failed && <p role="alert" className={'hybrid-video-notice ' + tone}>{staticReference?'Não foi possível carregar a narração.':'Não foi possível carregar o vídeo.'} O cronômetro está aguardando a reprodução. Tente carregar novamente ou pule a fase.</p>}
       {running && buffering && !failed && !blocked && <p role="status" className={'hybrid-video-notice ' + tone}>{staticReference?'Carregando narração…':'Carregando vídeo…'} O cronômetro aguarda a reprodução.</p>}
+      {compact&&(blocked||failed)&&<button type="button" disabled={!running} onClick={retry} className={'absolute z-[4] left-2 top-14 rounded-xl px-3 min-h-11 border font-semibold '+tone}>{failed?'Tentar carregar vídeo':'Reproduzir vídeo'}</button>}
     </div>
-    <figcaption className="hybrid-video-caption"><span>{staticReference?'Posições de referência · imagem fixa · narração sincronizada · geradas por IA':'Vídeo narrado · tempo sincronizado'}{isPexels&&<> · <a href="https://www.pexels.com/video/a-woman-doing-push-ups-on-the-wooden-bench-8402109/" target="_blank" rel="noreferrer" className="underline">Vídeo: RDNE Stock Project / Pexels</a></>}{isOwnGym&&<> · Animação 3D anatômica: <a href="https://assets.owngym.app/developers/" target="_blank" rel="noreferrer" className="underline">OwnGym exercise library</a> / <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="underline">CC BY 4.0</a> · {activeSrc.includes('panturrilha-owngym')?'GIF convertido, ampliado e espelhado para o segundo lado':'GIF convertido, desacelerado e ampliado'}</>}{isBackpack3d&&<> · Animação 3D original: <a href="https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Sports_Male_04" target="_blank" rel="noreferrer" className="underline">Kyron / Microsoft Rocketbox</a> / <a href="/funcional15-media/LICENSE-Microsoft-Rocketbox-MIT.txt" target="_blank" rel="noreferrer" className="underline">MIT</a> · Narração original preservada</>}{isMobility&&<> · <a href="https://www.pexels.com/video/woman-warming-up-6525515/" target="_blank" rel="noreferrer" className="underline">Vídeo: Polina Tankilevitch / Pexels</a></>}</span><button type="button" aria-pressed={narration} onClick={toggleNarration} disabled={failed} className={'hiit-glass-control min-h-11 rounded-full px-3 text-xs font-semibold disabled:opacity-50 ' + tone}>{narration ? 'Silenciar narração' : 'Ativar narração'}</button>{(blocked || failed) && <button type="button" disabled={!running} onClick={retry} className={'hiit-glass-control min-h-11 rounded-full px-3 text-xs font-semibold disabled:opacity-50 ' + tone}>{failed ? (staticReference?'Tentar carregar narração':'Tentar carregar vídeo') : (staticReference?'Reproduzir narração':'Reproduzir vídeo')}</button>}</figcaption>
+    <TimedMediaCaption compact={compact} host={detailsHost} className="hybrid-video-caption"><span>{staticReference?'Posições de referência · imagem fixa · narração sincronizada · geradas por IA':'Vídeo narrado · tempo sincronizado'}{isPexels&&<> · <a href="https://www.pexels.com/video/a-woman-doing-push-ups-on-the-wooden-bench-8402109/" target="_blank" rel="noreferrer" className="underline">Vídeo: RDNE Stock Project / Pexels</a></>}{isOwnGym&&<> · Animação 3D anatômica: <a href="https://assets.owngym.app/developers/" target="_blank" rel="noreferrer" className="underline">OwnGym exercise library</a> / <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="underline">CC BY 4.0</a> · {activeSrc.includes('panturrilha-owngym')?'GIF convertido, ampliado e espelhado para o segundo lado':'GIF convertido, desacelerado e ampliado'}</>}{isBackpack3d&&<> · Animação 3D original: <a href="https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Sports_Male_04" target="_blank" rel="noreferrer" className="underline">Kyron / Microsoft Rocketbox</a> / <a href="/funcional15-media/LICENSE-Microsoft-Rocketbox-MIT.txt" target="_blank" rel="noreferrer" className="underline">MIT</a> · Narração original preservada</>}{isMobility&&<> · <a href="https://www.pexels.com/video/woman-warming-up-6525515/" target="_blank" rel="noreferrer" className="underline">Vídeo: Polina Tankilevitch / Pexels</a></>}</span>{!compact&&<button type="button" aria-pressed={narration} onClick={toggleNarration} disabled={failed} className={'hiit-glass-control min-h-11 rounded-full px-3 text-xs font-semibold disabled:opacity-50 ' + tone}>{narration ? 'Silenciar narração' : 'Ativar narração'}</button>}{!compact&&(blocked || failed) && <button type="button" disabled={!running} onClick={retry} className={'hiit-glass-control min-h-11 rounded-full px-3 text-xs font-semibold disabled:opacity-50 ' + tone}>{failed ? (staticReference?'Tentar carregar narração':'Tentar carregar vídeo') : (staticReference?'Reproduzir narração':'Reproduzir vídeo')}</button>}</TimedMediaCaption>
   </figure>;
 }
 
-function SilentGymPlanVideo({phase,running,dark=false}: Pick<MediaProps,'phase'|'running'|'dark'>) {
+function SilentGymPlanVideo({phase,running,dark=false,compact=false,detailsHost}: Pick<MediaProps,'phase'|'running'|'dark'|'compact'|'detailsHost'>) {
   const ref = useRef<HTMLVideoElement>(null);
   const [failed,setFailed] = useState(false);
   const [blocked,setBlocked] = useState(false);
@@ -142,11 +146,11 @@ function SilentGymPlanVideo({phase,running,dark=false}: Pick<MediaProps,'phase'|
       {failed&&<p role="status" className={'hybrid-video-notice '+tone}>Vídeo indisponível. Siga apenas a técnica descrita se já conhece o exercício ou pule a fase.</p>}
       {blocked&&!failed&&running&&<button type="button" className={'hybrid-video-notice '+tone} onClick={()=>{void ref.current?.play().then(()=>setBlocked(false)).catch(()=>setBlocked(true));}}>Reproduzir demonstração</button>}
     </div>
-    <figcaption className="hybrid-video-caption"><span>Vídeo em loop · sem narração · cronômetro independente. <a className="underline" href={GYMPLAN_CREDIT.url} target="_blank" rel="noreferrer">GymPlan / namnq</a> · <a className="underline" href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a></span></figcaption>
+    <TimedMediaCaption compact={compact} host={detailsHost} className="hybrid-video-caption"><span>Vídeo em loop · sem narração · cronômetro independente. <a className="underline" href={GYMPLAN_CREDIT.url} target="_blank" rel="noreferrer">GymPlan / namnq</a> · <a className="underline" href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a></span></TimedMediaCaption>
   </figure>;
 }
 export default function Hybrid15Media(props: MediaProps) {
-  if (props.phase.gymPlanOption) return <div key={props.phase.id}><SilentGymPlanVideo phase={props.phase} running={props.running} dark={props.dark}/></div>;
+  if (props.phase.gymPlanOption) return <div key={props.phase.id}><SilentGymPlanVideo phase={props.phase} running={props.running} dark={props.dark} compact={props.compact} detailsHost={props.detailsHost}/></div>;
   const src = videoForPhase(props.phase);
   if (!src) return <Hybrid15Demonstration phase={props.phase} />;
   return <div key={props.phase.id}><NarratedVideo {...props} src={src} /></div>;

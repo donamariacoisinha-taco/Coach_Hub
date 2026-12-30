@@ -48,6 +48,14 @@ describe('GymPlan 15 — fluxo de preparação e treino',()=>{
   expect(screen.getByRole('heading',{name:'Passada caminhando'})).toBeTruthy();
   expect(screen.getByLabelText('Demonstração: Passada caminhando').getAttribute('src')).toBe('/gymplan15-media/dumbbell-walking-lunge.mp4');
   expect(screen.getByTestId('funcional-completed-stations').textContent).toBe('0/10');
+  const info=within(screen.getByTestId('funcional-demonstration-stage')).getByRole('button',{name:'Orientações de segurança'});
+  fireEvent.click(info);
+  const sourceGuide=screen.getByRole('dialog',{name:'Guia do exercício'});
+  expect(within(sourceGuide).getByRole('link',{name:'GymPlan / namnq'})).toBeTruthy();
+  expect(within(sourceGuide).getByRole('link',{name:'CC0'})).toBeTruthy();
+  fireEvent.click(within(sourceGuide).getByRole('button',{name:'Concluir'}));expect(document.activeElement).toBe(info);
+  fireEvent.click(screen.getByRole('button',{name:'Retomar'}));
+
   fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));expect(screen.getByText('Recupere o fôlego')).toBeTruthy();
   const recovery=screen.getByTestId('gymplan-recovery-preview');
   expect(within(recovery).getByAltText('Prévia estática: Flexão de braços no solo').getAttribute('src')).toBe('/gymplan15-media/push-up.webp');
@@ -60,11 +68,12 @@ describe('GymPlan 15 — fluxo de preparação e treino',()=>{
   expect(screen.queryByText('Respire naturalmente e prepare a próxima estação. Pause se precisar de mais tempo.')).toBeNull();
   expect(screen.queryByRole('region',{name:'Próxima fase'})).toBeNull();
   expect(within(screen.getByTestId('funcional-action-dock')).queryByText(/Dor no peito/)).toBeNull();
-  const security=screen.getByText('Orientações de segurança',{exact:true}).closest('details')!;
-  expect(security.textContent).toContain('Dor no peito, sensação de desmaio, tontura ou falta de ar desproporcional? Pare e procure avaliação.');
-  expect(security.open).toBe(false);
-  fireEvent.click(security.querySelector('summary')!);
-  expect(security.open).toBe(true);
+  const security=within(screen.getByTestId('funcional-demonstration-stage')).getByRole('button',{name:'Orientações de segurança'});
+  fireEvent.click(security);
+  const guide=screen.getByRole('dialog',{name:'Guia do exercício'});
+  expect(guide.textContent).toContain('Dor no peito, sensação de desmaio, tontura ou falta de ar desproporcional? Pare e procure avaliação.');
+  fireEvent.click(within(guide).getByRole('button',{name:'Concluir'}));
+  expect(document.activeElement).toBe(security);
   expect(document.querySelector('video')).toBeNull();
   fireEvent.click(screen.getByRole('button',{name:'Encerrar treino'}));
   fireEvent.click(within(screen.getByRole('group',{name:'Confirmar encerramento'})).getByRole('button',{name:'Encerrar'}));

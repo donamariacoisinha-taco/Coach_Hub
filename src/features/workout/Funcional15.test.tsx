@@ -147,7 +147,10 @@ describe('Acesso ao Funcional 15', () => {
     for (let i = 0; i < 5; i++) fireEvent.click(screen.getByRole('button', { name: 'Pular fase' }));
     expect(screen.getByRole('heading', { name: 'Cardio da biblioteca' })).toBeTruthy();
     expect(screen.getByLabelText('Tempo restante').textContent).toBe('0:45');
-    expect(screen.getByText('Movimento controlado')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button',{name:'Orientações de segurança'}));
+    expect(within(screen.getByRole('dialog')).getByText('Movimento controlado')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button',{name:'Concluir'}));
+    fireEvent.click(screen.getByRole('button',{name:'Retomar'}));
     fireEvent.click(screen.getByRole('button', { name: 'Pausar' }));
     expect(screen.getByRole('button', { name: 'Retomar' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Encerrar treino' }));
@@ -172,11 +175,11 @@ describe('Acesso ao Funcional 15', () => {
     check('warmup', 'warm-1');
     expect(screen.getByRole('progressbar', { name: 'Progresso do treino' })).toBeTruthy();
     expect(screen.getByRole('timer', { name: 'Tempo restante' })).toBeTruthy();
-    expect(screen.getByText('Orientações de segurança')).toBeTruthy();
+    expect(within(screen.getByTestId('funcional-demonstration-stage')).getByRole('button',{name:'Orientações de segurança'})).toBeTruthy();
     const dock = screen.getByTestId('funcional-action-dock');
     const content = screen.getByTestId('funcional-scroll-content');
     expect(content.contains(dock)).toBe(false);
-    expect(within(dock).getByText(/Dor no peito, sensação de desmaio/)).toBeTruthy();
+    expect(within(dock).queryByText(/Dor no peito, sensação de desmaio/)).toBeNull();
     expect(within(dock).getByRole('button', { name: 'Pausar' })).toBeTruthy();
     expect(within(dock).getByRole('button', { name: 'Pular fase' })).toBeTruthy();
     expect(screen.getByTestId('funcional-main').getAttribute('data-funcional-theme')).toBe('light');
