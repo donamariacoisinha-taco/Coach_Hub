@@ -31,3 +31,25 @@
 .garmin-relative-intensity .garmin-slider-heading output{font-size:clamp(.82rem,3.8vw,1.05rem);white-space:normal;text-align:right}
 .garmin-relative-intensity p{font-size:.72rem;color:var(--garmin-muted);line-height:1.4;margin-top:6px}
 .garmin-relative-intensity a{color:var(--garmin-blue);font-weight:650;text-decoration:underline;display:inline-flex;align-items:center;min-height:44px}
+
+/* Keep the preparation quiet; native disclosure opens by touch or keyboard. */
+.garmin-energy-disclosure{border-top:1px solid var(--garmin-line);margin-top:10px}
+.garmin-energy-summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;font-size:.86rem;line-height:1.3;cursor:pointer;list-style:none;border-radius:10px;padding:7px 2px;color:inherit}
+.garmin-energy-summary::-webkit-details-marker{display:none}
+.garmin-energy-summary::marker{content:''}
+.garmin-energy-summary svg{flex:none;color:var(--garmin-blue);transition:transform .15s ease}
+.garmin-energy-disclosure[open] .garmin-energy-summary svg{transform:rotate(90deg)}
+.garmin-energy-summary:focus-visible{outline:2px solid var(--garmin-blue);outline-offset:3px}
+.garmin-energy-detail-content>.garmin-weight-heading:first-child{margin-top:0;border-top:0;padding-top:4px}
+@media(prefers-reduced-motion:reduce){.garmin-energy-summary svg{transition:none}}
+
+.garmin-planned-calories{border-top:1px solid var(--garmin-line);padding-top:12px;margin-top:9px;min-width:0}
+.garmin-planned-calories>div{min-width:0;flex:1}
+.garmin-planned-calories h3{font-size:.84rem;font-weight:750;line-height:1.25}
+.garmin-planned-calories output{font-size:clamp(.95rem,4vw,1.15rem);white-space:normal;text-align:right}
+
+.garmin-relative-explanation{display:block;margin-top:6px;color:var(--garmin-blue);font-weight:650;font-size:.82rem;line-height:1.4}
+
+.garmin-safety-disclosure{--garmin-blue:#0066e5}
+.garmin-safety-disclosure[data-energy-theme=dark]{--garmin-blue:#79b8ff}
+.garmin-safety-disclosure[open] .garmin-energy-summary>svg{transform:rotate(90deg)}
