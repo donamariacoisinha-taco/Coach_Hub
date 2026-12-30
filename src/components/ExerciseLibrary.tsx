@@ -14,7 +14,7 @@ import { ScreenState } from './ui/ScreenState';
 import { ExerciseSkeleton } from './ui/Skeleton';
 import { useSmartQuery } from '../hooks/useSmartQuery';
 import { usePrefetch } from '../hooks/usePrefetch';
-import { Search, MoreVertical, Info, History, TrendingUp, X, ChevronRight, Heart, Settings, Sparkles, Dumbbell, Shield, Star, BarChart3 } from 'lucide-react';
+import { Search, MoreVertical, Info, History, TrendingUp, X, ChevronRight, Heart, Settings, Sparkles, Dumbbell, Play, Shield, Star, BarChart3 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ekeService } from '../domain/eke/ekeService';
 import { EKEExplanation } from './eke/EKEExplanation';
@@ -266,6 +266,18 @@ const ExerciseLibrary: React.FC = () => {
                           className="w-full h-full object-contain"
                           referrerPolicy="no-referrer"
                         />
+                      ) : exerciseVideoKind(ex.video_url) ? (
+                        <button
+                          type="button"
+                          aria-label={`Assistir demonstração de ${ex.name}`}
+                          className="w-full min-h-11 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 active:scale-95 flex items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openExercisePreview(ex.name || "", "", ex.muscle_group || "", ex.video_url);
+                          }}
+                        >
+                          <Play size={22} fill="currentColor" aria-hidden="true" />
+                        </button>
                       ) : (
                         <Dumbbell size={20} className="text-slate-300" />
                       )}
