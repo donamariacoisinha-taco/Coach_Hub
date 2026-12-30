@@ -68,13 +68,19 @@ describe('Demonstração do Funcional 15', () => {
     expect(screen.getByRole('img',{name:'Demonstração: '+movement.name}).getAttribute('src')).toContain('knee-push-up-owngym-v1.webp');
     expect(screen.getByText('OwnGym exercise library')).toBeTruthy();
   });
-  it('mostra posições contralaterais de referência sem fingir que são vídeo',()=>{
+  it('prioriza animação 3D contralateral e mantém as posições de referência como fallback',()=>{
     const movement=FUNCIONAL_STANDARD.find(m=>m.id==='funcional15:cross-crunch')!;
     const phase:FuncionalPhase={id:'custom',kind:'work',name:movement.name,seconds:40,instruction:movement.instructions!,movement};
     const demos=funcionalMediaCandidates(phase,[]);
-    expect(demos[0]).toMatchObject({url:'/funcional15-media/cross-crunch-positions-v2.webp',kind:'image'});
+    expect(demos[0]).toMatchObject({url:'/funcional15-media/cross-crunch-rocketbox-v1.mp4',kind:'video',source:'original3d',poster:'/funcional15-media/cross-crunch-rocketbox-v1.webp'});
+    expect(demos.find(d=>d.kind==='image')?.url).toBe('/funcional15-media/cross-crunch-positions-v2.webp');
     expect(demos.some(d=>d.url.includes('/cross-crunch.webp'))).toBe(false);
-    render(<Funcional15Media phase={phase} running={true} catalog={[]}/>);
+    render(<Funcional15Media phase={phase} running={false} catalog={[]}/>);
+    const video=screen.getByLabelText('Demonstração: '+movement.name);
+    expect(screen.getByText(/Animação 3D original/)).toBeTruthy();
+    expect(screen.getByText('MIT').getAttribute('href')).toBe('/funcional15-media/LICENSE-Microsoft-Rocketbox-MIT.txt');
+    expect(screen.getByText(/sem puxar o pescoço/)).toBeTruthy();
+    fireEvent.error(video);
     expect(screen.getByRole('img',{name:'Demonstração: '+movement.name}).getAttribute('src')).toContain('cross-crunch-positions-v2.webp');
     expect(screen.getByText('Posições de referência · geradas por IA')).toBeTruthy();
     expect(screen.queryByText('EM LOOP')).toBeNull();
