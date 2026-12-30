@@ -403,7 +403,7 @@ export default function Hiit15() {
     </>}
     {screen === 'player' && phase && <>
       <section aria-label="Demonstração e execução" className="grid min-w-0 gap-2 md:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] md:items-start">
-        <div key={phase.id} data-testid="hiit-demonstration-stage" data-phase-kind={phase.kind} className="relative isolate h-[clamp(200px,34dvh,300px)] min-w-0 overflow-hidden rounded-[1.65rem] sm:h-[clamp(255px,40dvh,420px)]">
+        <div key={phase.id} data-testid="hiit-demonstration-stage" data-phase-kind={phase.kind} className={'relative isolate min-w-0 overflow-hidden rounded-[1.65rem] ' + (hiitMediaCandidates(phase,catalog)[0]?.source === 'real' && !hiitMediaCandidates(phase,catalog)[0]?.url.includes('/mountain-climbers-') ? 'h-[clamp(220px,calc(75vw_+_8px),360px)] sm:h-[clamp(255px,46dvh,470px)]' : 'h-[clamp(200px,34dvh,300px)] sm:h-[clamp(255px,40dvh,420px)]')}>
           <Hiit15Media phase={phase} running={running} catalog={catalog} dark={darkPlayer} />
         </div>
         <section aria-label="Como executar" className={'min-w-0 px-1 py-0.5 ' + playerMuted}>

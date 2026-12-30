@@ -29,22 +29,22 @@ describe('Demonstrações do HIIT 15', () => {
     expect(high[0].url).toBe('/hiit15-real/high-knees-v2.mp4');
     const squat = hiitMediaCandidates(phaseFor(HIIT_STANDARD[4]), []);
     expect(squat[0].url).toBe('/hiit15-real/squat-jumps-v2.mp4');
-    expect(hiitMediaCandidates(phaseFor(HIIT_ALTERNATIVES[4]), [])[0].url).toBe('/hiit15-real/squat-v2.mp4');
+    expect(hiitMediaCandidates(phaseFor(HIIT_ALTERNATIVES[4]), [])[0].url).toBe('/hiit15-real/squat-v3.mp4');
   });
   it('prioriza o vídeo real revisado da ficha, preservando vídeo e imagem exatos do catálogo', () => {
     const base = HIIT_STANDARD[1];
     const item = { ...base, id: 'catalog-burpee', video_url: 'https://media.example.com/burpee.mp4', image_url: 'https://media.example.com/burpee.webp' };
     const candidates = hiitMediaCandidates(phaseFor(base), [item]);
-    expect(candidates.map(x => x.source)).toEqual(['real','real','catalog','illustrated','catalog','poster']);
-    expect(candidates[2].url).toBe(item.video_url);
+    expect(candidates.map(x => x.source)).toEqual(['real','real','real','catalog','illustrated','catalog','poster']);
+    expect(candidates[3].url).toBe(item.video_url);
     expect(candidates[0].repeat).toBe(true);
   });
   it('prefere o vídeo real exato à imagem estática, mas preserva a imagem de exercícios personalizados', () => {
     const base = HIIT_STANDARD[1];
     const catalogImage = { ...base, id: 'burpee-image-only', image_url: 'https://media.example.com/burpee.webp' };
     const exact = hiitMediaCandidates(phaseFor(base), [catalogImage]);
-    expect(exact.map(x => x.source)).toEqual(['real','real','illustrated','catalog','poster']);
-    expect(exact[0].url).toBe('/hiit15-real/burpees-v2.mp4');
+    expect(exact.map(x => x.source)).toEqual(['real','real','real','illustrated','catalog','poster']);
+    expect(exact[0].url).toBe('/hiit15-real/burpees-v3.mp4');
     const custom = { ...base, id: 'custom-image-only', name: 'Burpee com caixa e salto lateral', image_url: 'https://media.example.com/box-lateral-burpee.webp' };
     expect(hiitMediaCandidates(phaseFor(custom), [])).toEqual([{ url: custom.image_url, kind: 'image', source: 'catalog' }]);
   });
@@ -64,7 +64,7 @@ describe('Demonstrações do HIIT 15', () => {
     for (const movement of HIIT_STANDARD) {
       const media = hiitMediaCandidates(phaseFor(movement), []);
       expect(media[0]).toMatchObject({source:'real', kind:'video', repeat:true});
-      expect(media[0].poster).toMatch(/-v[12]\.webp$/);
+      expect(media[0].poster).toMatch(/-v[123]\.webp$/);
       expect(media[0].credit?.url).toMatch(/^https:\/\//);
       expect(media.some(x=>x.source==='illustrated')).toBe(true);
     }
@@ -78,9 +78,22 @@ describe('Demonstrações do HIIT 15', () => {
     expect(screen.getByText(/Vídeo real/)).toBeTruthy();
     fireEvent.error(video);
     const prior=screen.getByLabelText('Demonstração: Burpee');
-    expect(prior.getAttribute('src')).toBe('/hiit15-real/burpees-v1.mp4');
+    expect(prior.getAttribute('src')).toBe('/hiit15-real/burpees-v2.mp4');
     fireEvent.error(prior);
+    const original=screen.getByLabelText('Demonstração: Burpee');
+    expect(original.getAttribute('src')).toBe('/hiit15-real/burpees-v1.mp4');
+    fireEvent.error(original);
     expect(screen.getByLabelText('Demonstração: Burpee').getAttribute('src')).toContain('/hiit15-media/burpees.mp4');
+  });
+  it('expande somente filmagens revisadas, preservando mountain climber e pôster de cada versão', () => {
+    const burpee = hiitMediaCandidates(phaseFor(HIIT_STANDARD[1]), []);
+    expect(burpee.slice(0,3).map(x=>x.url)).toEqual(['/hiit15-real/burpees-v3.mp4','/hiit15-real/burpees-v2.mp4','/hiit15-real/burpees-v1.mp4']);
+    expect(burpee[0].poster).toBe('/hiit15-real/burpees-v3.webp');
+    const {container,rerender} = render(<Hiit15Media phase={phaseFor(HIIT_STANDARD[1])} running={false} catalog={[]} />);
+    expect(container.querySelector('[data-framing="expanded"]')).toBeTruthy();
+    rerender(<Hiit15Media phase={phaseFor(HIIT_STANDARD[3])} running={false} catalog={[]} />);
+    expect(container.querySelector('[data-framing="expanded"]')).toBeNull();
+    expect(hiitMediaCandidates(phaseFor(HIIT_STANDARD[3]),[])[0].url).toBe('/hiit15-real/mountain-climbers-v1.mp4');
   });
   it('respeita redução de movimento e só reproduz mediante ação explícita durante o treino', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
