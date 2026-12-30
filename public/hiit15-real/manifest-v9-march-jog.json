@@ -1,0 +1,49 @@
+{
+  "version": 9,
+  "clips": [
+    {
+      "id": "gentle-march",
+      "file": "gentle-march-nilov-v9.mp4",
+      "poster": "gentle-march-nilov-v9.webp",
+      "width": 1232,
+      "height": 814,
+      "fps": 24,
+      "frames": 86,
+      "tracks": 1,
+      "duration": 3.583333,
+      "videoBytes": 963457,
+      "posterBytes": 28844,
+      "videoSha256": "a722bed557c526c4f570e2f153197c3233cf41f7e4498ddd6478931222aacb62",
+      "posterSha256": "3992ab14080c09ac83a2d762085ed0f6dc35d7409e9aa08a1cbb3ba86ba5eeba",
+      "source": "real",
+      "creator": "Mikhail Nilov",
+      "url": "https://www.pexels.com/video/a-woman-working-out-8456710/",
+      "originalSha256": "6d1cbee1621c10ac076f4295ba435fa9236e74961c7a2c93ec5d5000c77ef2ef",
+      "range": "2.7–7.95 s at 1.45x; alternating knee lifts with at least one foot grounded",
+      "licenseUrl": "https://www.pexels.com/license/",
+      "notes": "Native real footage, full-body crop, only outer background extended to fill player. No audio. Prior local media retained."
+    },
+    {
+      "id": "light-jog",
+      "file": "light-jog-olsen-v9.mp4",
+      "poster": "light-jog-olsen-v9.webp",
+      "width": 1232,
+      "height": 814,
+      "fps": 24,
+      "frames": 105,
+      "tracks": 1,
+      "duration": 4.375,
+      "videoBytes": 1278294,
+      "posterBytes": 39618,
+      "videoSha256": "f22caa85e4b55b351040bc6430e65123b40a19330c8b203d804ea4797b9929b5",
+      "posterSha256": "2e6a52437b8ae95231e4a37065e525e44709dcc51bed46001eaf7e60442804c5",
+      "source": "real",
+      "creator": "Barbara Olsen",
+      "url": "https://www.pexels.com/video/man-jogging-in-place-7866027/",
+      "originalSha256": "8fd757f6e53eff4b2cc37b21cff79d4c73984394ec55bbd6a3d54f970672e6de",
+      "range": "1.25–5.625s; low stationary jog, full body",
+      "licenseUrl": "https://www.pexels.com/license/",
+      "notes": "Native real footage, full-body crop, only outer background extended to fill player. No audio. Prior local media retained."
+    }
+  ]
+}

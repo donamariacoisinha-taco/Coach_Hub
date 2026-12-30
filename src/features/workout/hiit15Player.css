@@ -150,3 +150,9 @@
 @container (min-aspect-ratio:11/10) and (max-aspect-ratio:1466/814) {
   [data-player-theme] [data-framing="wide-mobility"] > video {object-fit:cover;}
 }
+
+/* Real march and light jog: preserve body and select wide native footage with only neutral side cropping. */
+[data-player-theme] [data-framing="wide-real"] {container-type:size;background:#e7ebee;}
+@container (min-aspect-ratio:1/1) and (max-aspect-ratio:1232/814) {
+  [data-player-theme] [data-framing="wide-real"] > video {object-fit:cover;}
+}
