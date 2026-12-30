@@ -103,4 +103,15 @@ describe('Funcional 15 — ilustrações distribuídas', () => {
     }
   });
 
+  it('valida mídia separada da dobradiça curta bilateral com referência CC0 preservada',()=>{
+    const m=JSON.parse(readFileSync(new URL('../../../public/funcional15-media/manifest-short-hinge-rocketbox-v1.json',import.meta.url),'utf8'));
+    expect(m).toMatchObject({movementId:'funcional15:short-hinge',license:'MIT',fallback:'short-hinge-cc0-positions-v1.webp',format:{width:960,height:720,fps:24,durationSeconds:4,frames:96,audio:false}});
+    expect(m.qualityCheck.uniqueFootPositionsEach).toBe(1);
+    for(const item of m.assets){
+      const bytes=readFileSync(new URL('../../../public/funcional15-media/'+item.file,import.meta.url));
+      expect(bytes.length).toBe(item.bytes);
+      expect(createHash('sha256').update(bytes).digest('hex')).toBe(item.sha256);
+    }
+  });
+
 });
