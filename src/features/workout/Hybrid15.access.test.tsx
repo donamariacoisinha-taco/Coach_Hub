@@ -44,6 +44,32 @@ describe('Acesso ao Híbrido 15', () => {
     fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
     expect(screen.getByRole('figure',{name:'Demonstração visual: Flexão inclinada'})).toBeTruthy();
   });
+  it('permite selecionar e restaurar uma alternativa GymPlan sem narração, com mesma fase cronometrada',()=>{
+    render(<Hybrid15/>);
+    fireEvent.click(screen.getByRole('button',{name:/1\. Agachamento para cadeira/}));
+    const choose=screen.getByRole('button',{name:/Usar Ponte de glúteos no chão/});
+    fireEvent.click(choose);
+    expect(screen.getByRole('button',{name:/1\. Ponte de glúteos no chão/})).toBeTruthy();
+    fireEvent.click(screen.getByRole('button',{name:'Restaurar Agachamento para cadeira'}));
+    fireEvent.click(screen.getByRole('button',{name:/Usar Ponte de glúteos no chão/}));
+    fireEvent.click(screen.getByRole('button',{name:'Iniciar · 15:00'}));
+    expect(screen.getByLabelText('Vídeo: Marcha no lugar').getAttribute('src')).toBe('/hybrid15-media/marcha-no-lugar-40s.mp4');
+    for(let i=0;i<3;i++) fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
+    const video=screen.getByLabelText('Vídeo sem narração: Ponte de glúteos no chão') as HTMLVideoElement;
+    expect(video.muted).toBe(true);expect(video.loop).toBe(true);
+    expect(video.getAttribute('src')).toBe('/gymplan15-media/bodyweight-glute-bridge.mp4');
+    fireEvent.error(video);
+    expect(video.getAttribute('src')).toContain('workout-free-videos@v2.2.0/media/video/bodyweight-glute-bridge.mp4');
+    expect(screen.getByText('SEM NARRAÇÃO')).toBeTruthy();
+    expect(screen.queryByText('Recupere a respiração')).toBeNull();
+    expect(screen.queryByRole('button',{name:'Silenciar narração'})).toBeNull();
+    expect(screen.getByRole('timer').textContent).toBe('0:25');
+    fireEvent.click(screen.getByRole('button',{name:'Pausar'}));
+    expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
+    fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
+    expect(screen.getByLabelText('Vídeo: Flexão inclinada').getAttribute('src')).toBe('/hybrid15-media/flexao-inclinada-pexels-v1-25s.mp4');
+  });
   it('cobre as 17 fases de movimento em todas as semanas e não mostra movimento em pausas', () => {
     for (const week of [1,2,3,4] as const) {
       const plan = hybridPlan(week);

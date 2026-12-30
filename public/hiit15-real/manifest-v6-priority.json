@@ -1,0 +1,73 @@
+{
+  "version": 6,
+  "clips": [
+    {
+      "id": "high-knees",
+      "file": "high-knees-v6.mp4",
+      "poster": "high-knees-v6.webp",
+      "width": 1000,
+      "height": 814,
+      "duration": 3.84,
+      "tracks": 1,
+      "videoBytes": 1079400,
+      "posterBytes": 62022,
+      "videoSha256": "5064c27278a09f58eeb7e1fc0bc2322d6dac396d0e3c4f0507043ad4560d3840",
+      "posterSha256": "84767412dcebc14dd23eba000a34868b47c8c5b25834ebe03ac7a0a7b86b612b",
+      "source": "real",
+      "creator": "MART PRODUCTION",
+      "url": "https://www.pexels.com/video/a-man-exercising-at-home-8026937/",
+      "licenseUrl": "https://www.pexels.com/license/",
+      "originalSha256": "a0b25a8eb46d7f1346d56444a2830caff73cf62dd64d08fbb55d7b6296ec0939",
+      "range": "5.60\u20139.44s, full-body crop; outer background only widened, body preserved at original aspect",
+      "note": "Real single-athlete running in place, both knees alternating with opposite arms and brief flight."
+    },
+    {
+      "id": "breathing",
+      "file": "breathing-v6.mp4",
+      "poster": "breathing-v6.webp",
+      "width": 1000,
+      "height": 814,
+      "duration": 15.875,
+      "tracks": 1,
+      "videoBytes": 2040868,
+      "posterBytes": 39818,
+      "videoSha256": "4e67083f08649c00e90cdb1005c3e0e180d17984caa7f0483ac22d1e8220113a",
+      "posterSha256": "7ddad4a597d8de084d1f048675a0a312fcf49600e992bab352f066777680e2f7",
+      "source": "real",
+      "creator": "Monstera Production",
+      "url": "https://www.pexels.com/video/woman-in-sports-bra-stretching-her-body-and-arms-5378783/",
+      "licenseUrl": "https://www.pexels.com/license/",
+      "originalSha256": "92cb2c13601982c767050c469cb16b6d67bbbf450bda376c21993dece4926abd",
+      "range": "0.65\u20134.20s reversed and 0.65\u201313.05s forwards; both gentle lateral reaches return to neutral",
+      "note": "Light upper-body mobility with natural breathing at comfortable amplitude; no breath-holding. No new audio."
+    },
+    {
+      "id": "lateral-jumps",
+      "file": "lateral-jumps-v6.mp4",
+      "poster": "lateral-jumps-v6.webp",
+      "width": 720,
+      "height": 600,
+      "duration": 2.5,
+      "tracks": 1,
+      "videoBytes": 254046,
+      "posterBytes": 13408,
+      "videoSha256": "0f3be307050841dfd0680b20fc23eeee18e509e96b772352ea1a588039e173a8",
+      "posterSha256": "57be41a70afc6dfa80185adf3d4d6291461c8a3abefab764ee7e4175337f7e5f",
+      "source": "original3d",
+      "creator": "Kyron / Microsoft Rocketbox",
+      "url": "https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Sports_Male_04",
+      "licenseUrl": "/funcional15-media/LICENSE-Microsoft-Rocketbox-MIT.txt",
+      "range": "60 frames at 24 fps; original bilateral short hops; 720\u00d7600 output",
+      "script": "scripts/media/rocketbox/lateral_jump.py",
+      "geometry": {
+        "frames": 60,
+        "minMeshHeightM": 0.002631664276123047,
+        "maxMeshHeightM": 0.15686176717281342,
+        "lateralDistanceM": 0.68,
+        "maxKneeAbsorptionM": 0.1528433629962443
+      },
+      "note": "Original 3D motion; both feet contact floor at landing and do not slide during grounded phases. Short lateral displacement and soft knees, not a one-legged skater hop. Prior v5 and real fallbacks preserved. Mild contrast and a floor guide improve lateral displacement visibility."
+    }
+  ],
+  "notes": "Reviewed full-body framing and clearly visible gentle mobility. Previous source assets remain intact and available as fallbacks."
+}

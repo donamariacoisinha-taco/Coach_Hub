@@ -11,7 +11,7 @@ describe('Demonstração do Funcional 15', () => {
     const plan=funcionalPlan('high');
     const movements=plan.filter(p=>p.kind==='work'&&p.round===1).concat(plan.filter(p=>p.id==='cool-child'));
     expect(movements.map(p=>funcionalMediaCandidates(p,[]).find(c=>c.source==='local')?.url)).toEqual(FUNCIONAL_IMAGE_FILES.map(id=>id==='cross-crunch'?'/funcional15-media/cross-crunch-positions-v2.webp':id==='hip-hinge'?'/funcional15-media/hip-hinge-positions-v2.webp':'/funcional15-media/'+id+'.webp?v=realistic-20261226'));
-    expect(funcionalMediaCandidates(movements[0],[])[0]).toMatchObject({url:'/hiit15-real/high-knees-v2.mp4',source:'real'});
+    expect(funcionalMediaCandidates(movements[0],[])[0]).toMatchObject({url:'/hiit15-real/high-knees-v6.mp4',source:'real'});
     expect(funcionalMediaCandidates(movements[1],[])[0]).toMatchObject({url:'/funcional15-media/push-up-cc0-v1.mp4',source:'synthetic'});
     render(<Funcional15Media phase={movements[1]} running={false} catalog={[]}/>);
     const video=screen.getByLabelText('Demonstração: Flexão de braços');

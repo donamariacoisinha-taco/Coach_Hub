@@ -68,4 +68,24 @@ describe('Substituir exercício — editor e preparação', () => {
     fireEvent.click(screen.getByText(row.name));
     expect(screen.getByText('Adicionar 1 Exercício')).toBeTruthy();
   });
+  it('oferece explicitamente os vídeos GymPlan aprovados e permite escolher fora do filtro original', async () => {
+    const onSelect=vi.fn();
+    const gym = exercise('g','Ponte de glúteos',{muscle_group:'Pernas',equipment:'Solo',video_url:'https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/bodyweight-glute-bridge.mp4'});
+    const rejected=exercise('x','Dead bug não revisado',{muscle_group:'Abdômen',video_url:'https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/dead-bug.mp4'});
+    render(<ExerciseReplaceScreen isOpen replacingIndex={0} availableExercises={[...list,gym,rejected]} currentExercise={selected} onSelect={onSelect} onClose={()=>{}} />);
+    expect(screen.queryByText(gym.name)).toBeNull();
+    const filter=screen.getByRole('button',{name:'Vídeos GymPlan · 1'});
+    fireEvent.click(filter);
+    await waitFor(()=>expect(screen.getByText(gym.name)).toBeTruthy());
+    expect(screen.queryByText(similar.name)).toBeNull();
+    expect(screen.queryByText(rejected.name)).toBeNull();
+    expect(screen.getByText('Vídeo GymPlan · Solo')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button',{name:'Ver demonstração: '+gym.name}));
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText(gym.name));
+    expect(onSelect).toHaveBeenCalledWith(gym);
+    fireEvent.click(screen.getByRole('button',{name:'Ver toda a biblioteca'}));
+    await waitFor(()=>expect(screen.getByText(similar.name)).toBeTruthy());
+  });
+
 });

@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Exercise } from '../../types';
+import { GYMPLAN_CREDIT, isApprovedGymPlanVideo, approvedGymPlanLocalMedia } from '../../lib/exercises/gymPlanMedia';
 import { enrichHiitExercise, type HiitPhase } from '../../domain/workout/hiit15';
 
-type Demo = { url: string; kind: 'video' | 'image'; source: 'catalog' | 'approved' | 'illustrated' | 'poster' | 'real' | 'synthetic'; poster?: string; repeat?: boolean; credit?: { creator: string; url: string; provider: string }; };
+type Demo = { url: string; kind: 'video' | 'image'; source: 'catalog' | 'approved' | 'illustrated' | 'poster' | 'real' | 'synthetic' | 'original3d'; poster?: string; repeat?: boolean; credit?: { creator: string; url: string; provider: string }; };
 const realClips: Record<string, { creator: string; url: string; provider: string; version: 'v1' | 'v2' | 'v3' }> = {
   "high-knees": {
     "creator": "Yaroslav Shuraev",
@@ -112,6 +113,15 @@ const v5Clips: typeof v4Clips = {
   'lateral-jumps': { source:'synthetic', credit:{creator:'Google Flow',provider:'Omni Flash 1.2',url:'https://support.google.com/flow/answer/16353333'} },
   'standing-climber': { source:'synthetic', credit:{creator:'Google Flow',provider:'Omni Flash 1.2',url:'https://support.google.com/flow/answer/16353333'} },
 };
+const v6PriorityClips: typeof v4Clips = {
+  'high-knees': {source:'real',credit:{creator:'MART PRODUCTION',provider:'Pexels',url:'https://www.pexels.com/video/a-man-exercising-at-home-8026937/'}},
+  'breathing': {source:'real',credit:{creator:'Monstera Production',provider:'Pexels',url:'https://www.pexels.com/video/woman-in-sports-bra-stretching-her-body-and-arms-5378783/'}},
+  'lateral-jumps': {source:'original3d',credit:{creator:'Kyron / Microsoft Rocketbox',provider:'MIT',url:'https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Sports_Male_04'}},
+};
+const priorityDemo = (id: string): Demo[] => {
+  const item = v6PriorityClips[id];
+  return item ? [{kind:'video',source:item.source,url:'/hiit15-real/'+id+'-v6.mp4',poster:'/hiit15-real/'+id+'-v6.webp',repeat:true,credit:item.credit}] : [];
+};
 const real = (id: string): Demo[] => {
   const latest = v5Clips[id];
   const updated = latest || v4Clips[id];
@@ -119,7 +129,7 @@ const real = (id: string): Demo[] => {
   const primary: Demo[] = updated ? [{kind:'video', source:updated.source, url:'/hiit15-real/'+id+'-'+version+'.mp4',poster:'/hiit15-real/'+id+'-'+version+'.webp',repeat:true,credit:updated.credit}] : [];
   if(id==='gentle-march')return [{kind:'video',source:'approved',url:'/hiit15-real/gentle-march-wide-v2.mp4',poster:'/hiit15-real/gentle-march-wide-v2.webp',repeat:true},...primary];
   if(id==='march')return primary;
-  return [...primary,...[reframedRealClips[id],realClips[id],previousRealClips[id]].filter(Boolean).map((credit):Demo=>({
+  return [...priorityDemo(id),...primary,...[reframedRealClips[id],realClips[id],previousRealClips[id]].filter(Boolean).map((credit):Demo=>({
     kind:'video',source:'real',url:'/hiit15-real/'+id+'-'+credit.version+'.mp4',
     poster:'/hiit15-real/'+id+'-'+credit.version+'.webp',repeat:true,credit,
   }))];
@@ -170,7 +180,11 @@ export function hiitMediaCandidates(phase: HiitPhase, catalog: readonly Exercise
     const realDemo = exact && id ? real(id) : [];
     // The reviewed clip is authoritative for the prescribed built-in movement; custom catalog videos retain precedence.
     if (movement.id.startsWith('hiit15:')) result.push(...realDemo);
-    if (nativeVideo(movement.video_url)) result.push({ url: movement.video_url, kind: 'video', source: 'catalog', repeat: true });
+    if (nativeVideo(movement.video_url)) {
+      const local = approvedGymPlanLocalMedia(movement.video_url);
+      if (local) result.push({url:local.video,kind:'video',source:'synthetic',poster:local.poster,repeat:true,credit:GYMPLAN_CREDIT});
+      result.push({ url: movement.video_url, kind: 'video', source: 'catalog', repeat: true, ...(isApprovedGymPlanVideo(movement.video_url) ? {credit:GYMPLAN_CREDIT} : {}) });
+    }
     if (!movement.id.startsWith('hiit15:')) result.push(...realDemo);
     const localDemo = exact && id ? illustration(id) : [];
     if (exact?.approved && id) result.push(approved(exact.approved));
@@ -262,7 +276,8 @@ export function Hiit15Media({ phase, running, catalog, dark = false }: { phase: 
   }
   const isAwaitingFrame = isVideo && !media?.poster && loadedSource !== source;
   const caption = !media ? 'Demonstração não disponível para este exercício' :
-    media.source === 'real' ? (phase.id === 'warm-2' ? 'Vídeo real · exemplos de mobilidade' : 'Vídeo real · siga seu ritmo') :
+    media.source === 'real' ? (phase.id === 'warm-2' ? 'Vídeo real · exemplos de mobilidade' : phase.id === 'cool-2' && media.url.endsWith('/breathing-v6.mp4') ? 'Mobilidade leve · respire naturalmente' : 'Vídeo real · siga seu ritmo') :
+    media.source === 'original3d' ? 'Animação 3D original · siga seu ritmo' :
     media.source === 'synthetic' ? 'Demonstração realista gerada por IA · siga seu ritmo' :
     media.source === 'approved' ? 'Demonstração ilustrativa · siga seu ritmo' :
     media.source === 'illustrated' ? 'Vídeo 3D · demonstração contínua' :
@@ -271,7 +286,7 @@ export function Hiit15Media({ phase, running, catalog, dark = false }: { phase: 
     'Vídeo de referência · siga seu ritmo';
   const showPlay = running && isVideo && (!motionAllowed || ended || blocked);
   const expandedReal = media?.kind === 'video' && ((media.url.startsWith('/hiit15-real/') && !media.url.includes('/mountain-climbers-')) || media.url.includes('/step-burpee-crop-v1.mp4'));
-  const wideFraming = media?.url === '/hiit15-real/gentle-march-wide-v2.mp4';
+  const wideFraming = ['/hiit15-real/gentle-march-wide-v2.mp4','/hiit15-real/high-knees-v6.mp4','/hiit15-real/breathing-v6.mp4','/hiit15-real/lateral-jumps-v6.mp4'].includes(media?.url||'');
   return <figure className={'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[1.65rem] border ' + (dark ? 'border-[#243248] bg-[#0E1A2C]' : 'border-[#E1E7F0] bg-[#EDF2F8]')}>
     <div className="relative min-h-0 flex-1 overflow-hidden" data-framing={wideFraming ? 'wide' : expandedReal ? 'expanded' : undefined}>
       {/* A soft, matching frame fills any remaining aspect-ratio gaps without cropping the athlete. */}

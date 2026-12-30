@@ -144,7 +144,7 @@ function StationThumbnail({ movement, catalog, index, showIndex = true }: { move
   const candidates = hiitMediaCandidates({ id: 'setup-thumbnail', kind: 'work', name: movement.name, seconds: 1, instruction: '', movement }, catalog);
   // Built-ins have exact original posters; an arbitrary catalog replacement only gets its actual catalog image.
   const source = movement.id.startsWith('hiit15:')
-    ? (candidates.find(item => (item.source === 'real' || item.source === 'synthetic' || item.source === 'approved') && item.poster)?.poster ?? candidates.find(item => item.kind === 'image' && item.source === 'poster')?.url)
+    ? (candidates.find(item => (item.source === 'real' || item.source === 'synthetic' || item.source === 'approved' || item.source === 'original3d') && item.poster)?.poster ?? candidates.find(item => item.kind === 'image' && item.source === 'poster')?.url)
     : candidates.find(item => item.kind === 'image' && item.source === 'catalog')?.url;
   const [failedSource, setFailedSource] = useState<string | undefined>();
   return <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-100 sm:h-14 sm:w-14">

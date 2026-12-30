@@ -9,6 +9,7 @@ import { SubFilterChips } from './SubFilterChips';
 import { ExerciseListItem } from './ExerciseListItem';
 import { shouldCloseSheetFromDrag } from '../lib/ui/sheetGestures';
 import { ReplacementRefinements } from './ReplacementRefinements';
+import { isApprovedGymPlanVideo } from '../lib/exercises/gymPlanMedia';
 
 interface ExerciseReplaceScreenProps {
   isOpen: boolean;
@@ -45,12 +46,22 @@ export const ExerciseReplaceScreen: React.FC<ExerciseReplaceScreenProps> = ({
   } = useExerciseFilters(availableExercises, replacingIndex !== null ? currentExercise : undefined, favoriteIds, isOpen);
 
   const [selectedItems, setSelectedItems] = React.useState<Exercise[]>([]);
+  const [gymPlanOnly, setGymPlanOnly] = React.useState(false);
+  const gymPlanCount = React.useMemo(() => availableExercises.filter(ex => ex.is_active !== false && isApprovedGymPlanVideo(ex.video_url)).length, [availableExercises]);
+  const visibleExercises = gymPlanOnly ? filteredExercises.filter(ex => isApprovedGymPlanVideo(ex.video_url)) : filteredExercises;
+  const resetLibrary = () => { setGymPlanOnly(false); resetAll(); };
+  const toggleGymPlan = () => {
+    // Explicitly requested broader source view; no automatic relaxation of replacement filters.
+    if (!gymPlanOnly) resetAll();
+    setGymPlanOnly(v => !v);
+  };
 
   React.useEffect(() => {
     if (isOpen) {
       setSelectedItems([]);
+      setGymPlanOnly(false);
     }
-  }, [isOpen]);
+  }, [isOpen, currentExercise?.exercise_id, currentExercise?.id]);
 
   const toggleSelection = React.useCallback((exercise: Exercise) => {
     setSelectedItems(prev => {
@@ -113,7 +124,7 @@ export const ExerciseReplaceScreen: React.FC<ExerciseReplaceScreenProps> = ({
                 </h3>
                 {replacingIndex !== null && currentExercise && <p className="text-xs text-slate-600 truncate mt-1">Substituindo: {currentExercise.exercise_name || currentExercise.name}</p>}
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">
-                  {filteredExercises.length} opções disponíveis {replacingIndex === null && selectedItems.length > 0 && `• ${selectedItems.length} selecionados`}
+                  {visibleExercises.length} opções disponíveis {replacingIndex === null && selectedItems.length > 0 && `• ${selectedItems.length} selecionados`}
                 </p>
               </div>
               <button 
@@ -154,10 +165,16 @@ export const ExerciseReplaceScreen: React.FC<ExerciseReplaceScreenProps> = ({
                   onSelect={setSelectedCut} 
                 />
               </div>
+              {gymPlanCount > 0 && (
+                <div className="px-6">
+                  <button type="button" aria-pressed={gymPlanOnly} onClick={toggleGymPlan} className={'min-h-11 rounded-full border px-4 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-blue-600 ' + (gymPlanOnly ? 'border-blue-400 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-700')}>Vídeos GymPlan · {gymPlanCount}</button>
+                  {gymPlanOnly && <p className="mt-1 text-xs text-slate-600">Todos os exercícios revisados desta fonte. Confira o equipamento e a técnica antes de escolher.</p>}
+                </div>
+              )}
               {replacingIndex !== null && (
                 <div className="px-6">
                   <ReplacementRefinements filters={replacement.filters} options={replacement.options}
-                    onChange={replacement.setFilters} onReset={resetAll} />
+                    onChange={replacement.setFilters} onReset={resetLibrary} />
                 </div>
               )}
             </div>
@@ -170,8 +187,8 @@ export const ExerciseReplaceScreen: React.FC<ExerciseReplaceScreenProps> = ({
               
               {/* MAIN LIST */}
               <div className="pt-4">
-                {filteredExercises.length > 0 ? (
-                  filteredExercises.map((ex) => {
+                {visibleExercises.length > 0 ? (
+                  visibleExercises.map((ex) => {
                     const isSelected = selectedItems.some(item => item.id === ex.id);
                     return (
                       <ExerciseListItem 
@@ -191,7 +208,7 @@ export const ExerciseReplaceScreen: React.FC<ExerciseReplaceScreenProps> = ({
                       <Search size={32} />
                     </div>
                     <p className="text-slate-400 text-sm font-medium">Nenhum exercício encontrado para esses filtros.</p>
-                    <button type="button" onClick={resetAll} className="min-h-[44px] rounded-xl px-3 text-indigo-600 font-semibold text-sm">Limpar filtros e pesquisar na biblioteca</button>
+                    <button type="button" onClick={resetLibrary} className="min-h-[44px] rounded-xl px-3 text-indigo-600 font-semibold text-sm">Limpar filtros e pesquisar na biblioteca</button>
                   </div>
                 )}
               </div>

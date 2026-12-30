@@ -3,7 +3,8 @@ import React from 'react';
 import { Exercise } from '../types';
 import { motion } from 'motion/react';
 import { useExercisePreview } from '../context/ExercisePreviewContext';
-import { Replace, Info, Heart, Check } from 'lucide-react';
+import { Replace, Info, Heart, Check, Play } from 'lucide-react';
+import { isApprovedGymPlanVideo, approvedGymPlanLocalMedia } from '../lib/exercises/gymPlanMedia';
 
 interface ExerciseListItemProps {
   exercise: Exercise;
@@ -23,6 +24,10 @@ export const ExerciseListItem: React.FC<ExerciseListItemProps> = ({
   showCheckbox = false
 }) => {
   const { openExercisePreview } = useExercisePreview();
+  const approvedGymPlan = isApprovedGymPlanVideo(exercise.video_url);
+  const local = approvedGymPlanLocalMedia(exercise.video_url);
+  const realImage = exercise.image_url || exercise.static_frame_url || local?.poster;
+  const genericImage = 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=100&h=100&auto=format&fit=crop';
 
   return (
     <motion.div
@@ -35,28 +40,26 @@ export const ExerciseListItem: React.FC<ExerciseListItemProps> = ({
         isSelected ? 'bg-slate-50' : ''
       }`}
     >
-      <div 
+      <button type="button" aria-label={'Ver demonstração: ' + exercise.name}
         onClick={(e) => {
           e.stopPropagation();
           openExercisePreview(
             exercise.name || "",
-            exercise.image_url || exercise.static_frame_url || 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=100&h=100&auto=format&fit=crop',
+            realImage || (approvedGymPlan ? '' : genericImage),
             exercise.muscle_group || "", exercise.video_url
           );
         }}
         className="relative w-[84px] h-14 bg-slate-50 rounded-xl overflow-hidden flex items-center justify-center p-2 shrink-0 hover:scale-[1.05] active:scale-95 transition-all cursor-zoom-in z-10"
       >
-        <img 
-          src={exercise.image_url || exercise.static_frame_url || 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=100&h=100&auto=format&fit=crop'} 
-          className="w-full h-full object-contain mix-blend-multiply" 
-          referrerPolicy="no-referrer"
-        />
+        {!realImage && approvedGymPlan
+          ? <Play aria-hidden="true" className="size-6 text-blue-700" />
+          : <img src={realImage || genericImage} alt="" className="w-full h-full object-contain mix-blend-multiply" referrerPolicy="no-referrer" />}
         {isFavorite && (
           <div className="absolute top-1 right-1 text-amber-500">
             <Heart size={10} fill="currentColor" />
           </div>
         )}
-      </div>
+      </button>
       
       <div className="flex-1 min-w-0">
         <h4 className="text-[15px] font-bold text-slate-900 leading-tight line-clamp-2">
@@ -75,6 +78,7 @@ export const ExerciseListItem: React.FC<ExerciseListItemProps> = ({
             </>
           )}
         </div>
+        {approvedGymPlan && <p className="mt-1 text-[10px] font-medium leading-tight text-blue-800">Vídeo GymPlan · {exercise.equipment || 'Confira o equipamento'}</p>}
       </div>
 
       <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
