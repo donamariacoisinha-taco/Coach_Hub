@@ -60,7 +60,7 @@ function useFinishedSwipe(onFinish: (direction: -1 | 1, event: React.PointerEven
 
 
 const stationPosters = ['agachamento-cadeira','flexao-inclinada','remada-mochila','marcha-rapida','dead-bug'];
-const stationPoster = (index: number) => '/hybrid15-media/' + (index===1?'flexao-inclinada-pexels-v1':stationPosters[index]) + '-poster.webp';
+const stationPoster = (index: number) => '/hybrid15-media/' + (index===1?'flexao-inclinada-pexels-v1':index===4?'dead-bug-owngym-v1':stationPosters[index]) + '-poster.webp';
 
 function HybridStationPreview({ index }: { key?: string; index: number }) {
   const exercise = HYBRID_EXERCISES[index];
