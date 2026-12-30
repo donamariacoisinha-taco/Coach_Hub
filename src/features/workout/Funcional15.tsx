@@ -7,6 +7,8 @@ import './funcional15Player.css';
 import { useWorkoutCountdownCue } from './useWorkoutCountdownCue';
 import { ExerciseReplaceScreen } from '../../components/ExerciseReplaceScreen';
 import { Funcional15Media, funcionalMediaCandidates } from './Funcional15Media';
+import { GymPlan15Media } from './GymPlan15Media';
+import { GYMPLAN_TITLE, GYMPLAN_DESCRIPTION, GYMPLAN_LEVELS, GYMPLAN_STANDARD, GYMPLAN_ALTERNATIVES, GYMPLAN_TOTAL_SECONDS, GYMPLAN_WORK_STATIONS, GYMPLAN_MOBILITY, GYMPLAN_SOURCE, defaultGymplanPreference, gymplanStation, gymplanPlan, readGymplanPreference, saveGymplanPreference, readGymplanHistory, saveGymplanSession } from '../../domain/workout/gymplan15';
 import type { Exercise } from '../../types';
 import { hybridDuration, hybridProgress, initialHybridClock, moveHybridClock, pauseHybridClock, resumeHybridClock, tickHybridClock, HYBRID_PHASE_LABEL } from '../../domain/workout/hybrid15';
 import { defaultFuncionalPreference, enrichFuncionalExercise, FUNCIONAL_ALTERNATIVES, FUNCIONAL_DESCRIPTION, FUNCIONAL_LEVELS, FUNCIONAL_STANDARD, FUNCIONAL_TITLE, FUNCIONAL_TOTAL_SECONDS, FUNCIONAL_WORK_STATIONS, FUNCIONAL_CHILD_POSE, funcionalPlan, readFuncionalHistory, readFuncionalPreference, saveFuncionalPreference, saveFuncionalSession, type FuncionalExercise, type FuncionalPreference, type FuncionalSession } from '../../domain/workout/funcional15';
@@ -17,13 +19,14 @@ const card = 'rounded-3xl border border-slate-100 bg-white p-5 shadow-sm';
 const format = (seconds: number) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 const safety = 'Técnica antes da velocidade. O circuito tem 15 minutos, além de 5 minutos de aquecimento e 5 de volta à calma; níveis vigorosos podem exigir aquecer e desacelerar por 5–10 minutos cada. Pause o cronômetro se precisar de mais tempo. Se estiver retomando, escolha a intensidade moderada. Não force dor ou amplitude. Pare e procure avaliação se sentir dor no peito, sensação de desmaio, tontura ou falta de ar desproporcional.';
 
+const gymplanSafety = 'Treino de força em ritmo controlado, com carga leve. São 3 minutos de mobilidade, 10 de circuito e 2 de volta à calma. Aqueça e desacelere por mais tempo (5–10 min cada) se necessário, principalmente em intensidade alta. Pare se perder a técnica, doer ou precisar recuperar o fôlego. Não faça esforço máximo. Se estiver retomando, escolha o nível leve. Pare e procure avaliação se sentir dor no peito, sensação de desmaio, tontura ou falta de ar desproporcional.';
 const urgentSafety = 'Dor no peito, sensação de desmaio, tontura ou falta de ar desproporcional? Pare e procure avaliação.';
 const actionDock = 'shrink-0 border-t border-slate-200/80 bg-white px-3 pt-2 sm:px-6 [padding-bottom:max(0.5rem,env(safe-area-inset-bottom))]';
 
-function SafetyDetails({ dark = false }: { dark?: boolean }) {
+function SafetyDetails({ dark = false, gymplan = false }: { dark?: boolean; gymplan?: boolean }) {
   return <details className={'group rounded-xl px-3 text-xs leading-relaxed ' + (dark ? 'border border-[#344157] bg-[#111D2D] text-[#F1C26D]' : 'border border-amber-200/70 bg-amber-50/60 text-amber-950')}>
     <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden"><ShieldCheck aria-hidden="true" className="size-4 shrink-0" /><span className="flex-1">Orientações de segurança</span><ChevronRight aria-hidden="true" className="size-4 shrink-0 group-open:rotate-90" /></summary>
-    <p className="pb-3">{safety} <a className="font-semibold underline" href="https://www.heart.org/en/healthy-living/exercise-and-physical-activity/fitness-basics/warm-up-cool-down" rel="noreferrer" target="_blank">Orientações de aquecimento e volta à calma (AHA)</a>.</p>
+    <p className="pb-3">{gymplan ? gymplanSafety : safety} <a className="font-semibold underline" href="https://www.heart.org/en/healthy-living/exercise-and-physical-activity/fitness-basics/warm-up-cool-down" rel="noreferrer" target="_blank">Orientações de aquecimento e volta à calma (AHA)</a>.</p>
   </details>;
 }
 
@@ -122,7 +125,7 @@ function SetupStationRow({ station, catalog, index, revealed, expanded, onReveal
     <div ref={row} className="funcional-swipe-row" data-revealed={revealed} {...swipe} onKeyDown={e=>{if(e.key==='Escape'&&revealed){e.stopPropagation();e.preventDefault();pendingFocus.current='more';onReveal(false);}}}>
       <button ref={identity} type="button" aria-label={'Detalhes de '+station.name} aria-expanded={expanded} aria-controls={detailsId} className="funcional-station-identity" onClick={()=>{onReveal(false);onExpand(!expanded);}}>
         <StationThumbnail movement={station} catalog={catalog} index={index}/>
-        <span className="funcional-station-name"><strong>{station.name}</strong>{station.impact&&<span>Impacto {station.impact.toLowerCase()}</span>}</span>
+        <span className="funcional-station-name"><strong>{station.name}</strong>{station.impact&&<span>Impacto {station.impact.toLowerCase()}</span>}{station.id.startsWith("gymplan15:")&&<span>{station.equipment}</span>}</span>
       </button>
       {revealed ? <div className="funcional-revealed-actions" role="group" aria-label={'Ações de '+station.name}>
         <button ref={replace} type="button" className="funcional-replace-action" aria-label={'Substituir '+station.name} onClick={onReplace}><ArrowLeftRight aria-hidden="true" className="size-5"/>Substituir</button>
@@ -141,7 +144,7 @@ function SetupStationRow({ station, catalog, index, revealed, expanded, onReveal
 function StationThumbnail({ movement, catalog, index, showIndex = true }: { movement: FuncionalExercise; catalog: readonly Exercise[]; index: number; showIndex?: boolean }) {
   const candidates = funcionalMediaCandidates({ id: 'setup-thumbnail', kind: 'work', name: movement.name, seconds: 1, instruction: '', movement }, catalog);
   // Built-ins have exact original posters; an arbitrary catalog replacement only gets its actual catalog image.
-  const source = movement.id.startsWith('funcional15:') ? candidates.find(item=>item.kind==='video'&&item.poster)?.poster ?? candidates.find(item=>item.kind==='image')?.url : candidates.find(item=>item.kind==='image'&&item.source==='catalog')?.url;
+  const source = movement.id.startsWith('gymplan15:') ? movement.image_url : movement.id.startsWith('funcional15:') ? candidates.find(item=>item.kind==='video'&&item.poster)?.poster ?? candidates.find(item=>item.kind==='image')?.url : candidates.find(item=>item.kind==='image'&&item.source==='catalog')?.url;
   const [failedSource, setFailedSource] = useState<string | undefined>();
   return <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-100 sm:h-14 sm:w-14">
     {source && source !== failedSource
@@ -151,39 +154,56 @@ function StationThumbnail({ movement, catalog, index, showIndex = true }: { move
   </span>;
 }
 
-export function Funcional15CatalogCard() {
+export function Funcional15CatalogCard({ gymplan = false }: {gymplan?: boolean} = {}) {
   const { navigate } = useNavigation();
   return <article className={card + ' flex min-w-0 flex-col gap-3'}>
-    <p className="text-[10px] font-black uppercase tracking-widest text-blue-700">Funcional cronometrado</p>
-    <h3 className="text-lg font-bold text-slate-900">{FUNCIONAL_TITLE}</h3>
-    <p className="text-sm leading-relaxed text-slate-600">{FUNCIONAL_DESCRIPTION}</p>
-    <div className="flex flex-wrap gap-2 text-xs text-slate-700">{['15 min de circuito', '25 min total', '3 intensidades', 'Ficha editável', 'Peso corporal'].map(tag => <span className="rounded-md bg-slate-100 px-2 py-1" key={tag}>{tag}</span>)}</div>
-    <button className={primary + ' mt-auto w-full'} onClick={() => navigate('funcional15')}>Ver programa</button>
+    <p className="text-[10px] font-black uppercase tracking-widest text-blue-700">{gymplan?'Força cronometrada · GymPlan':'Funcional cronometrado'}</p>
+    <h3 className="text-lg font-bold text-slate-900">{gymplan?GYMPLAN_TITLE:FUNCIONAL_TITLE}</h3>
+    <p className="text-sm leading-relaxed text-slate-600">{gymplan?GYMPLAN_DESCRIPTION:FUNCIONAL_DESCRIPTION}</p>
+    <div className="flex flex-wrap gap-2 text-xs text-slate-700">{(gymplan?['15 min total','3 intensidades','Ficha editável','Halteres leves','Vídeos GymPlan CC0']:['15 min de circuito', '25 min total', '3 intensidades', 'Ficha editável', 'Peso corporal']).map(tag => <span className="rounded-md bg-slate-100 px-2 py-1" key={tag}>{tag}</span>)}</div>
+    <button className={primary + ' mt-auto w-full'} onClick={() => navigate(gymplan?'gymplan15':'funcional15')}>Ver programa</button>
   </article>;
 }
-export function Funcional15History() {
+export function GymPlan15CatalogCard(){return <Funcional15CatalogCard gymplan/>;}
+export function GymPlan15History(){return <Funcional15History gymplan/>;}
+export function Funcional15History({gymplan=false}:{gymplan?:boolean}={}) {
   const user = useAuthStore(s => s.session?.user?.id as string | undefined);
   const [records, setRecords] = useState<FuncionalSession[]>([]);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     setRecords([]); setFailed(false);
     if (!user) return;
-    try { setRecords(readFuncionalHistory(localStorage, user)); } catch { setFailed(true); }
-  }, [user]);
+    try { setRecords((gymplan?readGymplanHistory:readFuncionalHistory)(localStorage, user)); } catch { setFailed(true); }
+  }, [user,gymplan]);
   return <section className={card + ' mt-4 space-y-3'}>
-    <h3 className="text-lg font-bold text-slate-900">{FUNCIONAL_TITLE} · sessões</h3>
-    <p className="text-sm text-slate-500">Histórico neste aparelho, separado dos treinos de musculação, HIIT 15 e Híbrido 15.</p>
+    <h3 className="text-lg font-bold text-slate-900">{gymplan?GYMPLAN_TITLE:FUNCIONAL_TITLE} · sessões</h3>
+    <p className="text-sm text-slate-500">Histórico neste aparelho, separado dos demais programas.</p>
     {failed ? <p role="alert" className="text-sm text-red-700">Não foi possível carregar o histórico local.</p> : records.length ? records.map(item => <details key={item.id} className="rounded-xl border border-slate-200 p-3 text-sm">
       <summary className="font-semibold text-slate-800">{new Date(item.completedAt).toLocaleString('pt-BR')} · {item.status === 'complete' ? 'Completa' : 'Parcial'}</summary>
-      <p className="mt-2 text-slate-600">{FUNCIONAL_LEVELS.find(l => l.id === item.level)?.label} · {item.completedStations}/{FUNCIONAL_WORK_STATIONS} estações · esforço {item.effort}/10</p><ul className="text-slate-600">{item.names.map((n, i) => <li key={i}>{n}</li>)}</ul>
+      <p className="mt-2 text-slate-600">{(gymplan?GYMPLAN_LEVELS:FUNCIONAL_LEVELS).find(l => l.id === item.level)?.label} · {item.completedStations}/{gymplan?GYMPLAN_WORK_STATIONS:FUNCIONAL_WORK_STATIONS} estações · esforço {item.effort}/10</p><ul className="text-slate-600">{item.names.map((n, i) => <li key={i}>{n}</li>)}</ul>
     </details>) : <p className="text-sm text-slate-600">Nenhuma sessão registrada.</p>}
   </section>;
 }
 
-export default function Funcional15() {
+export default function Funcional15({gymplan=false}:{gymplan?:boolean}={}) {
+  return gymplan ? <React.Fragment key="gymplan15"><TimedStrengthProgram gymplan/></React.Fragment> : <React.Fragment key="funcional15"><TimedStrengthProgram/></React.Fragment>;
+}
+function TimedStrengthProgram({gymplan=false}:{gymplan?:boolean}={}) {
+  const levels=gymplan?GYMPLAN_LEVELS:FUNCIONAL_LEVELS;
+  const standard=gymplan?GYMPLAN_STANDARD:FUNCIONAL_STANDARD;
+  const alternatives=gymplan?GYMPLAN_ALTERNATIVES:FUNCIONAL_ALTERNATIVES;
+  const title=gymplan?GYMPLAN_TITLE:FUNCIONAL_TITLE;
+  const totalSeconds=gymplan?GYMPLAN_TOTAL_SECONDS:FUNCIONAL_TOTAL_SECONDS;
+  const workStations=gymplan?GYMPLAN_WORK_STATIONS:FUNCIONAL_WORK_STATIONS;
+  const totalMinutes=gymplan?15:25; const rounds=gymplan?2:3;
+  const planFor=gymplan?gymplanPlan:funcionalPlan;
+  const defaultPreference=gymplan?defaultGymplanPreference:defaultFuncionalPreference;
+  const readPreference=gymplan?readGymplanPreference:readFuncionalPreference;
+  const savePreference=gymplan?saveGymplanPreference:saveFuncionalPreference;
+  const saveSession=gymplan?saveGymplanSession:saveFuncionalSession;
   const { navigate, goBack } = useNavigation();
   const user = useAuthStore(s => s.session?.user?.id as string | undefined);
-  const [preference, setPreference] = useState<FuncionalPreference>(() => user ? readFuncionalPreference(localStorage, user) : defaultFuncionalPreference());
+  const [preference, setPreference] = useState<FuncionalPreference>(() => user ? readPreference(localStorage, user) : defaultPreference());
   const [catalog, setCatalog] = useState<Exercise[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [libraryLoading, setLibraryLoading] = useState(false);
@@ -199,22 +219,24 @@ export default function Funcional15() {
   const previousUser=useRef(user);
   const sessionOwner=useRef<string|undefined>();
   const [screen, setScreen] = useState<'setup' | 'player' | 'summary' | 'saved'>('setup');
-  const [clock, setClock] = useState(() => initialHybridClock(funcionalPlan(preference.level, preference.stations)));
+  const [clock, setClock] = useState(() => initialHybridClock(planFor(preference.level, preference.stations)));
   const [sessionId, setSessionId] = useState('');
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [endedEarly, setEndedEarly] = useState(false);
   const [effort, setEffort] = useState<number | ''>('');
   const [error, setError] = useState('');
-  const [runningPhases, setRunningPhases] = useState<ReturnType<typeof funcionalPlan>>([]);
+  const [runningPhases, setRunningPhases] = useState<ReturnType<typeof planFor>>([]);
   const contentScroll = useRef<HTMLDivElement>(null);
-  const selected = FUNCIONAL_LEVELS.find(l => l.id === preference.level) ?? FUNCIONAL_LEVELS[0];
-  const stations = useMemo(() => preference.stations.map(e => enrichFuncionalExercise(e, catalog)), [preference.stations, catalog]);
+  const selected = levels.find(l => l.id === preference.level) ?? levels[0];
+  const stations = useMemo(() => preference.stations.map(e => gymplan ? (gymplanStation(e)||standard[0]) : enrichFuncionalExercise(e, catalog)), [preference.stations, catalog,gymplan]);
   const available = useMemo(() => {
-    const curated = [...FUNCIONAL_STANDARD, ...FUNCIONAL_ALTERNATIVES].map(e => enrichFuncionalExercise(e, catalog));
+    const curated = [...standard, ...alternatives].map(e => gymplan?e:enrichFuncionalExercise(e, catalog));
+    if(gymplan)return curated;
     const known = new Set(curated.map(e => e.name.toLocaleLowerCase('pt-BR')));
     return [...curated, ...catalog.filter(e => e.is_active !== false && !known.has(e.name.toLocaleLowerCase('pt-BR')))];
-  }, [catalog]);
+  }, [catalog,gymplan]);
   const favoriteIds = useMemo(() => new Set(favorites), [favorites]);
+  const gymplanEquipment = [...new Set(stations.map(s=>s.equipment).filter(e=>e&&e!=="Peso corporal"))];
   const darkPlayer = screen === 'player' && playerTheme === 'dark';
   const playerText = darkPlayer ? 'text-[#F4F8FE]' : 'text-[#111E33]';
   const playerMuted = darkPlayer ? 'text-[#9BAEC9]' : 'text-[#53637A]';
@@ -226,16 +248,16 @@ export default function Funcional15() {
   const glassControl = 'funcional-glass-control ' + playerText;
   const changePreference = (next: FuncionalPreference) => {
     setPreference(next); setError('');
-    if (user) try { saveFuncionalPreference(localStorage, user, next); } catch { setError('Não foi possível guardar a ficha neste aparelho. Você ainda pode treinar com esta configuração.'); }
+    if (user) try { savePreference(localStorage, user, next); } catch { setError('Não foi possível guardar a ficha neste aparelho. Você ainda pode treinar com esta configuração.'); }
   };
-  const selectionIndex=Math.max(0,FUNCIONAL_LEVELS.findIndex(l=>l.id===preference.level));
+  const selectionIndex=Math.max(0,levels.findIndex(l=>l.id===preference.level));
   const chooseLevel=(index:number)=>{
-    const level=FUNCIONAL_LEVELS[Math.max(0,Math.min(FUNCIONAL_LEVELS.length-1,index))]?.id;
+    const level=levels[Math.max(0,Math.min(levels.length-1,index))]?.id;
     if(level&&level!==preference.level)changePreference({...preference,level});
   };
   const levelSwipe=useFinishedSwipe((direction,event)=>{
     const bounds=event.currentTarget.getBoundingClientRect();
-    chooseLevel(bounds.width>0?Math.floor((event.clientX-bounds.left)/bounds.width*FUNCIONAL_LEVELS.length):selectionIndex+direction);
+    chooseLevel(bounds.width>0?Math.floor((event.clientX-bounds.left)/bounds.width*levels.length):selectionIndex+direction);
   });
   const openSetupSheet=(sheet:'stations',opener: HTMLButtonElement)=>{
     sheetOpener.current=opener;returnStationFocus.current=null;setRevealedStation(null);setExpandedStation(null);setSetupSheet(sheet);
@@ -247,19 +269,19 @@ export default function Funcional15() {
   useEffect(()=>{
     if(previousUser.current===user)return;
     previousUser.current=user;sessionOwner.current=undefined;
-    const next=user?readFuncionalPreference(localStorage,user):defaultFuncionalPreference();
+    const next=user?readPreference(localStorage,user):defaultPreference();
     setPreference(next);setScreen('setup');setSessionId('');setConfirmEnd(false);setConfirmDiscard(false);setEndedEarly(false);setEffort('');setError('');
     setExpandedStation(null);setRevealedStation(null);setReplacing(null);setSetupSheet(null);sheetOpener.current=null;returnStationFocus.current=null;
-    setFavorites([]);setRunningPhases([]);setClock(initialHybridClock(funcionalPlan(next.level,next.stations)));
+    setFavorites([]);setRunningPhases([]);setClock(initialHybridClock(planFor(next.level,next.stations)));
   },[user]);
   useEffect(() => {
-    if (!user) return;
+    if (!user || gymplan) return;
     let active = true;
     setLibraryLoading(true); setLibraryError(false);
     void exerciseApi.getExercises().then(items => { if (active) setCatalog(items); }).catch(() => { if (active) setLibraryError(true); }).finally(() => { if (active) setLibraryLoading(false); });
     void exerciseApi.getFavorites(user).then(items => { if (active) setFavorites(items); }).catch(() => {});
     return () => { active = false; };
-  }, [user]);
+  }, [user,gymplan]);
   useEffect(() => {
     if (screen !== 'player' || clock.endAt === null) return;
     const update = () => setClock(c => tickHybridClock(c, runningPhases, performance.now()));
@@ -279,7 +301,7 @@ export default function Funcional15() {
   }, [screen]);
   const start = () => {
     if (!user) { setError('Entre ou continue como convidado para iniciar.'); return; }
-    const plan = funcionalPlan(preference.level, stations);
+    const plan = planFor(preference.level, stations);
     sessionOwner.current=user;setSetupSheet(null);setRevealedStation(null);setExpandedStation(null);setConfirmDiscard(false);
     setRunningPhases(plan); setEndedEarly(false); setConfirmEnd(false); setEffort(''); setError('');
     setSessionId(crypto.randomUUID()); setClock(resumeHybridClock(initialHybridClock(plan), plan, performance.now())); setScreen('player');
@@ -295,23 +317,23 @@ export default function Funcional15() {
   const countdown=useWorkoutCountdownCue(screen==='player'?phase?.id:undefined,clock.remainingMs,running);
   const countdownColor=darkPlayer?'text-[#FFD37C]':'text-[#9A5800]';
   const elapsed = Math.floor(hybridProgress(clock, runningPhases));
-  const phaseLabel = phase?.kind === 'rest' ? 'Recuperação ativa' : phase ? HYBRID_PHASE_LABEL[phase.kind] : '';
+  const phaseLabel = phase?.kind === 'rest' ? (gymplan?'Recuperação':'Recuperação ativa') : phase ? HYBRID_PHASE_LABEL[phase.kind] : '';
   const immersive = screen === 'setup' || screen === 'player';
-  const done = !endedEarly && clock.completedWork.length === FUNCIONAL_WORK_STATIONS && clock.index === runningPhases.length;
+  const done = !endedEarly && clock.completedWork.length === workStations && clock.index === runningPhases.length;
   const discard=()=>{
-    sessionOwner.current=undefined;setConfirmDiscard(false);setEndedEarly(false);setEffort('');setError('');setSessionId('');setRunningPhases([]);setClock(initialHybridClock(funcionalPlan(preference.level,stations)));setScreen('setup');
+    sessionOwner.current=undefined;setConfirmDiscard(false);setEndedEarly(false);setEffort('');setError('');setSessionId('');setRunningPhases([]);setClock(initialHybridClock(planFor(preference.level,stations)));setScreen('setup');
   };
   const save = () => {
     if (!user || !sessionId || effort === '' || sessionOwner.current!==user) return;
     try {
-      saveFuncionalSession(localStorage, user, { id: sessionId, completedAt: new Date().toISOString(), level: preference.level, names: runningPhases.filter(p => p.kind === 'work' && p.round === 1).map(p => p.name), completedStations: clock.completedWork.length, status: done ? 'complete' : 'partial', effort });
+      saveSession(localStorage, user, { id: sessionId, completedAt: new Date().toISOString(), level: preference.level, names: runningPhases.filter(p => p.kind === 'work' && p.round === 1).map(p => p.name), completedStations: clock.completedWork.length, status: done ? 'complete' : 'partial', effort });
       setScreen('saved'); setError('');
     } catch { setError('Não foi possível salvar a sessão neste aparelho. Tente novamente.'); }
   };
   return <main data-testid="funcional-main" data-funcional-theme={screen === 'player' ? playerTheme : screen === 'setup' ? 'light' : undefined} data-funcional-setup={screen==='setup'?true:undefined} className={'mx-auto min-w-0 ' + (immersive ? (screen === 'player' ? 'max-w-5xl' : 'max-w-2xl') + ' flex h-full max-h-[100dvh] min-h-0 flex-col overflow-hidden ' + (darkPlayer ? 'bg-[#09111E]' : 'bg-[#F7F8FA]') : 'max-w-2xl space-y-4 px-4 pb-12 pt-6 sm:px-6')} style={immersive ? { height: '100dvh' } : undefined}>
     <header inert={screen==='setup'&&setupSheet!==null} aria-hidden={screen==='setup'&&setupSheet!==null?true:undefined} className={'flex items-center justify-between gap-1.5 ' + (immersive ? 'shrink-0 px-4 py-2 sm:px-6 sm:py-3' : '')}>
       {screen==='setup'&&<button type="button" aria-label="Voltar" className="funcional-glass-control funcional-setup-back" onClick={goBack}><ChevronLeft aria-hidden="true" className="size-5"/></button>}
-      <div className="min-w-0 flex-1">{(screen === 'player'||screen==='setup') && <p className={'text-[10px] font-bold uppercase tracking-wide ' + playerMuted}>Kyron / Funcional 15</p>}<h1 className={(screen === 'player' ? 'text-[clamp(1.15rem,5.3vw,1.6rem)] leading-tight ' + playerText : (immersive ? 'text-lg leading-tight sm:text-xl' : 'text-2xl') + ' text-slate-900') + ' font-bold tracking-tight'}>{screen === 'player' ? 'Corpo inteiro' : screen==='setup'?'Preparar treino':FUNCIONAL_TITLE}</h1></div>
+      <div className="min-w-0 flex-1">{(screen === 'player'||screen==='setup') && <p className={'text-[10px] font-bold uppercase tracking-wide ' + playerMuted}>{gymplan?'Kyron / GymPlan 15':'Kyron / Funcional 15'}</p>}<h1 className={(screen === 'player' ? 'text-[clamp(1.15rem,5.3vw,1.6rem)] leading-tight ' + playerText : (immersive ? 'text-lg leading-tight sm:text-xl' : 'text-2xl') + ' text-slate-900') + ' font-bold tracking-tight'}>{screen === 'player' ? (gymplan?'Força e mobilidade':'Corpo inteiro') : screen==='setup'?'Preparar treino':title}</h1></div>
       {screen === 'player' && <><button type="button" aria-label={countdown.soundEnabled?'Desativar aviso sonoro':'Ativar aviso sonoro'} aria-pressed={countdown.soundEnabled} title={countdown.soundEnabled?'Aviso sonoro ativado':'Aviso sonoro desativado'} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 '+glassControl} onClick={countdown.toggleSound}>{countdown.soundEnabled?<Volume2 aria-hidden="true" className="size-5"/>:<VolumeX aria-hidden="true" className="size-5"/>}</button><button type="button" aria-label={darkPlayer ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-pressed={darkPlayer} title={darkPlayer ? 'Tema claro' : 'Tema escuro'} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 ' + glassControl} onClick={() => setPlayerTheme(theme => theme === 'light' ? 'dark' : 'light')}>{darkPlayer ? <Sun aria-hidden="true" className="size-5" /> : <Moon aria-hidden="true" className="size-5" />}</button>
       <button type="button" aria-label="Encerrar treino" className={'funcional-glass-end min-h-11 shrink-0 rounded-full px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-red-600 disabled:opacity-50 ' + (darkPlayer ? 'text-[#FF9A9D]' : 'text-[#A82D36]')} disabled={confirmEnd} onClick={() => { setClock(c => pauseHybridClock(c,runningPhases,performance.now())); setConfirmEnd(true); }}>Encerrar</button></>}
     </header>
@@ -319,7 +341,7 @@ export default function Funcional15() {
       <div className="flex min-w-0 items-start justify-between gap-2">
         <h2 aria-live="polite" aria-atomic="true" className={'min-w-0 flex-1 break-words text-[clamp(1.2rem,3.6dvh,1.75rem)] font-bold leading-tight tracking-tight ' + playerText}>{phase.name}</h2>
         <div className={'shrink-0 space-y-0.5 text-right text-[10px] font-bold uppercase leading-tight ' + playerMuted}>
-          <p>{phase.round ? 'Volta ' + phase.round + '/3 · Estação ' + phase.station + '/5' : selected.label + ' · 25 min'}</p>
+          <p>{phase.round ? 'Volta ' + phase.round + '/'+rounds+' · Estação ' + phase.station + '/5' : selected.label + ' · '+totalMinutes+' min'}</p>
           <p className={'inline-flex items-center gap-1 ' + ((phase.kind === 'rest' || phase.kind === 'cooldown') ? playerRecovery : playerAccent)}><span aria-hidden="true" className="size-2 rounded-full bg-current"/>{phase.kind === 'work' ? 'Atividade' : phase.kind === 'rest' ? 'Recuperação' : phaseLabel}</p>
         </div>
       </div>
@@ -338,9 +360,9 @@ export default function Funcional15() {
 
     {screen === 'setup' && <>
       <section className="funcional-setup-hero" aria-label="Duração e estrutura do treino">
-        <p className="funcional-setup-duration">25 min</p><h2>15 min de circuito funcional</h2><p>Corpo inteiro · Ficha padrão sem equipamentos</p>
-        <div className="funcional-setup-timeline" aria-hidden="true"><span/><span/><span/></div>
-        <div className="funcional-timeline-labels"><span>5 min aquecer</span><span>15 min circuito</span><span>5 min desacelerar</span></div>
+        <p className="funcional-setup-duration">{totalMinutes} min</p><h2>{gymplan?"10 min de circuito de força":"15 min de circuito funcional"}</h2><p>{gymplan?("Corpo inteiro · Colchonete"+(gymplanEquipment.length?" + "+gymplanEquipment.join(" / "):"")):"Corpo inteiro · Ficha padrão sem equipamentos"}</p>
+        <div className="funcional-setup-timeline" style={gymplan?{gridTemplateColumns:"3fr 10fr 2fr"}:undefined} aria-hidden="true"><span/><span/><span/></div>
+        <div className="funcional-timeline-labels"><span>{gymplan?3:5} min aquecer</span><span>{gymplan?10:15} min circuito</span><span>{gymplan?2:5} min desacelerar</span></div>{gymplan&&<p className="mt-2">15 minutos programados. Aqueça e desacelere por mais tempo se precisar.</p>}
       </section>
       <fieldset className="funcional-setup-intensity">
         <legend>Intensidade</legend>
@@ -348,11 +370,11 @@ export default function Funcional15() {
         <div data-testid="funcional-level-control" className="funcional-level-control" style={{'--funcional-level-index':selectionIndex} as React.CSSProperties} {...levelSwipe} onKeyDown={e=>{
           const step=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
           if(!step&&e.key!=='Home'&&e.key!=='End')return;
-          e.preventDefault();const index=e.key==='Home'?0:e.key==='End'?FUNCIONAL_LEVELS.length-1:Math.max(0,Math.min(FUNCIONAL_LEVELS.length-1,selectionIndex+step));chooseLevel(index);
+          e.preventDefault();const index=e.key==='Home'?0:e.key==='End'?levels.length-1:Math.max(0,Math.min(levels.length-1,selectionIndex+step));chooseLevel(index);
           (e.currentTarget as HTMLDivElement).querySelectorAll<HTMLButtonElement>('button')[index]?.focus();
         }}>
           <span aria-hidden="true" className="funcional-level-thumb"/>
-          {FUNCIONAL_LEVELS.map(l=><button key={l.id} type="button" aria-label={l.label+' '+l.work+'s / '+l.rest+'s'} aria-pressed={preference.level===l.id} onClick={()=>changePreference({...preference,level:l.id})}><strong>{l.label}</strong><span>{l.work}s / {l.rest}s</span></button>)}
+          {levels.map(l=><button key={l.id} type="button" aria-label={l.label+' '+l.work+'s / '+l.rest+'s'} aria-pressed={preference.level===l.id} onClick={()=>changePreference({...preference,level:l.id})}><strong>{l.label}</strong><span>{l.work}s / {l.rest}s</span></button>)}
         </div>
         <div className="funcional-level-foot"><span>Toque ou deslize</span><span>Esforço alvo: {selected.effort}</span></div>
         <p data-testid="funcional-global-work-rest" className="sr-only">{selected.work}s esforço · {selected.rest}s recuperação em cada estação</p>
@@ -360,23 +382,23 @@ export default function Funcional15() {
       </fieldset>
       <section className="funcional-setup-section">
         <div className="funcional-setup-overview-row">
-          <div><h2>Sua ficha</h2><p>5 estações · 3 voltas</p></div>
+          <div><h2>Sua ficha</h2><p>5 estações · {rounds} voltas</p></div>
           <button type="button" className="funcional-setup-link" onClick={e=>openSetupSheet('stations',e.currentTarget)}>Editar ficha<ChevronRight aria-hidden="true" className="size-4"/></button>
         </div>
         <ol className="funcional-setup-thumbnails" data-testid="funcional-station-preview" aria-label="Prévia das cinco estações">{stations.map((s,i)=><li key={i}><StationThumbnail movement={s} catalog={catalog} index={i} showIndex={false}/></li>)}</ol>
-        <p>Personalize os movimentos e veja a técnica.</p><p>Volta à calma inclui 30s na posição da criança, se confortável.</p>
+        <p>Personalize os movimentos e veja a técnica.</p>{gymplan?<p>Vídeos exclusivamente <a href={GYMPLAN_SOURCE} className="font-semibold underline" target="_blank" rel="noreferrer">GymPlan (CC0)</a> · 12 opções de estação.</p>:<p>Volta à calma inclui 30s na posição da criança, se confortável.</p>}
         {libraryLoading&&<p role="status">Carregando a biblioteca. As opções locais já estão disponíveis.</p>}
         {libraryError&&<p role="alert" className="text-amber-800">Biblioteca indisponível; você pode usar as opções locais do programa.</p>}
       </section>
-      <details className="funcional-setup-safety"><summary><ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-teal-700"/><span>Orientações de segurança</span><ChevronRight aria-hidden="true" className="size-4 shrink-0"/></summary><p>{safety} Sem esforço máximo; reduza a velocidade se perder o controle. <a className="font-semibold underline" href="https://www.heart.org/en/healthy-living/exercise-and-physical-activity/fitness-basics/warm-up-cool-down" rel="noreferrer" target="_blank">Orientações AHA</a>.</p></details>
+      <details className="funcional-setup-safety"><summary><ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-teal-700"/><span>Orientações de segurança</span><ChevronRight aria-hidden="true" className="size-4 shrink-0"/></summary><p>{gymplan?gymplanSafety:safety} Sem esforço máximo; reduza a velocidade se perder o controle. <a className="font-semibold underline" href="https://www.heart.org/en/healthy-living/exercise-and-physical-activity/fitness-basics/warm-up-cool-down" rel="noreferrer" target="_blank">Orientações AHA</a>.</p></details>
     </>}
     {screen === 'player' && phase && <>
       <section aria-label="Demonstração e execução" className="grid min-w-0 gap-2 md:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] md:items-start">
-        <div key={phase.id} data-testid="funcional-demonstration-stage" data-phase-kind={phase.kind} className="relative isolate min-w-0 overflow-hidden rounded-[1.65rem] h-[clamp(220px,38dvh,320px)] sm:h-[clamp(255px,45dvh,470px)]">
-          <Funcional15Media phase={phase} running={running} catalog={catalog} dark={darkPlayer} />
+        <div key={phase.id} data-testid="funcional-demonstration-stage" data-phase-kind={phase.kind} className={"relative isolate min-w-0 overflow-hidden rounded-[1.65rem] "+(gymplan?(phase.movement?"gymplan-media-stage":"h-40"):"h-[clamp(220px,38dvh,320px)] sm:h-[clamp(255px,45dvh,470px)]")}>
+          {gymplan?<GymPlan15Media phase={phase} running={running} dark={darkPlayer}/>:<Funcional15Media phase={phase} running={running} catalog={catalog} dark={darkPlayer} />}
         </div>
         <section aria-label="Como executar" className={'min-w-0 px-1 py-0.5 ' + playerMuted}>
-          <p className={'text-[12px] leading-snug sm:text-sm ' + playerText}>{phase.instruction}</p>
+          <p className={'text-[12px] leading-snug sm:text-sm ' + playerText}>{phase.instruction}</p>{gymplan&&phase.movement?.equipment&&<p className={'mt-1 text-[11px] font-semibold ' + playerMuted}>Equipamento: {phase.movement.equipment}</p>}
           {((phase.movement?.technical_tips && phase.movement.technical_tips !== phase.instruction) || (phase.movement?.equipment && phase.movement.equipment.toLocaleLowerCase('pt-BR') !== 'peso corporal')) && <details key={phase.id} className="group text-xs">
             <summary className={'flex min-h-11 cursor-pointer list-none items-center gap-1 font-semibold [&::-webkit-details-marker]:hidden ' + playerAccent}>Técnica e adaptações <ChevronRight aria-hidden="true" className="size-3.5 group-open:rotate-90" /></summary>
             {phase.movement?.technical_tips && phase.movement.technical_tips !== phase.instruction && <p className="pb-1 leading-relaxed">{phase.movement.technical_tips}</p>}
@@ -385,11 +407,11 @@ export default function Funcional15() {
         </section>
       </section>
       <section aria-label="Indicadores do treino" data-testid="funcional-metrics" className="grid min-w-0 grid-cols-2 gap-2 sm:gap-3">
-        <div className={metricCard} role="progressbar" aria-label="Progresso do treino" aria-valuemin={0} aria-valuemax={FUNCIONAL_TOTAL_SECONDS} aria-valuenow={elapsed} aria-valuetext={format(elapsed) + ' de 25 minutos programados'}>
-          <p className={'text-[10px] font-bold leading-tight ' + playerMuted}>Posição no treino</p><div className="flex min-w-0 items-center justify-between gap-1"><p className={'text-[clamp(1rem,4.6vw,1.35rem)] font-bold tabular-nums ' + playerText}>{format(elapsed)}</p><MetricRing dark={darkPlayer} fraction={elapsed/FUNCIONAL_TOTAL_SECONDS}/></div><p className={'text-[10px] leading-tight ' + playerMuted}>de 25 min</p>
+        <div className={metricCard} role="progressbar" aria-label="Progresso do treino" aria-valuemin={0} aria-valuemax={totalSeconds} aria-valuenow={elapsed} aria-valuetext={format(elapsed) + ' de '+totalMinutes+' minutos programados'}>
+          <p className={'text-[10px] font-bold leading-tight ' + playerMuted}>Posição no treino</p><div className="flex min-w-0 items-center justify-between gap-1"><p className={'text-[clamp(1rem,4.6vw,1.35rem)] font-bold tabular-nums ' + playerText}>{format(elapsed)}</p><MetricRing dark={darkPlayer} fraction={elapsed/totalSeconds}/></div><p className={'text-[10px] leading-tight ' + playerMuted}>de {totalMinutes} min</p>
         </div>
         <div className={metricCard}>
-          <p className={'text-[10px] font-bold leading-tight ' + playerMuted}>Estações</p><div className="flex min-w-0 items-center justify-between gap-1"><p title="Só conta estações executadas até o fim" data-testid="funcional-completed-stations" className={'text-[clamp(1rem,4.6vw,1.35rem)] font-bold tabular-nums ' + playerText}>{clock.completedWork.length}/{FUNCIONAL_WORK_STATIONS}</p><MetricRing dark={darkPlayer} recovery fraction={clock.completedWork.length/FUNCIONAL_WORK_STATIONS}/></div><p className={'text-[10px] leading-tight ' + playerMuted}>concluídas</p>
+          <p className={'text-[10px] font-bold leading-tight ' + playerMuted}>Estações</p><div className="flex min-w-0 items-center justify-between gap-1"><p title="Só conta estações executadas até o fim" data-testid="funcional-completed-stations" className={'text-[clamp(1rem,4.6vw,1.35rem)] font-bold tabular-nums ' + playerText}>{clock.completedWork.length}/{workStations}</p><MetricRing dark={darkPlayer} recovery fraction={clock.completedWork.length/workStations}/></div><p className={'text-[10px] leading-tight ' + playerMuted}>concluídas</p>
         </div>
       </section>
       <section aria-label="Próxima fase" className={'flex min-h-11 items-center gap-2 border-t px-1 py-2 ' + playerLine}>
@@ -400,11 +422,11 @@ export default function Funcional15() {
         </div>
         {nextPhase && <span className={'shrink-0 text-[clamp(1.3rem,5vw,1.7rem)] font-bold tabular-nums ' + (nextPhase.kind === 'rest' || nextPhase.kind === 'cooldown' ? playerRecovery : playerText)}>{format(nextPhase.seconds)}</span>}
       </section>
-      <SafetyDetails dark={darkPlayer} />
+      <SafetyDetails dark={darkPlayer} gymplan={gymplan} />
     </>}
     {screen === 'summary' && <section className={card + ' space-y-4'}>
       <h2 className="text-xl font-bold text-slate-900">{done ? 'Treino concluído' : 'Sessão parcial'}</h2>
-      <p className="text-sm text-slate-600">{selected.label} · {clock.completedWork.length}/{FUNCIONAL_WORK_STATIONS} estações concluídas.</p>
+      <p className="text-sm text-slate-600">{selected.label} · {clock.completedWork.length}/{workStations} estações concluídas.</p>
       <label className="block text-sm font-semibold text-slate-800">Esforço percebido (1–10)<select className="mt-2 block min-h-12 w-full rounded-xl border border-slate-200 p-2" value={effort} onChange={e => setEffort(e.target.value ? Number(e.target.value) : '')}><option value="">Selecione</option>{Array.from({ length: 10 }, (_, i) => i + 1).map(i => <option key={i} value={i}>{i}</option>)}</select></label>
       <p className="text-xs text-slate-600">O registro fica neste aparelho, sem alterar métricas de musculação.</p>
       <button className={primary + ' w-full'} disabled={effort === '' || !user || confirmDiscard} onClick={save}>Salvar sessão</button>
@@ -415,7 +437,7 @@ export default function Funcional15() {
     </div>
     {immersive && <div data-testid="funcional-action-dock" role="group" aria-label={screen === 'setup' ? 'Iniciar o treino' : 'Controles do treino'} inert={screen==='setup'&&setupSheet!==null} aria-hidden={screen==='setup'&&setupSheet!==null?true:undefined} className={screen === 'setup' ? actionDock+' funcional-setup-dock' : 'shrink-0 border-t px-4 pt-1.5 sm:px-6 [padding-bottom:max(0.5rem,env(safe-area-inset-bottom))] ' + playerLine + ' funcional-glass-dock'}>
       <p className={'mb-1 text-[11px] font-medium leading-tight ' + (screen === 'player' ? (darkPlayer ? 'text-[#D8C4A4]' : 'text-[#80500E]') : 'text-[#80500E]')}>{urgentSafety}</p>
-      {screen === 'setup' ? <button type="button" className="funcional-glass-primary funcional-setup-start" onClick={start}><Play aria-hidden="true" className="size-5"/><span>Iniciar treino · 25 min</span></button> : <>
+      {screen === 'setup' ? <button type="button" className="funcional-glass-primary funcional-setup-start" onClick={start}><Play aria-hidden="true" className="size-5"/><span>Iniciar treino · {totalMinutes} min</span></button> : <>
         <div className="mx-auto grid max-w-md grid-cols-3 items-end gap-2 text-center">
           <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={clock.index === 0 || confirmEnd} onClick={() => setClock(c=>moveHybridClock(c,runningPhases,-1,performance.now()))}><span className={'grid size-[54px] place-items-center rounded-full ' + glassControl}><SkipBack aria-hidden="true" className="size-6"/></span>Voltar fase</button>
           <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-xs font-bold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerText} disabled={confirmEnd} onClick={() => setClock(c=>c.endAt===null?resumeHybridClock(c,runningPhases,performance.now()):pauseHybridClock(c,runningPhases,performance.now()))}><span className={'funcional-glass-primary grid size-[72px] place-items-center rounded-full ' + (darkPlayer ? 'text-[#092038]' : 'text-white')}>{running ? <Pause aria-hidden="true" className="size-8"/> : <Play aria-hidden="true" className="size-8"/>}</span>{running ? 'Pausar' : 'Retomar'}</button>
@@ -425,19 +447,20 @@ export default function Funcional15() {
       </>}
     </div>}
 
-    {screen==='setup'&&setupSheet==='stations'&&replacing===null&&<SetupSheet title="Editar ficha" subtitle="5 estações · 3 voltas" onClose={closeSetupSheet} initialFocus={returnStationFocus.current===null?undefined:'[data-testid="funcional-station-row-'+returnStationFocus.current+'"] .funcional-more-action'}>
+    {screen==='setup'&&setupSheet==='stations'&&replacing===null&&<SetupSheet title="Editar ficha" subtitle={"5 estações · "+rounds+" voltas"} onClose={closeSetupSheet} initialFocus={returnStationFocus.current===null?undefined:'[data-testid="funcional-station-row-'+returnStationFocus.current+'"] .funcional-more-action'}>
       <p className="funcional-sheet-hint">Deslize para revelar ações ou toque em <MoreHorizontal aria-hidden="true" className="size-4"/> na linha.</p>
       <ol data-testid="funcional-station-list" className="funcional-station-list">{stations.map((s,i)=><SetupStationRow key={i} station={s} catalog={catalog} index={i} revealed={revealedStation===i} expanded={expandedStation===i} onReveal={opened=>setRevealedStation(opened?i:null)} onExpand={opened=>setExpandedStation(opened?i:null)} onReplace={()=>{returnStationFocus.current=i;setRevealedStation(null);setReplacing(i);}}/>)}</ol>
-      <div className="flex items-center gap-3 border-t border-slate-100 py-3"><img className="h-12 w-[4.25rem] shrink-0 rounded-lg bg-slate-100 object-contain" src="/funcional15-media/childs-pose-pexels-v1.webp" alt="Demonstração: Posição da criança" loading="lazy" decoding="async" /><div className="min-w-0"><p className="break-words text-sm font-semibold text-slate-900">{FUNCIONAL_CHILD_POSE.name} · 30s</p><p className="text-xs text-slate-600">Na volta à calma. Opcional se confortável; não faz parte das estações intensas.</p></div></div>
-      <p className="funcional-sheet-hint">As trocas valem nas três voltas sem alterar os 15 minutos de circuito; prefira movimentos equivalentes. O circuito sempre mantém cinco estações.</p>
-      <button type="button" className="funcional-restore-ficha" onClick={()=>{setExpandedStation(null);setRevealedStation(null);changePreference({...preference,stations:[...FUNCIONAL_STANDARD]});}}>Restaurar padrão</button>
+      {gymplan?<div className="space-y-2 border-t border-slate-100 py-3"><p className="text-sm font-bold text-slate-900">Mobilidade e volta à calma</p>{GYMPLAN_MOBILITY.map(m=><div key={m.id} className="flex items-center gap-3"><img src={m.image_url} alt={'Demonstração: '+m.name} className="h-12 w-[4.25rem] shrink-0 rounded-lg bg-slate-100 object-contain" loading="lazy"/><p className="text-sm text-slate-900">{m.name}</p></div>)}</div>:<div className="flex items-center gap-3 border-t border-slate-100 py-3"><img className="h-12 w-[4.25rem] shrink-0 rounded-lg bg-slate-100 object-contain" src="/funcional15-media/childs-pose-pexels-v1.webp" alt="Demonstração: Posição da criança" loading="lazy" decoding="async" /><div className="min-w-0"><p className="break-words text-sm font-semibold text-slate-900">{FUNCIONAL_CHILD_POSE.name} · 30s</p><p className="text-xs text-slate-600">Na volta à calma. Opcional se confortável; não faz parte das estações intensas.</p></div></div>}
+      <p className="funcional-sheet-hint">As trocas valem nas {gymplan?'duas':'três'} voltas sem alterar os {gymplan?10:15} minutos de circuito; prefira movimentos equivalentes. {gymplan?'Apenas vídeos GymPlan revisados. Confira o equipamento da alternativa.':'O circuito sempre mantém cinco estações.'}</p>
+      <button type="button" className="funcional-restore-ficha" onClick={()=>{setExpandedStation(null);setRevealedStation(null);changePreference({...preference,stations:[...standard]});}}>Restaurar padrão</button>
       {libraryLoading&&<p role="status" className="text-xs text-slate-600">Carregando a biblioteca. As opções locais já estão disponíveis.</p>}
       {libraryError&&<p role="alert" className="text-xs text-amber-900">Biblioteca indisponível; você pode usar as opções locais do programa.</p>}
       {error&&<p role="alert" className="text-sm text-red-800">{error}</p>}
     </SetupSheet>}
     {screen === 'setup' && replacing !== null && <ExerciseReplaceScreen key={replacing} isOpen onClose={() => setReplacing(null)} availableExercises={available} currentExercise={{ ...stations[replacing], exercise_id: stations[replacing].id,  }} replacingIndex={replacing} favoriteIds={favoriteIds} onSelect={(item: FuncionalExercise) => {
       if (!item?.id || !item?.name || item.is_active === false) return;
-      const updated = [...preference.stations]; updated[replacing] = item;
+      const choice=gymplan?gymplanStation(item):item;if(!choice)return;
+      const updated = [...preference.stations]; updated[replacing] = choice;
       changePreference({ ...preference, stations: updated }); setExpandedStation(null);setRevealedStation(null); setReplacing(null);
     }} />}
   </main>;

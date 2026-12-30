@@ -1,0 +1,330 @@
+{
+  "source": "https://github.com/namnq/workout-free-videos/tree/v2.2.0",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "drill": "original clips silent; full repetitions retained; cropped and scaled, native MP4 with poster from same media",
+  "clips": [
+    {
+      "slug": "dumbbell-goblet-squat",
+      "catalogId": "193df4c1-7949-4938-afdb-192abdf2841b",
+      "sourceUrl": "https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/dumbbell-goblet-squat.mp4",
+      "originalSha256": "39c0a81cbc21d9fc99ceb5e25abafb519eb50e7b88c89e82c4a2a461e1e09cd8",
+      "crop": [
+        960,
+        720,
+        160,
+        0
+      ],
+      "duration": 4.166667,
+      "video": {
+        "file": "dumbbell-goblet-squat.mp4",
+        "bytes": 373415,
+        "sha256": "1dd94d07ae9fcb7407c6fb4164aa7cb4b54283280a4115915391a48f0faf0752"
+      },
+      "poster": {
+        "file": "dumbbell-goblet-squat.webp",
+        "bytes": 50794,
+        "sha256": "ff2abd0ed4ac4959220201edff33d02f7555a58b2c1e71554ba828b6e6337410"
+      }
+    },
+    {
+      "slug": "push-up",
+      "catalogId": "109796c5-a358-459d-b874-6c8e2d5a94b8",
+      "sourceUrl": "https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/push-up.mp4",
+      "originalSha256": "ca962fe49ade5e3da1bcb4753c1cc477eecedec94acfad5fd20b8bab0f8d23a7",
+      "crop": [
+        896,
+        672,
+        122,
+        48
+      ],
+      "duration": 6.666667,
+      "video": {
+        "file": "push-up.mp4",
+        "bytes": 780235,
+        "sha256": "fc0002baab3a321d7903099a3b0d18ec25169ad562b4fc1e5b815235288b90c6"
+      },
+      "poster": {
+        "file": "push-up.webp",
+        "bytes": 43156,
+        "sha256": "7eaf19d254afadf2940a8966318d4ba837a57707bf5646478c4c0e881794907d"
+      }
+    },
+    {
+      "slug": "bent-over-dumbbell-row",
+      "catalogId": "55647648-21e2-45a2-b18e-fab180a9adfe",
+      "sourceUrl": "https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/bent-over-dumbbell-row.mp4",
+      "originalSha256": "aa8bfae7fa0cd62065d6ebe61b766738bf4633f5cfa803b5c69f781cdc27d1c3",
+      "crop": [
+        864,
+        648,
+        224,
+        68
+      ],
+      "duration": 6.0,
+      "video": {
+        "file": "bent-over-dumbbell-row.mp4",
+        "bytes": 600662,
+        "sha256": "41bf4bfcb2d64ff31c96524438d7bebc96b1ff1a5ff153568b8ec00cf040a4d1"
+      },
+      "poster": {
+        "file": "bent-over-dumbbell-row.webp",
+        "bytes": 38910,
+        "sha256": "2714568a2c95613c56ed8e47de91f58b35caf5c28e9f7a05c0f21fd46234ed31"
+      }
+    },
+    {
+      "slug": "bodyweight-glute-bridge",
+      "catalogId": "eb21bd60-ebc4-4c77-a814-efc6313e0ef6",
+      "sourceUrl": "https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/bodyweight-glute-bridge.mp4",
+      "originalSha256": "2ba2116b8447ab7f59cc92d0792673ed8fcf00e5472b177cf95de28f12bd8cbe",
+      "crop": [
+        800,
+        600,
+        240,
+        120
+      ],
+      "duration": 6.5,
+      "video": {
+        "file": "bodyweight-glute-bridge.mp4",
+        "bytes": 665719,
+        "sha256": "cb9b86a7eec13552a9e0538e8d2cf25339d53997cacb42ed9b17f591e8089af0"
+      },
+      "poster": {
+        "file": "bodyweight-glute-bridge.webp",
+        "bytes": 41780,
+        "sha256": "6aeea0494457f230fb666849a0b30a2f23007fcb43a2b5d6e1451825d86439db"
+      }
+    },
+    {
+      "slug": "lying-floor-leg-raise",
+      "catalogId": "2253b823-c2ce-459c-8a70-df56a2fb0258",
+      "sourceUrl": "https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/lying-floor-leg-raise.mp4",
+      "originalSha256": "00d60f108cf9e28b55ca1871c777d78359f6bfb070ca604ee8074a2028f36716",
+      "crop": [
+        960,
+        720,
+        80,
+        0
+      ],
+      "duration": 8.0,
+      "video": {
+        "file": "lying-floor-leg-raise.mp4",
+        "bytes": 878111,
+        "sha256": "3e7ece8e6864ac4aa6b764bd00de2996e58fcf4dd0ed323775e755bad01d23ac"
+      },
+      "poster": {
+        "file": "lying-floor-leg-raise.webp",
+        "bytes": 47152,
+        "sha256": "d0464cf5dbfb236f029b5655ed84e2fc2fdbd5800bceaf111b8a00cd04ef7a1e"
+      }
+    },
+    {
+      "slug": "quadruped-extension-rotation",
+      "catalogId": "d73f8f8a-029a-4962-8371-337ddf219018",
+      "sourceUrl": "https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/quadruped-extension-rotation.mp4",
+      "originalSha256": "1be7abb60932def2c4c10a4598ce10bcc569462a83e47f6cecb3576af4a13cd5",
+      "crop": [
+        800,
+        600,
+        250,
+        120
+      ],
+      "duration": 4.5,
+      "video": {
+        "file": "quadruped-extension-rotation.mp4",
+        "bytes": 520853,
+        "sha256": "7b3c42218e05a440fb689cb578f7f32f26410f51da5c720d07a60781dd8d6b15"
+      },
+      "poster": {
+        "file": "quadruped-extension-rotation.webp",
+        "bytes": 41400,
+        "sha256": "124ebe175b417339ef303e95cb26828e095734d391f05806ffceae45e0eec611"
+      }
+    },
+    {
+      "slug": "rocking-frog-stretch",
+      "catalogId": "23417b9f-5640-4293-993a-6c098472d4ab",
+      "sourceUrl": "https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/rocking-frog-stretch.mp4",
+      "originalSha256": "4cbb82dab9c22c01dc37b088cc13567071ef1a85fa86183361659d713a520f59",
+      "crop": [
+        800,
+        600,
+        240,
+        120
+      ],
+      "duration": 6.5,
+      "video": {
+        "file": "rocking-frog-stretch.mp4",
+        "bytes": 586151,
+        "sha256": "ab8088e8bb8d1304bb55b1942e8f9b6acbf44d0078867697139d9b794d57ed59"
+      },
+      "poster": {
+        "file": "rocking-frog-stretch.webp",
+        "bytes": 35342,
+        "sha256": "c0801be212184ea91869baa087b18d436e22e15cf2d0609f795ff79a05e2e45c"
+      }
+    },
+    {
+      "slug": "dumbbell-walking-lunge",
+      "catalogId": "86585806-666f-4406-81bf-e322ef7b7238",
+      "sourceUrl": "https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/dumbbell-walking-lunge.mp4",
+      "originalSha256": "81fe03943392ad354e34973107285a8d5077979eb0c9598baf7e0d5c1a771c06",
+      "crop": [
+        960,
+        720,
+        160,
+        0
+      ],
+      "duration": 12.666667,
+      "video": {
+        "file": "dumbbell-walking-lunge.mp4",
+        "bytes": 1280599,
+        "sha256": "562722b23bc19f4046d3fc22e7f79e124ac95a5283f0298b44d991586738e0db"
+      },
+      "poster": {
+        "file": "dumbbell-walking-lunge.webp",
+        "bytes": 48292,
+        "sha256": "1d9bd318f9f6dd56f0a89de2bdc8a23379c5610e36b22b5f8552780aa9414aed"
+      }
+    },
+    {
+      "slug": "dumbbell-bench-press",
+      "catalogId": "a8c9e27e-44b0-4d3c-af8e-f4e3d4d46e0c",
+      "sourceUrl": "https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/dumbbell-bench-press.mp4",
+      "originalSha256": "4a672966883d6720d51e95463ea0d2ea3f21aa4446ce3577dfd51e223f176dc9",
+      "crop": [
+        960,
+        720,
+        100,
+        0
+      ],
+      "duration": 7.5,
+      "video": {
+        "file": "dumbbell-bench-press.mp4",
+        "bytes": 888702,
+        "sha256": "1f2d41137e8fa3eea92d16e207ad13b0bc09036db8b098ddb07ff8898e1d69bc"
+      },
+      "poster": {
+        "file": "dumbbell-bench-press.webp",
+        "bytes": 42114,
+        "sha256": "697e9247e38a2a2ef2ea6223d034cef56cd6fc57f1e19e170f6a6d15d6d621f9"
+      }
+    },
+    {
+      "slug": "high-inverted-row",
+      "catalogId": "e6ba63c3-4db9-4351-82a6-e3843bfbaedc",
+      "sourceUrl": "https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/high-inverted-row.mp4",
+      "originalSha256": "eb079422e93040573ab88b391741e758006fc682bc9412c7345709146a0b6e90",
+      "crop": [
+        960,
+        720,
+        110,
+        0
+      ],
+      "duration": 4.833333,
+      "video": {
+        "file": "high-inverted-row.mp4",
+        "bytes": 488666,
+        "sha256": "862eaa410a46720fff9bdee872d2dd2c4e0f3a63b213c3b3b54d30884b0869ca"
+      },
+      "poster": {
+        "file": "high-inverted-row.webp",
+        "bytes": 51940,
+        "sha256": "c76edf4da87af1f412d554f4df85fed85b79299ea3bc7a21a11bdc3a98f73e5d"
+      }
+    },
+    {
+      "slug": "dumbbell-romanian-deadlift",
+      "catalogId": "a6f25655-fe7f-4771-82db-8263fb1409de",
+      "sourceUrl": "https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/dumbbell-romanian-deadlift.mp4",
+      "originalSha256": "b98fb5cffd6af912510759e65e478db1bfaab5e52f36adcf76f5a61127464c95",
+      "crop": [
+        960,
+        720,
+        160,
+        0
+      ],
+      "duration": 9.333333,
+      "video": {
+        "file": "dumbbell-romanian-deadlift.mp4",
+        "bytes": 543965,
+        "sha256": "0979a3d4338c7d6d610c6eea6832fd19d91021cce42884797049f519b3d2fb4b"
+      },
+      "poster": {
+        "file": "dumbbell-romanian-deadlift.webp",
+        "bytes": 50240,
+        "sha256": "25a7406e8e35481ad60c45ecb1d826915474caa6c7f6f9284c945bc9da373f53"
+      }
+    },
+    {
+      "slug": "glute-kick-back",
+      "catalogId": "a7f15bd6-70b1-4ee0-ad00-5f76bd304893",
+      "sourceUrl": "https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/glute-kick-back.mp4",
+      "originalSha256": "361cfb0129fc902b2e6cfd7c55e0801501ceb48971c47042a952def48f7958ee",
+      "crop": [
+        800,
+        600,
+        230,
+        120
+      ],
+      "duration": 4.5,
+      "video": {
+        "file": "glute-kick-back.mp4",
+        "bytes": 502476,
+        "sha256": "e1134364da2782c8642c540c70db00719a6c3291b3cd1c6edc795fea25b6bd35"
+      },
+      "poster": {
+        "file": "glute-kick-back.webp",
+        "bytes": 38854,
+        "sha256": "2221e3a25e08635d8cc490da2f80afd5c9d3633dac539ec9e39182ebb749c1e9"
+      }
+    },
+    {
+      "slug": "sit-up",
+      "catalogId": "0898d33e-da39-4a25-8eed-031baf3ce90f",
+      "sourceUrl": "https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/sit-up.mp4",
+      "originalSha256": "c627ecaf66037b3b7865dfa611c9d4f1db576758e625bb235bd537f5281bf314",
+      "crop": [
+        896,
+        672,
+        154,
+        48
+      ],
+      "duration": 5.0,
+      "video": {
+        "file": "sit-up.mp4",
+        "bytes": 633316,
+        "sha256": "bc487e3ede9fb130b0fc0363aa8594fb5d322ce4a76687986d71faea20cf92dc"
+      },
+      "poster": {
+        "file": "sit-up.webp",
+        "bytes": 36836,
+        "sha256": "f08a28616b39fb2fd98b39d3c1dd65eae1c0bbc354ad2fe083ee15a10f757793"
+      }
+    },
+    {
+      "slug": "bodyweight-jump-squat",
+      "catalogId": "8aeeb68f-57b3-476e-a62b-5a55675caa7e",
+      "sourceUrl": "https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/bodyweight-jump-squat.mp4",
+      "originalSha256": "52585247b1c49ff894ecfd5baea108c0572bb4ab55a1262229b2766d383b9f58",
+      "crop": [
+        960,
+        720,
+        160,
+        0
+      ],
+      "duration": 4.333333,
+      "video": {
+        "file": "bodyweight-jump-squat.mp4",
+        "bytes": 316422,
+        "sha256": "8b3d5df5b26977172ac6f54dfb8b93ae9c45de3ea9165072d33a5e9094fd3f20"
+      },
+      "poster": {
+        "file": "bodyweight-jump-squat.webp",
+        "bytes": 41892,
+        "sha256": "2e089f410cc8fd6333c327c6f56263cf2229b4110f7f8da67236808674f7ef64"
+      }
+    }
+  ]
+}
