@@ -176,3 +176,10 @@
 .hiit-editor-block .hiit-station-list{margin-top:6px;}
 
 .hiit-work-phase-name{display:block;margin-top:4px;font-size:.65rem;line-height:1.15;}
+
+/* Illustrated lateral-jump frames: fill supported player proportions with only neutral edge cropping. */
+[data-player-theme] [data-framing="wide-frames"] {container-type:size;background:#c1b6ad;}
+@container (min-aspect-ratio:11/10) and (max-aspect-ratio:764/520) {
+  [data-player-theme] [data-framing="wide-frames"] > video,
+  [data-player-theme] [data-framing="wide-frames"] > img {object-fit:cover;}
+}
