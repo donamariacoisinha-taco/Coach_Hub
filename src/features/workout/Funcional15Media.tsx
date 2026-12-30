@@ -15,6 +15,7 @@ const pikePushUp:Demo={url:'/funcional15-media/pike-push-up-wikimedia-v1.mp4',ki
 const childPose:Demo={url:'/funcional15-media/childs-pose-pexels-v1.mp4',kind:'video',source:'real',poster:'/funcional15-media/childs-pose-pexels-v1.webp',credit:{creator:'Mikhail Nilov / Pexels',provider:'Pexels License',url:'https://www.pexels.com/video/side-view-of-an-elderly-man-doing-the-child-s-pose-7500544/',licenseUrl:'https://www.pexels.com/license/',changes:'Entrada e saída em loop; mantenha a posição confortável'}};
 const crossCrunch:Demo={url:'/funcional15-media/cross-crunch-rocketbox-v1.mp4',kind:'video',source:'original3d',poster:'/funcional15-media/cross-crunch-rocketbox-v1.webp',credit:{creator:'Kyron / Microsoft Rocketbox',provider:'MIT',url:'https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Sports_Male_04',licenseUrl:'/funcional15-media/LICENSE-Microsoft-Rocketbox-MIT.txt',changes:'Animação original; mãos leves, sem puxar o pescoço'}};
 const hipHinge:Demo={url:'/funcional15-media/hip-hinge-rocketbox-v1.mp4',kind:'video',source:'original3d',poster:'/funcional15-media/hip-hinge-rocketbox-v1.webp',credit:{creator:'Kyron / Microsoft Rocketbox',provider:'MIT',url:'https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Sports_Male_04',licenseUrl:'/funcional15-media/LICENSE-Microsoft-Rocketbox-MIT.txt',changes:'Animação original; não precisa tocar o pé'}};
+const gentleCrossCrunch:Demo={url:'/funcional15-media/gentle-cross-crunch-rocketbox-v1.mp4',kind:'video',source:'original3d',poster:'/funcional15-media/gentle-cross-crunch-rocketbox-v1.webp',credit:{creator:'Kyron / Microsoft Rocketbox',provider:'MIT',url:'https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Sports_Male_04',licenseUrl:'/funcional15-media/LICENSE-Microsoft-Rocketbox-MIT.txt',changes:'Variante de amplitude curta; não force a rotação'}};
 const kneePushUp:Demo={url:'/funcional15-media/knee-push-up-owngym-v1.mp4',kind:'video',source:'anatomical',poster:'/funcional15-media/knee-push-up-owngym-v1.webp',credit:{creator:'OwnGym exercise library',provider:'CC BY 4.0',url:'https://assets.owngym.app/developers/',licenseUrl:'https://creativecommons.org/licenses/by/4.0/',changes:'GIF convertido, ampliado e desacelerado'}};
 
 
@@ -33,6 +34,7 @@ export function funcionalMediaCandidates(phase:FuncionalPhase,catalog:readonly E
   if(id==='pike-push-up')result.push(pikePushUp);
   if(id==='childs-pose')result.push(childPose);
   if(movement.id==='funcional15:knee-push-up')result.push(kneePushUp);
+  if(movement.id==='funcional15:gentle-cross-crunch')result.push(gentleCrossCrunch);
   const hiitId=id==='high-knees'?'high-knees':movement.id==='funcional15:march'?'march':undefined;
   if(hiitId){
     const reviewed=hiitMediaCandidates({...phase,movement:{...movement,id:'hiit15:'+hiitId}},[]);
