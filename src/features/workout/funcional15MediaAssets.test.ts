@@ -57,4 +57,16 @@ describe('Funcional 15 — ilustrações distribuídas', () => {
     expect(readFileSync(new URL('../../../public/funcional15-media/hip-hinge.webp',import.meta.url)).length).toBeGreaterThan(1000);
   });
 
+  it('valida referências estáticas adicionais e registra que o quadro final wall-pike não foi aplicado',()=>{
+    const m=JSON.parse(readFileSync(new URL('../../../public/funcional15-media/manifest-gentle-cross-wall-pike-reference-v1.json',import.meta.url),'utf8'));
+    expect(m.media.map((entry:{file:string})=>entry.file)).toEqual(['gentle-cross-crunch-positions-v1.webp','wall-pike-start-v1.webp']);
+    expect(m.media[1].description).toContain('Somente posição inicial aprovada');
+    for(const entry of m.media){
+      const bytes=readFileSync(new URL('../../../public/funcional15-media/'+entry.file,import.meta.url));
+      expect(bytes.subarray(8,12).toString()).toBe('WEBP');
+      expect(bytes.length).toBe(entry.bytes);
+      expect(createHash('sha256').update(bytes).digest('hex')).toBe(entry.sha256);
+    }
+  });
+
 });

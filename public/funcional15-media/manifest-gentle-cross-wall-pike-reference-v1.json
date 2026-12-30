@@ -1,0 +1,28 @@
+{
+  "media": [
+    {
+      "file": "gentle-cross-crunch-positions-v1.webp",
+      "exercise": "Abdominal em pé alternado — amplitude curta",
+      "source": "ChatGPT ImageGen (geração própria, sem API paga)",
+      "sourceUrl": "https://chatgpt.com/",
+      "termsUrl": "https://openai.com/policies/terms-of-use/",
+      "description": "Duas posições estáticas (alternância dos joelhos, um pé apoiado e leve rotação do tronco). Não é uma demonstração em movimento.",
+      "width": 1080,
+      "height": 720,
+      "bytes": 44098,
+      "sha256": "4ea9345735a699fc90538abc71df558c2fa1c2f690535c35a741f4f0cd1ff952"
+    },
+    {
+      "file": "wall-pike-start-v1.webp",
+      "exercise": "Flexão em V na parede — amplitude curta",
+      "source": "ChatGPT ImageGen (geração própria, sem API paga)",
+      "sourceUrl": "https://chatgpt.com/",
+      "termsUrl": "https://openai.com/policies/terms-of-use/",
+      "description": "Somente posição inicial aprovada, mãos na parede firme, quadris recuados e pés estáveis. Quadro final descartado da apresentação por amplitude excessiva dos cotovelos; instrução de flexão curta permanece. Não é uma demonstração em movimento.",
+      "width": 897,
+      "height": 900,
+      "bytes": 56026,
+      "sha256": "490685d5f57155a8c364d0af007f2aa52407b0bb06155036f8af357a2caf9cd8"
+    }
+  ]
+}
