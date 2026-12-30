@@ -1,0 +1,44 @@
+[
+  {
+    "id": "childs-pose-pexels-v1",
+    "creator": "Mikhail Nilov",
+    "source": "https://www.pexels.com/video/side-view-of-an-elderly-man-doing-the-child-s-pose-7500544/",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "changes": "Recorte de entrada e saída da posição, montagem em loop e pôster WebP; áudio removido.",
+    "assets": [
+      {
+        "file": "childs-pose-pexels-v1.mp4",
+        "bytes": 970167,
+        "sha256": "9a84bc9dcc7831e4ff8c658b013576b7cb097ded594f911d80a679e403e15507"
+      },
+      {
+        "file": "childs-pose-pexels-v1.webp",
+        "bytes": 41012,
+        "sha256": "23c5360b5cea1a7e7cee34a753d300c01dffab7fe05447a2a987b2ebd4d6bd82"
+      }
+    ],
+    "library": "https://www.pexels.com/video/side-view-of-an-elderly-man-doing-the-child-s-pose-7500544/"
+  },
+  {
+    "id": "knee-push-up-owngym-v1",
+    "creator": "OwnGym exercise library",
+    "source": "https://owngym-assets.pages.dev/gifs/female/knee-push-up.gif",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "GIF anatômico 3D convertido em MP4, ampliado e clareado, com duração aumentada 1,35×; pôster WebP extraído.",
+    "assets": [
+      {
+        "file": "knee-push-up-owngym-v1.mp4",
+        "bytes": 186682,
+        "sha256": "423c6816335e856f8a9915dbcf9567b3c03adcb9d684faa724d8f40cde12ce7d"
+      },
+      {
+        "file": "knee-push-up-owngym-v1.webp",
+        "bytes": 12732,
+        "sha256": "7f33c3a55360b31832c04a8d650da042e79d5ac1fdff4f955e2ab3de9380e1cb"
+      }
+    ],
+    "library": "https://assets.owngym.app/developers/"
+  }
+]

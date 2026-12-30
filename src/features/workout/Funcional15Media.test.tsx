@@ -3,7 +3,7 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Funcional15Media, funcionalMediaCandidates, FUNCIONAL_IMAGE_FILES } from './Funcional15Media';
-import { funcionalPlan, FUNCIONAL_STANDARD, FUNCIONAL_CHILD_POSE, type FuncionalPhase } from '../../domain/workout/funcional15';
+import { funcionalPlan, FUNCIONAL_STANDARD, FUNCIONAL_ALTERNATIVES, FUNCIONAL_CHILD_POSE, type FuncionalPhase } from '../../domain/workout/funcional15';
 
 describe('Demonstração do Funcional 15', () => {
   afterEach(cleanup);
@@ -48,6 +48,24 @@ describe('Demonstração do Funcional 15', () => {
     const phase=funcionalPlan('moderate').find(p=>p.id==='cool-child')!;
     expect(phase.movement).toEqual(FUNCIONAL_CHILD_POSE);
     render(<Funcional15Media phase={phase} running={false} catalog={[]} />);
+    const video=screen.getByLabelText('Demonstração: Posição da criança');
+    expect(video.getAttribute('src')).toContain('childs-pose-pexels-v1.mp4');
+    expect(screen.getByText(/mantenha a posição confortável/)).toBeTruthy();
+    expect(screen.getByText('Mikhail Nilov / Pexels')).toBeTruthy();
+    fireEvent.error(video);
     expect(screen.getByAltText('Demonstração: Posição da criança').getAttribute('src')).toContain('childs-pose.webp');
+  });
+  it('demonstra a variante de flexão com joelhos apoiados, sem confundir flexão normal',()=>{
+    const movement=FUNCIONAL_ALTERNATIVES.find(m=>m.id==='funcional15:knee-push-up')!;
+    const phase:FuncionalPhase={id:'custom',kind:'work',name:movement.name,seconds:40,instruction:movement.instructions!,movement};
+    expect(funcionalMediaCandidates(phase,[])[0]).toMatchObject({url:'/funcional15-media/knee-push-up-owngym-v1.mp4',source:'anatomical'});
+    render(<Funcional15Media phase={phase} running={false} catalog={[]}/>);
+    const video=screen.getByLabelText('Demonstração: '+movement.name);
+    expect(screen.getByText(/Animação 3D anatômica/)).toBeTruthy();
+    expect(screen.getByText('OwnGym exercise library').getAttribute('href')).toBe('https://assets.owngym.app/developers/');
+    expect(screen.getByText('CC BY 4.0').getAttribute('href')).toBe('https://creativecommons.org/licenses/by/4.0/');
+    fireEvent.error(video);
+    expect(screen.getByRole('img',{name:'Demonstração: '+movement.name}).getAttribute('src')).toContain('knee-push-up-owngym-v1.webp');
+    expect(screen.getByText('OwnGym exercise library')).toBeTruthy();
   });
 });

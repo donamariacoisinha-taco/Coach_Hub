@@ -59,7 +59,7 @@ describe('Acesso ao Funcional 15', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(5);
     expect(within(list).queryByText(/segundos de esforço|30s esforço/)).toBeNull();
     expect(screen.getByTestId('funcional-global-work-rest').textContent).toContain('40s esforço · 20s recuperação');
-    expect(screen.getByAltText('Demonstração: Posição da criança').getAttribute('src')).toContain('/funcional15-media/childs-pose.webp');
+    expect(screen.getByAltText('Demonstração: Posição da criança').getAttribute('src')).toContain('/funcional15-media/childs-pose-pexels-v1.webp');
     expect(within(list).getByRole('img', { name: 'Demonstração: Flexão de braços' }).getAttribute('src')).toBe('/funcional15-media/push-up-cc0-v1.webp');
     const details = within(list).getByRole('button', { name: 'Detalhes de Flexão de braços' });
     fireEvent.click(details);
