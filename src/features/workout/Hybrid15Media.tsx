@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { HybridPhase } from '../../domain/workout/hybrid15';
 import Hybrid15Demonstration from './Hybrid15Demonstration';
 
-import { videoForPhase } from '../../domain/workout/hybrid15Media';
+import { videoForPhase, originalHybridVideoForPhase } from '../../domain/workout/hybrid15Media';
 export { videoForPhase } from '../../domain/workout/hybrid15Media';
 interface MediaProps {
   phase: HybridPhase;
@@ -15,6 +15,8 @@ interface MediaProps {
 
 function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoProgress, src, dark = false }: MediaProps & {src:string}) {
   const ref = useRef<HTMLVideoElement>(null);
+  const [activeSrc,setActiveSrc] = useState(src);
+  const fallbackPosition = useRef<number|null>(null);
   const [failed, setFailed] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [buffering, setBuffering] = useState(true);
@@ -45,7 +47,7 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
     };
     void play();
     return () => { active = false; };
-  }, [running, narration, failed, onNarrationChange, onVideoProgress, phase.id]);
+  }, [running, narration, failed, activeSrc, onNarrationChange, onVideoProgress, phase.id]);
 
   const toggleNarration = () => {
     const video = ref.current;
@@ -72,14 +74,27 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
     void video.play().then(() => setBlocked(false)).catch(() => setBlocked(true));
   };
 
-  const poster = src.replace(/-\d+s\.mp4$/, '-poster.webp');
+  const poster = activeSrc.replace(/-\d+s\.mp4$/, '-poster.webp');
+  const isPexels = activeSrc.includes('flexao-inclinada-pexels-v1-');
+  const handleError = () => {
+    const original = originalHybridVideoForPhase(phase);
+    if(original && activeSrc !== original) {
+      const position = ref.current?.currentTime;
+      fallbackPosition.current = Number.isFinite(position) ? position! : 0;
+      setActiveSrc(original);
+      setBuffering(true); setBlocked(false); setFailed(false);
+      return;
+    }
+    setFailed(true); setBlocked(false); setBuffering(false);
+  };
   const tone = dark ? 'text-[#F4F8FE] border-[#243248] bg-[#152133]' : 'text-[#111E33] border-[#E1E7F0] bg-white';
   return <figure aria-label={'Demonstração visual: ' + phase.name} className={'hybrid-video-figure m-0 overflow-hidden rounded-[1.65rem] border ' + tone}>
     <div className="hybrid-video-surface" style={{backgroundImage:`url(${poster})`}}>
       <div className="hybrid-video-backdrop" aria-hidden="true" style={{backgroundImage:`url(${poster})`}}/>
-      <video ref={ref} aria-label={'Vídeo: ' + phase.name} src={src} poster={poster} muted={!narration} playsInline preload="auto"
+      <video ref={ref} aria-label={'Vídeo: ' + phase.name} src={activeSrc} poster={poster} muted={!narration} playsInline preload="auto"
         className={'hybrid-video-element ' + (failed ? 'hidden' : '')}
-        onError={() => { setFailed(true); setBlocked(false); setBuffering(false); }}
+        onError={handleError}
+        onLoadedMetadata={e=>{if(fallbackPosition.current!==null){e.currentTarget.currentTime=Math.min(fallbackPosition.current,e.currentTarget.duration||phase.seconds);fallbackPosition.current=null;}}}
         onWaiting={() => setBuffering(true)}
         onPlaying={() => { setBlocked(false); setBuffering(false); }}
         onTimeUpdate={e => onVideoProgress(phase.id, e.currentTarget.currentTime, false)}
@@ -90,7 +105,7 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
       {failed && <p role="alert" className={'hybrid-video-notice ' + tone}>Não foi possível carregar o vídeo. O cronômetro está aguardando a reprodução. Tente carregar novamente ou pule a fase.</p>}
       {running && buffering && !failed && !blocked && <p role="status" className={'hybrid-video-notice ' + tone}>Carregando vídeo… O cronômetro aguarda a reprodução.</p>}
     </div>
-    <figcaption className="hybrid-video-caption"><span>Vídeo narrado · tempo sincronizado</span><button type="button" aria-pressed={narration} onClick={toggleNarration} disabled={failed} className={'hiit-glass-control min-h-11 rounded-full px-3 text-xs font-semibold disabled:opacity-50 ' + tone}>{narration ? 'Silenciar narração' : 'Ativar narração'}</button>{(blocked || failed) && <button type="button" disabled={!running} onClick={retry} className={'hiit-glass-control min-h-11 rounded-full px-3 text-xs font-semibold disabled:opacity-50 ' + tone}>{failed ? 'Tentar carregar vídeo' : 'Reproduzir vídeo'}</button>}</figcaption>
+    <figcaption className="hybrid-video-caption"><span>Vídeo narrado · tempo sincronizado{isPexels&&<> · <a href="https://www.pexels.com/video/a-woman-doing-push-ups-on-the-wooden-bench-8402109/" target="_blank" rel="noreferrer" className="underline">Vídeo: RDNE Stock Project / Pexels</a></>}</span><button type="button" aria-pressed={narration} onClick={toggleNarration} disabled={failed} className={'hiit-glass-control min-h-11 rounded-full px-3 text-xs font-semibold disabled:opacity-50 ' + tone}>{narration ? 'Silenciar narração' : 'Ativar narração'}</button>{(blocked || failed) && <button type="button" disabled={!running} onClick={retry} className={'hiit-glass-control min-h-11 rounded-full px-3 text-xs font-semibold disabled:opacity-50 ' + tone}>{failed ? 'Tentar carregar vídeo' : 'Reproduzir vídeo'}</button>}</figcaption>
   </figure>;
 }
 
