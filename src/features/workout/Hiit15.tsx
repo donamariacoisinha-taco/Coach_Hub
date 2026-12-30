@@ -79,7 +79,7 @@ function SetupSheet({ title, subtitle, children, onClose }: { title: string; sub
   const keyDown=(event: React.KeyboardEvent<HTMLDivElement>)=>{
     if(event.key==='Escape'){event.preventDefault();onClose();return;}
     if(event.key!=='Tab'||!panel.current)return;
-    const controls=Array.from(panel.current.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),select:not([disabled]),a[href],summary,[tabindex="0"]')).filter(el=>!el.closest('[hidden]')&&!el.closest('[inert]'));
+    const controls=Array.from((panel.current as HTMLDivElement).querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),select:not([disabled]),a[href],summary,[tabindex="0"]')).filter(el=>!el.closest('[hidden]')&&!el.closest('[inert]'));
     if(!controls.length)return;
     const first=controls[0],last=controls[controls.length-1];
     if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
@@ -95,7 +95,7 @@ function SetupSheet({ title, subtitle, children, onClose }: { title: string; sub
   </div>;
 }
 
-function SetupStationRow({ station, catalog, index, revealed, expanded, onReveal, onExpand, onReplace }: { station: HiitExercise; catalog: readonly Exercise[]; index: number; revealed: boolean; expanded: boolean; onReveal: (open: boolean)=>void; onExpand: (open: boolean)=>void; onReplace:()=>void }) {
+function SetupStationRow({ station, catalog, index, revealed, expanded, onReveal, onExpand, onReplace }: { key?: string; station: HiitExercise; catalog: readonly Exercise[]; index: number; revealed: boolean; expanded: boolean; onReveal: (open: boolean)=>void; onExpand: (open: boolean)=>void; onReplace:()=>void }) {
   const swipe=useFinishedSwipe(direction=>{onReveal(direction<0);if(direction<0)onExpand(false);});
   const detailsId='hiit-station-details-'+index;
   const hasDetails=Boolean(station.instructions||station.description||station.technical_tips||station.equipment);
@@ -372,7 +372,7 @@ export default function Hiit15() {
           const step=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
           if(!step&&e.key!=='Home'&&e.key!=='End')return;
           e.preventDefault();const index=e.key==='Home'?0:e.key==='End'?HIIT_LEVELS.length-1:Math.max(0,Math.min(HIIT_LEVELS.length-1,selectionIndex+step));chooseLevel(index);
-          e.currentTarget.querySelectorAll<HTMLButtonElement>('button')[index]?.focus();
+          (e.currentTarget as HTMLDivElement).querySelectorAll<HTMLButtonElement>('button')[index]?.focus();
         }}>
           <span aria-hidden="true" className="hiit-level-thumb"/>
           {HIIT_LEVELS.map(l=><button key={l.id} type="button" aria-label={l.label+' '+l.work+'s / '+l.rest+'s'} aria-pressed={preference.level===l.id} onClick={()=>changePreference({...preference,level:l.id})}><strong>{l.label}</strong><span>{l.work}s / {l.rest}s</span></button>)}
