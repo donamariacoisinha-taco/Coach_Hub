@@ -43,4 +43,18 @@ describe('Funcional 15 — ilustrações distribuídas', () => {
     expect(createHash('sha256').update(bytes).digest('hex')).toBe(m.sha256);
     expect(readFileSync(new URL('../../../public/funcional15-media/cross-crunch.webp',import.meta.url)).length).toBeGreaterThan(1000);
   });
+  it('preserva referência antiga e confere os dois conjuntos estáticos de hinge',()=>{
+    const m=JSON.parse(readFileSync(new URL('../../../public/funcional15-media/manifest-hinge-reference-positions-v2.json',import.meta.url),'utf8'));
+    expect(m.media.map((entry:{file:string})=>entry.file)).toEqual(['hip-hinge-positions-v2.webp','short-hinge-cc0-positions-v1.webp']);
+    expect(m.media[0].description).toContain('espelhamento horizontal');
+    expect(m.media[1].licenseOrTermsUrl).toBe('https://creativecommons.org/publicdomain/zero/1.0/');
+    for(const entry of m.media){
+      const bytes=readFileSync(new URL('../../../public/funcional15-media/'+entry.file,import.meta.url));
+      expect(bytes.subarray(8,12).toString()).toBe('WEBP');
+      expect(bytes.length).toBe(entry.bytes);
+      expect(createHash('sha256').update(bytes).digest('hex')).toBe(entry.sha256);
+    }
+    expect(readFileSync(new URL('../../../public/funcional15-media/hip-hinge.webp',import.meta.url)).length).toBeGreaterThan(1000);
+  });
+
 });
