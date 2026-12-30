@@ -60,7 +60,7 @@ describe('Acesso ao Híbrido 15', () => {
     }
   });
   it('associa os 27 vídeos originais às quatro semanas e alternativa 35/25', () => {
-    const names: Record<string,string> = {'warm-1':'marcha-no-lugar','warm-2':'mobilidade','warm-3':'passo-lateral','station-1':'agachamento-cadeira','station-2':'flexao-inclinada','station-3':'remada-mochila','station-4':'marcha-rapida','station-5':'dead-bug','cool-1':'panturrilha','cool-2':'quadriceps','cool-3':'peito','cool-4':'posterior'};
+    const names: Record<string,string> = {'warm-1':'marcha-no-lugar','warm-2':'mobilidade','warm-3':'passo-lateral','station-1':'agachamento-cadeira','station-2':'flexao-inclinada-pexels-v1','station-3':'remada-mochila','station-4':'marcha-rapida','station-5':'dead-bug','cool-1':'panturrilha','cool-2':'quadriceps','cool-3':'peito','cool-4':'posterior'};
     const used = new Set<string>();
     for (const [week,alternative] of [[1,false],[2,false],[3,false],[4,false],[4,true]] as const) {
       const plan = hybridPlan(week,alternative);
@@ -107,6 +107,21 @@ describe('Acesso ao Híbrido 15', () => {
       fireEvent.ended(stretchVideo);
       expect(onVideoProgress).toHaveBeenLastCalledWith(stretch.id,30,true);
     }
+  });
+  it('usa o vídeo lateral real da flexão inclinada e restaura a mídia narrada original mantendo a posição se falhar',()=>{
+    const phase=hybridPlan(1).find(p=>p.kind==='work'&&p.station===2)!;
+    const onVideoProgress=vi.fn();
+    render(<Hybrid15Media phase={phase} running={true} narration={true} onNarrationChange={vi.fn()} onVideoProgress={onVideoProgress}/>);
+    const video=screen.getByLabelText('Vídeo: Flexão inclinada') as HTMLVideoElement;
+    expect(video.getAttribute('src')).toContain('flexao-inclinada-pexels-v1-25s.mp4');
+    expect(screen.getByText(/RDNE Stock Project/)).toBeTruthy();
+    video.currentTime=9; fireEvent.timeUpdate(video);
+    expect(onVideoProgress).toHaveBeenLastCalledWith(phase.id,9,false);
+    fireEvent.error(video);
+    expect(video.getAttribute('src')).toBe('/hybrid15-media/flexao-inclinada-25s.mp4');
+    fireEvent.loadedMetadata(video);
+    expect(video.currentTime).toBe(9);
+    expect(video.muted).toBe(false);
   });
   it('segue o tempo real do vídeo e muda de fase somente quando termina', () => {
     render(<Hybrid15 />);

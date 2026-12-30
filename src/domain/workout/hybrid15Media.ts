@@ -6,11 +6,17 @@ const videoNames: Record<string,string> = {
   'station-3':'remada-mochila', 'station-4':'marcha-rapida', 'station-5':'dead-bug',
   'cool-1':'panturrilha', 'cool-2':'quadriceps', 'cool-3':'peito', 'cool-4':'posterior',
 };
-export function videoForPhase(phase?: HybridPhase): string | undefined {
+export function originalHybridVideoForPhase(phase?: HybridPhase): string | undefined {
   if (!phase || (phase.kind !== 'warmup' && phase.kind !== 'work' && phase.kind !== 'cooldown')) return undefined;
   const key = phase.kind === 'work' ? 'station-' + phase.station : phase.id;
   const name = videoNames[key];
   return name ? '/hybrid15-media/' + name + '-' + phase.seconds + 's.mp4' : undefined;
+}
+export function videoForPhase(phase?: HybridPhase): string | undefined {
+  if (phase?.kind === 'work' && phase.station === 2 && [25,30,35,40].includes(phase.seconds)) {
+    return '/hybrid15-media/flexao-inclinada-pexels-v1-' + phase.seconds + 's.mp4';
+  }
+  return originalHybridVideoForPhase(phase);
 }
 // The narrated phases use the media position, not elapsed wall time.
 // The ordinary timer still drives rests only.

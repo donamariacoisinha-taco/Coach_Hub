@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { hybridPlan } from '../../domain/workout/hybrid15';
-import { videoForPhase, tickHybridPlayer, pauseHybridPlayer, moveHybridPlayer, syncHybridVideo } from '../../domain/workout/hybrid15Media';
+import { videoForPhase, originalHybridVideoForPhase, tickHybridPlayer, pauseHybridPlayer, moveHybridPlayer, syncHybridVideo } from '../../domain/workout/hybrid15Media';
 import { initialHybridClock, resumeHybridClock } from '../../domain/workout/hybrid15';
 
 const manifest = JSON.parse(readFileSync(resolve(process.cwd(),'public/hybrid15-media/manifest.json'),'utf8')) as {videos: {file:string;size:number;sha256:string;seconds:number;duration:number}[]};
@@ -11,7 +11,7 @@ describe('Arquivos originais aprovados do Híbrido 15', () => {
   it('cobre exatamente as 27 mídias utilizadas nas quatro semanas', () => {
     const expected=new Set<string>();
     for (const [week,alternative] of [[1,false],[2,false],[3,false],[4,false],[4,true]] as const) for (const p of hybridPlan(week,alternative)) {
-      const src=videoForPhase(p); if(src) expected.add(src.split('/').pop()!);
+      const src=originalHybridVideoForPhase(p); if(src) expected.add(src.split('/').pop()!);
     }
     expect(expected.size).toBe(27);
     expect(manifest.videos.map(v=>v.file).sort()).toEqual([...expected].sort());
@@ -36,6 +36,23 @@ describe('Arquivos originais aprovados do Híbrido 15', () => {
       expect(Math.abs(file.duration-file.seconds)).toBeLessThan(0.05);
     });
   }
+  it('preserva SHA-256, duração e posição da narração nos quatro novos arquivos da flexão inclinada',()=>{
+    const extra=JSON.parse(readFileSync(resolve(process.cwd(),'public/hybrid15-media/manifest-incline-pexels-v1.json'),'utf8'));
+    expect(extra.videos.map(v=>v.seconds)).toEqual([25,30,35,40]);
+    for(const v of extra.videos){
+      for(const media of [v.original,v.updated]){
+        const bytes=readFileSync(resolve(process.cwd(),'public/hybrid15-media',media.file));
+        expect(bytes.length).toBe(media.bytes);
+        expect(createHash('sha256').update(bytes).digest('hex')).toBe(media.sha256);
+      }
+      for(const field of ['audioSha256','audioStart','audioDuration','videoDuration','formatDuration'])expect(v.updated[field]).toBe(v.original[field]);
+      const phase=hybridPlan(1).find(p=>p.kind==='work'&&p.station===2)!;
+      expect(videoForPhase({...phase,seconds:v.seconds})).toBe('/hybrid15-media/'+v.updated.file);
+      expect(originalHybridVideoForPhase({...phase,seconds:v.seconds})).toBe('/hybrid15-media/'+v.original.file);
+    }
+    const poster=readFileSync(resolve(process.cwd(),'public/hybrid15-media',extra.poster.file));
+    expect(createHash('sha256').update(poster).digest('hex')).toBe(extra.poster.sha256);
+  });
   it('não desconta tempo de carregamento nem pausa em vídeo; avanço ocorre somente no fim', () => {
     const phases=hybridPlan(1);
     let clock=resumeHybridClock(initialHybridClock(phases),phases,0);

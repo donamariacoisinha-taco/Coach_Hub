@@ -1,0 +1,123 @@
+{
+  "exercise": "Flexão inclinada",
+  "source": "https://www.pexels.com/video/a-woman-doing-push-ups-on-the-wooden-bench-8402109/",
+  "creator": "RDNE Stock Project",
+  "license": "Pexels License",
+  "licenseUrl": "https://www.pexels.com/license/",
+  "modification": "Real side-view footage repeated with no audio from Pexels, encoded 960×540 24fps; remuxed with original narrated AAC stream for each duration, no changes to timestamps or audio packets. All original versions preserved as fallback.",
+  "poster": {
+    "file": "flexao-inclinada-pexels-v1-poster.webp",
+    "bytes": 83518,
+    "sha256": "aa006c2e607630d762d7270401e6fbe2ebf6c9a0bd55bcb79426bdd213b352b2"
+  },
+  "videos": [
+    {
+      "seconds": 25,
+      "original": {
+        "file": "flexao-inclinada-25s.mp4",
+        "bytes": 2037251,
+        "sha256": "0e24469436c3a1bf878f96168452b9dee32a952ccbc2bbe4a00513837dfb5e70",
+        "audioSha256": "578c2477672fafc55045f2c64920610ec75af8d7447a42c66499db4543f0e31e",
+        "audioStart": "0.276780",
+        "audioDuration": "24.729252",
+        "videoDuration": "25.000000",
+        "formatDuration": "25.006032",
+        "width": 720,
+        "height": 1280
+      },
+      "updated": {
+        "file": "flexao-inclinada-pexels-v1-25s.mp4",
+        "bytes": 1396194,
+        "sha256": "ab8726cb6470484c837f8802dcdb127d822b8ff630ce05048d919508bf7ac088",
+        "audioSha256": "578c2477672fafc55045f2c64920610ec75af8d7447a42c66499db4543f0e31e",
+        "audioStart": "0.276780",
+        "audioDuration": "24.729252",
+        "videoDuration": "25.000000",
+        "formatDuration": "25.006032",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "seconds": 30,
+      "original": {
+        "file": "flexao-inclinada-30s.mp4",
+        "bytes": 2340504,
+        "sha256": "8d783509cb9a3ec239bd77e4cab7e89254a4b329b4522e72fe937e7d0cb14016",
+        "audioSha256": "3df4b707b2aa2585b1a2d8dea8a4a4bca33497e092ac54739b58edb8e42506d6",
+        "audioStart": "0.276780",
+        "audioDuration": "29.744762",
+        "videoDuration": "30.000000",
+        "formatDuration": "30.021542",
+        "width": 720,
+        "height": 1280
+      },
+      "updated": {
+        "file": "flexao-inclinada-pexels-v1-30s.mp4",
+        "bytes": 1603671,
+        "sha256": "9e2186bcb04a8e934be39789ce92fbbd2b2d931214b300d4801c2316ef381e5b",
+        "audioSha256": "3df4b707b2aa2585b1a2d8dea8a4a4bca33497e092ac54739b58edb8e42506d6",
+        "audioStart": "0.276780",
+        "audioDuration": "29.744762",
+        "videoDuration": "30.000000",
+        "formatDuration": "30.021542",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "seconds": 35,
+      "original": {
+        "file": "flexao-inclinada-35s.mp4",
+        "bytes": 2698771,
+        "sha256": "31216536887604f21ead1465c27ae636358400be7b795aa72bf2341a46a639c3",
+        "audioSha256": "2756ba0e7e3315acd1119a8979b0237712c434ce0e834119e82defd77ee7d0e1",
+        "audioStart": "0.276780",
+        "audioDuration": "34.737052",
+        "videoDuration": "35.000000",
+        "formatDuration": "35.013832",
+        "width": 720,
+        "height": 1280
+      },
+      "updated": {
+        "file": "flexao-inclinada-pexels-v1-35s.mp4",
+        "bytes": 1811321,
+        "sha256": "7298637ac755665adcd02bb36812cf8f35a14a371238f4f64c8e24fc3bb0174e",
+        "audioSha256": "2756ba0e7e3315acd1119a8979b0237712c434ce0e834119e82defd77ee7d0e1",
+        "audioStart": "0.276780",
+        "audioDuration": "34.737052",
+        "videoDuration": "35.000000",
+        "formatDuration": "35.013832",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "seconds": 40,
+      "original": {
+        "file": "flexao-inclinada-40s.mp4",
+        "bytes": 3006142,
+        "sha256": "893a533c6762675c5aaec96663a63d1103c6fb086029a8c3435c80088b4cfdda",
+        "audioSha256": "47a5a9fcc4ea899778beef7c8d3da53d2ef9aa8b795f237774668a5a73f1424e",
+        "audioStart": "0.276780",
+        "audioDuration": "39.729342",
+        "videoDuration": "40.000000",
+        "formatDuration": "40.006122",
+        "width": 720,
+        "height": 1280
+      },
+      "updated": {
+        "file": "flexao-inclinada-pexels-v1-40s.mp4",
+        "bytes": 2022535,
+        "sha256": "a8ce445ba46642a3e6d6339b21adba15954d2f004fe7f589ea78621ecc348673",
+        "audioSha256": "47a5a9fcc4ea899778beef7c8d3da53d2ef9aa8b795f237774668a5a73f1424e",
+        "audioStart": "0.276780",
+        "audioDuration": "39.729342",
+        "videoDuration": "40.000000",
+        "formatDuration": "40.006122",
+        "width": 960,
+        "height": 540
+      }
+    }
+  ]
+}
