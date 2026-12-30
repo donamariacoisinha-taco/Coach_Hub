@@ -1,0 +1,133 @@
+/* Funcional15-only material layer; do not alter Kyron's global theme. Apple HIG Materials:
+   https://developer.apple.com/design/human-interface-guidelines/materials/ */
+[data-funcional-theme="light"] {
+  --funcional-glass-base:#f4f7fb; --funcional-glass-bg:linear-gradient(145deg,rgba(255,255,255,.93),rgba(217,230,246,.72));
+  --funcional-glass-border:#c9d8e9; --funcional-glass-shine:#fff; --funcional-glass-shadow:#24476b16;
+  --funcional-dock:#f7f8fa; --funcional-dock-glass:rgba(247,248,250,.94);
+  --funcional-end:#fcecef; --funcional-end-glass:linear-gradient(145deg,#fff8f8,#fce6e9);
+  --funcional-primary:#0066E5; --funcional-primary-gradient:linear-gradient(155deg,#1677EF,#065DCC);
+  background-image:radial-gradient(ellipse at 50% 0%,#e8f1ff80,transparent 45%);
+}
+[data-funcional-theme="dark"] {
+  --funcional-glass-base:#1d2b40; --funcional-glass-bg:linear-gradient(145deg,rgba(60,80,111,.8),rgba(36,50,73,.77));
+  --funcional-glass-border:#50637e; --funcional-glass-shine:#ffffff26; --funcional-glass-shadow:#00000020;
+  --funcional-dock:#09111e; --funcional-dock-glass:rgba(9,17,30,.94);
+  --funcional-end:#1f2938; --funcional-end-glass:linear-gradient(145deg,#354052,#1f2938);
+  --funcional-primary:#79b8ff; --funcional-primary-gradient:linear-gradient(145deg,#a2d1ff,#72b4f5);
+  background-image:radial-gradient(ellipse at 50% 0%,#16263f,transparent 45%);
+}
+[data-funcional-theme] .funcional-glass-control, [data-funcional-theme] .funcional-glass-end {
+  background:var(--funcional-glass-base); border:1px solid var(--funcional-glass-border);
+  box-shadow:inset 0 1px 1px var(--funcional-glass-shine),0 5px 14px var(--funcional-glass-shadow);
+}
+[data-funcional-theme] .funcional-glass-end {background:var(--funcional-end);}
+[data-funcional-theme] .funcional-glass-primary {
+  background:var(--funcional-primary-gradient); border:1px solid var(--funcional-glass-border);
+  box-shadow:inset 0 1px 1px #ffffff70,0 7px 18px #0066e533;
+}
+[data-funcional-theme] .funcional-glass-dock {background:var(--funcional-dock);}
+@supports ((backdrop-filter:blur(10px)) or (-webkit-backdrop-filter:blur(10px))) {
+  [data-funcional-theme] .funcional-glass-control {background:var(--funcional-glass-bg);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);}
+  [data-funcional-theme] .funcional-glass-end {background:var(--funcional-end-glass);}
+  [data-funcional-theme] .funcional-glass-dock {background:var(--funcional-dock-glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);}
+}
+[data-funcional-theme] button:active:not(:disabled) .funcional-glass-control,
+[data-funcional-theme] button:active:not(:disabled) .funcional-glass-primary {filter:brightness(.96);}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+  [data-funcional-theme] {background-image:none;}
+  [data-funcional-theme] .funcional-glass-control,[data-funcional-theme] .funcional-glass-end,[data-funcional-theme] .funcional-glass-dock {
+    background:var(--funcional-glass-base);backdrop-filter:none;-webkit-backdrop-filter:none; box-shadow:none;
+  }
+  [data-funcional-theme] .funcional-glass-primary {background:var(--funcional-primary);box-shadow:none;}
+}
+@media (prefers-reduced-motion:reduce) { [data-funcional-theme] button {transition:none;} }
+
+/* Small screens keep the timer and action dock mounted and unscrolled; content stays scrollable. */
+@media (max-height:560px) and (orientation:landscape) {
+  [data-funcional-theme] [data-testid="funcional-timer-panel"] {padding-bottom:.25rem;}
+  [data-funcional-theme] [role="timer"] {font-size:2.7rem;}
+  [data-funcional-theme]:not([data-funcional-setup]) .funcional-glass-primary {width:3.3rem;height:3.3rem;}
+  [data-funcional-theme] [data-testid="funcional-action-dock"] .funcional-glass-control {width:2.75rem;height:2.75rem;}
+}
+
+/* Preparation: single quiet surface with progressive disclosure. All additions scoped to Funcional15. */
+[data-funcional-setup] {background:#f7f8fa;background-image:none;color:#111e33;}
+[data-funcional-setup] > header {min-height:64px;padding:12px 20px;gap:12px;}
+[data-funcional-setup] > header h1 {font-size:clamp(1.15rem,5vw,1.45rem);font-weight:700;color:#111e33;}
+.funcional-setup-back,.funcional-sheet-close {display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;flex:none;border-radius:50%;color:#0066e5;}
+.funcional-setup-content {display:flex;flex:1;min-height:0;min-width:0;flex-direction:column;gap:clamp(10px,2.4dvh,22px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:4px 20px 12px;}
+.funcional-setup-hero {text-align:center;padding:clamp(8px,2.3dvh,20px) 0 clamp(8px,1.7dvh,14px);}
+.funcional-setup-hero p:not(.funcional-setup-duration) {font-size:clamp(.67rem,3.1vw,.8rem);color:#53637a;line-height:1.4;}
+.funcional-setup-duration {font-size:clamp(2.8rem,8.1dvh,4rem);font-weight:700;line-height:1;letter-spacing:-.035em;}
+.funcional-setup-hero h2 {font-size:clamp(1.1rem,4.6vw,1.4rem);font-weight:700;line-height:1.25;margin-top:9px;}
+.funcional-setup-timeline {display:grid;grid-template-columns:5fr 15fr 5fr;gap:3px;height:5px;margin:clamp(16px,3.2dvh,27px) 4% 8px;}
+.funcional-setup-timeline span {border-radius:9999px;background:#80b9fc;}
+.funcional-setup-timeline span:nth-child(2){background:#0066e5;}
+.funcional-setup-timeline span:nth-child(3){background:#39a99e;}
+.funcional-timeline-labels {display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;color:#53637a;font-size:clamp(.62rem,2.8vw,.72rem);line-height:1.3;}
+.funcional-setup-intensity {position:relative;min-width:0;border:0;padding:0;margin:0;}
+.funcional-setup-intensity legend,.funcional-setup-section h2 {font-size:clamp(1rem,4.5vw,1.18rem);font-weight:700;line-height:1.25;}
+.funcional-level-guide {text-align:right;color:#53637a;font-size:.7rem;margin-top:-1rem;margin-bottom:10px;}
+.funcional-level-control {position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;isolation:isolate;padding:4px;min-height:52px;background:#e4eaf3;border-radius:19px;touch-action:pan-y;user-select:none;-webkit-user-select:none;}
+.funcional-level-thumb {position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);transform:translateX(calc(100% * var(--funcional-level-index)));border-radius:15px;background:#0066e5;border:1px solid #065fcf;box-shadow:inset 0 1px 1px #ffffff60,0 4px 10px #235c9630;transition:transform 180ms ease;pointer-events:none;z-index:0;}
+@supports ((backdrop-filter:blur(10px)) or (-webkit-backdrop-filter:blur(10px))) {.funcional-level-thumb {background:linear-gradient(155deg,#1677ef,#065dcc);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);}}
+.funcional-level-control button {position:relative;z-index:1;min-width:0;min-height:44px;padding:5px 3px;border-radius:15px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;line-height:1.2;color:#111e33;}
+.funcional-level-control button strong {font-size:clamp(.66rem,3.1vw,.84rem);font-weight:700;}
+.funcional-level-control button span {font-size:clamp(.62rem,2.8vw,.76rem);color:#53637a;font-variant-numeric:tabular-nums;}
+.funcional-level-control button[aria-pressed="true"],.funcional-level-control button[aria-pressed="true"] span {color:#fff;}
+.funcional-level-control button:focus-visible,.funcional-setup-link:focus-visible,.funcional-setup-back:focus-visible,.funcional-setup-start:focus-visible,.funcional-sheet-close:focus-visible,.funcional-more-action:focus-visible,.funcional-station-identity:focus-visible,.funcional-revealed-actions button:focus-visible,.funcional-restore-ficha:focus-visible,.funcional-setup-safety summary:focus-visible {outline:2px solid #0066e5;outline-offset:2px;}
+.funcional-level-foot {display:flex;justify-content:space-between;gap:6px;margin-top:8px;color:#53637a;font-size:clamp(.63rem,2.9vw,.72rem);}
+.funcional-level-foot span:first-child{color:#0066e5;}
+.funcional-setup-section {border-top:1px solid #e1e7f0;padding-top:clamp(10px,2.2dvh,18px);}
+.funcional-setup-overview-row {display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;}
+.funcional-setup-section p {font-size:.72rem;color:#53637a;line-height:1.35;margin-top:4px;}
+.funcional-setup-section .funcional-setup-energy {font-size:clamp(.95rem,4.3vw,1.2rem);font-weight:700;color:#111e33;margin-top:7px;overflow-wrap:anywhere;}
+.funcional-setup-link {display:inline-flex;align-items:center;gap:2px;min-width:44px;min-height:44px;padding:0 0 0 5px;color:#0066e5;font-size:clamp(.65rem,2.9vw,.8rem);font-weight:700;flex-shrink:0;}
+.funcional-setup-thumbnails {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0 8px;list-style:none;padding:0;}
+.funcional-setup-thumbnails li {min-width:0;}
+.funcional-setup-thumbnails li>span {width:min(100%,3.4rem);height:auto;aspect-ratio:1/1;border-radius:12px;}
+.funcional-setup-safety {border-top:1px solid #e1e7f0;padding-top:4px;color:#53637a;font-size:.76rem;line-height:1.45;}
+.funcional-setup-safety summary {display:flex;align-items:center;gap:9px;min-height:44px;color:#111e33;font-weight:600;list-style:none;cursor:pointer;border-radius:6px;}
+.funcional-setup-safety summary::-webkit-details-marker {display:none;}
+.funcional-setup-safety summary span {flex:1;}
+.funcional-setup-safety[open] summary svg:last-child {transform:rotate(90deg);}
+.funcional-setup-safety p {padding:0 0 8px;}
+.funcional-setup-dock {padding:8px 20px max(12px,env(safe-area-inset-bottom));background:#f7f8fa;text-align:center;}
+.funcional-setup-dock>p {margin-bottom:10px;font-size:.7rem;font-weight:500;}
+.funcional-setup-start {display:flex;justify-content:center;align-items:center;gap:8px;width:100%;min-height:52px;border-radius:9999px;color:white;font-size:.95rem;font-weight:700;padding:8px 12px;}
+/* Modal sheet: isolated overflow, explicit close button + escape + optional handle gesture. */
+.funcional-setup-sheet-backdrop {position:fixed;inset:0;z-index:1150;display:flex;align-items:flex-end;justify-content:center;background:rgba(19,36,58,.28);}
+.funcional-setup-sheet {display:flex;flex-direction:column;max-width:42rem;width:100%;max-height:min(92dvh,860px);overflow:hidden;background:#f7f8fa;border-radius:30px 30px 0 0;box-shadow:0 -12px 40px rgba(19,36,58,.16);}
+.funcional-sheet-handle {height:28px;display:grid;place-items:center;flex:none;touch-action:none;cursor:grab;}
+.funcional-sheet-handle span {width:46px;height:5px;border-radius:9999px;background:#c7d1de;}
+.funcional-sheet-header {display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:4px 20px 12px;flex:none;}
+.funcional-sheet-header h2 {font-size:clamp(1.25rem,6vw,1.6rem);font-weight:700;line-height:1.2;color:#111e33;}
+.funcional-sheet-header p {color:#53637a;font-size:.78rem;margin-top:6px;line-height:1.3;}
+.funcional-sheet-close {color:#111e33;}
+.funcional-sheet-content {padding:0 20px 12px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;min-height:0;flex:1;}
+.funcional-sheet-hint {font-size:.75rem;line-height:1.45;color:#53637a;margin:8px 0 12px;}
+.funcional-sheet-hint svg {display:inline;vertical-align:middle;color:#0066e5;}
+.funcional-station-list {list-style:none;padding:0;margin:0 0 12px;background:#fff;border:1px solid #e1e7f0;border-radius:18px;overflow:hidden;}
+.funcional-swipe-station:not(:last-child) {border-bottom:1px solid #e1e7f0;}
+.funcional-swipe-row {display:flex;min-height:70px;align-items:stretch;min-width:0;overflow:hidden;touch-action:pan-y;}
+.funcional-station-identity {display:flex;align-items:center;gap:9px;text-align:left;flex:1;min-width:0;background:#fff;padding:10px;min-height:64px;}
+.funcional-station-identity>span:first-child {width:46px;height:46px;flex:none;}
+.funcional-station-name {display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere;}
+.funcional-station-name strong {font-size:clamp(.72rem,3.2vw,.9rem);font-weight:700;line-height:1.2;color:#111e33;}
+.funcional-station-name>span {font-size:.7rem;color:#53637a;}
+.funcional-more-action {color:#0066e5;display:grid;place-items:center;align-self:stretch;min-width:44px;min-height:44px;padding:0 9px;flex:none;}
+.funcional-revealed-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(47%,164px);flex:none;}
+.funcional-revealed-actions button {min-width:44px;min-height:44px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;line-height:1.1;text-align:center;font-size:clamp(.55rem,2.5vw,.68rem);font-weight:700;overflow-wrap:anywhere;padding:4px;}
+.funcional-replace-action {background:#0066e5;color:#fff;}
+.funcional-technique-action {background:#dce8f7;color:#1c487b;}
+.funcional-station-details {background:#f1f6fc;color:#3f516d;padding:12px 14px;line-height:1.45;font-size:.78rem;}
+.funcional-station-details p+p {margin-top:6px;}
+.funcional-station-details[hidden] {display:none;}
+.funcional-restore-ficha {display:block;min-height:44px;margin:8px auto;color:#0066e5;font-size:.85rem;font-weight:700;padding:6px 12px;border-radius:8px;}
+.funcional-sheet-footer {padding:10px 20px max(14px,env(safe-area-inset-bottom));flex:none;border-top:1px solid #e1e7f0;background:#f7f8fa;}
+
+
+@media (max-height:740px) { .funcional-setup-content {gap:10px;} .funcional-setup-hero {padding:6px 0;} .funcional-setup-duration {font-size:clamp(2.4rem,7.5dvh,3.25rem);} .funcional-setup-timeline {margin-top:14px;} .funcional-setup-section {padding-top:10px;} .funcional-setup-thumbnails {margin:7px 0 4px;} }
+@media (max-width:340px) {.funcional-setup-content,.funcional-sheet-content {padding-left:14px;padding-right:14px;} .funcional-setup-overview-row{gap:3px;} .funcional-level-guide{font-size:.61rem;} .funcional-swipe-row[data-revealed="true"] .funcional-station-identity {padding:7px;gap:5px;} .funcional-swipe-row[data-revealed="true"] .funcional-station-identity>span:first-child {width:34px;height:34px;} .funcional-revealed-actions{width:51%;} }
+@media (prefers-reduced-motion:reduce) {.funcional-level-thumb{transition:none;}}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more) {.funcional-level-thumb {background:#0066e5;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;} .funcional-setup-sheet-backdrop {background:rgba(19,36,58,.55);} }

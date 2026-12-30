@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(), goBack: vi.fn(),
@@ -14,7 +14,7 @@ vi.mock('../../lib/api/exerciseApi', () => ({ exerciseApi: { getExercises: mocks
 vi.mock('../../components/ExerciseReplaceScreen', () => ({
   ExerciseReplaceScreen: (props: any) => {
     mocks.openSelector(props);
-    return <div role="dialog" aria-label="Substituir estação">{props.availableExercises.map((ex: any) => <button key={ex.id} onClick={() => props.onSelect(ex)}>{ex.name}</button>)}</div>;
+    return <div role="dialog" aria-label="Substituir estação"><button onClick={props.onClose}>Cancelar substituição</button>{props.availableExercises.map((ex: any) => <button key={ex.id} onClick={() => props.onSelect(ex)}>{ex.name}</button>)}</div>;
   }
 }));
 vi.mock('./Funcional15Media', async () => {
@@ -25,6 +25,16 @@ vi.mock('./Funcional15Media', async () => {
 });
 import Funcional15, { Funcional15CatalogCard, Funcional15History } from './Funcional15';
 import { readFuncionalHistory, readFuncionalPreference } from '../../domain/workout/funcional15';
+
+const startName='Iniciar treino · 25 min';
+const openSheet=()=>fireEvent.click(screen.getByRole('button',{name:'Editar ficha'}));
+const closeSheet=()=>fireEvent.click(screen.getByRole('button',{name:'Concluir'}));
+const reveal=(name:string)=>fireEvent.click(screen.getByRole('button',{name:'Ações de '+name}));
+const replaceStation=(name:string)=>{reveal(name);fireEvent.click(screen.getByRole('button',{name:'Substituir '+name}));};
+const swipe=(node:HTMLElement,x1:number,y1:number,x2:number,y2:number)=>{
+  const emit=(type:string,x:number,y:number)=>{const evt=new MouseEvent(type,{bubbles:true,cancelable:true,button:0,clientX:x,clientY:y});Object.defineProperties(evt,{pointerId:{value:1},isPrimary:{value:true}});fireEvent(node,evt);};
+  emit('pointerdown',x1,y1);emit('pointermove',x2,y2);emit('pointerup',x2,y2);
+};
 
 describe('Acesso ao Funcional 15', () => {
   beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); });
@@ -40,15 +50,17 @@ describe('Acesso ao Funcional 15', () => {
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
     const content = screen.getByTestId('funcional-scroll-content');
     const dock = screen.getByTestId('funcional-action-dock');
-    const list = screen.getByTestId('funcional-station-list');
+    expect(within(screen.getByTestId('funcional-station-preview')).getAllByRole('listitem')).toHaveLength(5);
+    expect(screen.queryByTestId('funcional-station-list')).toBeNull();
     expect(content.contains(dock)).toBe(false);
-    expect(dock.contains(screen.getByRole('button', { name: 'Iniciar · 25:00' }))).toBe(true);
+    expect(dock.contains(screen.getByRole('button', { name: startName }))).toBe(true);
     expect(within(dock).getByText(/Dor no peito, sensação de desmaio/)).toBeTruthy();
+    openSheet();const list=screen.getByTestId('funcional-station-list');
     expect(within(list).getAllByRole('listitem')).toHaveLength(5);
     expect(within(list).queryByText(/segundos de esforço|30s esforço/)).toBeNull();
     expect(screen.getByTestId('funcional-global-work-rest').textContent).toContain('40s esforço · 20s recuperação');
     expect(screen.getByAltText('Demonstração: Posição da criança').getAttribute('src')).toContain('/funcional15-media/childs-pose.webp');
-    expect(within(list).getByRole('img', { name: 'Demonstração: Flexão de braços' }).getAttribute('src')).toBe('/funcional15-media/push-up.webp?v=realistic-20261226');
+    expect(within(list).getByRole('img', { name: 'Demonstração: Flexão de braços' }).getAttribute('src')).toBe('/funcional15-media/push-up-cc0-v1.webp');
     const details = within(list).getByRole('button', { name: 'Detalhes de Flexão de braços' });
     fireEvent.click(details);
     expect(details.getAttribute('aria-expanded')).toBe('true');
@@ -56,12 +68,14 @@ describe('Acesso ao Funcional 15', () => {
     fireEvent.click(details);
     expect(details.getAttribute('aria-expanded')).toBe('false');
     expect(document.getElementById(details.getAttribute('aria-controls')!)?.hidden).toBe(true);
-    fireEvent.click(within(list).getByRole('button', { name: 'Substituir Flexão de braços' }));
+    replaceStation('Flexão de braços');
     fireEvent.click(screen.getByRole('button', { name: 'Cardio da biblioteca' }));
-    expect(within(list).getByRole('img', { name: 'Demonstração: Cardio da biblioteca' }).getAttribute('src')).toBe('https://example.test/cardio-reference.webp');
-    const actualImage = within(list).getByRole('img', { name: 'Demonstração: Cardio da biblioteca' });
+    const updatedList=screen.getByTestId('funcional-station-list');
+    expect(within(updatedList).getByRole('img', { name: 'Demonstração: Cardio da biblioteca' }).getAttribute('src')).toBe('https://example.test/cardio-reference.webp');
+    const actualImage = within(updatedList).getByRole('img', { name: 'Demonstração: Cardio da biblioteca' });
     fireEvent.error(actualImage);
-    expect(within(list).getByRole('img', { name: 'Sem imagem: Cardio da biblioteca' })).toBeTruthy();
+    expect(within(updatedList).getByRole('img', { name: 'Sem imagem: Cardio da biblioteca' })).toBeTruthy();
+    closeSheet();
     fireEvent.click(screen.getByRole('button', { name: /Alta 40/ }));
     expect(screen.getByTestId('funcional-global-work-rest').textContent).toContain('40s esforço · 20s recuperação');
   });
@@ -70,17 +84,18 @@ describe('Acesso ao Funcional 15', () => {
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: /Muito alta/ }));
     expect(screen.getByRole('button', { name: /Muito alta/ }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Iniciar · 25:00' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Substituir Flexão de braços' }));
+    expect(screen.getByRole('button', { name: startName })).toBeTruthy();
+    openSheet();replaceStation('Flexão de braços');
     const props = mocks.openSelector.mock.calls.at(-1)?.[0] as any;
     expect(props.replacingIndex).toBe(1);
     expect(props.currentExercise).toMatchObject({ name: 'Flexão de braços', muscle_group: 'Peito', movement_pattern: 'push', training_goal: 'endurance' });
     expect(props.favoriteIds.has('library-1')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Cardio da biblioteca' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Substituir Cardio da biblioteca' })).toBeTruthy();
+    expect(screen.queryByRole('dialog',{name:'Substituir estação'})).toBeNull();
+    expect(screen.getByRole('dialog',{name:'Editar ficha'})).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ações de Cardio da biblioteca' })).toBeTruthy();
     expect(readFuncionalPreference(localStorage, 'test-user').stations[1].id).toBe('library-1');
-    fireEvent.click(screen.getByRole('button', { name: 'Iniciar · 25:00' }));
+    closeSheet();fireEvent.click(screen.getByRole('button', { name: startName }));
     expect(screen.getByRole('heading', { name: 'Marcha progressiva' })).toBeTruthy();
     for (let i = 0; i < 5; i++) fireEvent.click(screen.getByRole('button', { name: 'Pular fase' }));
     expect(screen.getByRole('heading', { name: 'Cardio da biblioteca' })).toBeTruthy();
@@ -102,7 +117,7 @@ describe('Acesso ao Funcional 15', () => {
   it('exibe a demonstração em todas as fases, mantém a segurança e pausa a mídia junto do relógio', async () => {
     render(<Funcional15 />);
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
-    fireEvent.click(screen.getByRole('button', { name: 'Iniciar · 25:00' }));
+    fireEvent.click(screen.getByRole('button', { name: startName }));
     const check = (kind: string, id: string) => {
       expect(screen.getByTestId('funcional-demonstration-stage').getAttribute('data-phase-kind')).toBe(kind);
       expect(screen.getByTestId('mock-funcional-media').getAttribute('data-phase-id')).toBe(id);
@@ -117,6 +132,12 @@ describe('Acesso ao Funcional 15', () => {
     expect(within(dock).getByText(/Dor no peito, sensação de desmaio/)).toBeTruthy();
     expect(within(dock).getByRole('button', { name: 'Pausar' })).toBeTruthy();
     expect(within(dock).getByRole('button', { name: 'Pular fase' })).toBeTruthy();
+    expect(screen.getByTestId('funcional-main').getAttribute('data-funcional-theme')).toBe('light');
+    fireEvent.click(screen.getByRole('button',{name:'Ativar tema escuro'}));expect(screen.getByTestId('funcional-main').getAttribute('data-funcional-theme')).toBe('dark');
+    fireEvent.click(screen.getByRole('button',{name:'Ativar tema claro'}));expect(screen.getByTestId('funcional-main').getAttribute('data-funcional-theme')).toBe('light');
+    expect(screen.getByRole('button',{name:'Ativar aviso sonoro'})).toBeTruthy();
+    expect(screen.getByRole('progressbar',{name:'Progresso do treino'}).getAttribute('aria-valuemax')).toBe('1500');
+    expect(screen.getByTestId('funcional-completed-stations').textContent).toBe('0/15');
     fireEvent.click(screen.getByRole('button', { name: 'Pausar' }));
     expect(screen.getByTestId('mock-funcional-media').getAttribute('data-running')).toBe('false');
     fireEvent.click(screen.getByRole('button', { name: 'Retomar' }));
@@ -138,13 +159,43 @@ describe('Acesso ao Funcional 15', () => {
   it('mantém a ficha após retorno e permite restaurar o padrão', async () => {
     const { unmount } = render(<Funcional15 />);
     fireEvent.click(screen.getByRole('button', { name: /Alta 40/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Substituir Flexão de braços' }));
+    openSheet();replaceStation('Flexão de braços');
     fireEvent.click(screen.getByRole('button', { name: 'Flexão de braços com joelhos apoiados' }));
     unmount(); render(<Funcional15 />);
-    expect(screen.getByRole('button', { name: 'Substituir Flexão de braços com joelhos apoiados' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Alta 40/ }).getAttribute('aria-pressed')).toBe('true');
+    openSheet();expect(screen.getByRole('button', { name: 'Ações de Flexão de braços com joelhos apoiados' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Restaurar padrão' }));
-    expect(screen.getByRole('button', { name: 'Substituir Flexão de braços' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ações de Flexão de braços' })).toBeTruthy();closeSheet();
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
   });
+  it('mantém intensidade, gestos e foco acessível de edição',async()=>{
+    render(<Funcional15/>);await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
+    const controls=screen.getByTestId('funcional-level-control');
+    swipe(controls,125,20,20,23);expect(screen.getByRole('button',{name:/Moderada 30/}).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.keyDown(screen.getByRole('button',{name:/Moderada/}),{key:'ArrowRight'});expect(screen.getByRole('button',{name:/Alta 40/}).getAttribute('aria-pressed')).toBe('true');
+    const opener=screen.getByRole('button',{name:'Editar ficha'});fireEvent.click(opener);
+    const sheet=screen.getByRole('dialog',{name:'Editar ficha'});expect(sheet.getAttribute('aria-modal')).toBe('true');
+    const row=screen.getByTestId('funcional-station-row-1').firstElementChild as HTMLElement;
+    swipe(row,220,10,215,110);expect(screen.queryByRole('button',{name:'Substituir Flexão de braços'})).toBeNull();
+    swipe(row,220,10,75,15);expect(screen.getByRole('button',{name:'Ver técnica de Flexão de braços'})).toBeTruthy();expect(mocks.openSelector).not.toHaveBeenCalled();
+    const replace=screen.getByRole('button',{name:'Substituir Flexão de braços'});replace.focus();fireEvent.keyDown(replace,{key:'Escape'});
+    expect(document.activeElement).toBe(screen.getByRole('button',{name:'Ações de Flexão de braços'}));
+    reveal('Flexão de braços');expect(document.activeElement).toBe(screen.getByRole('button',{name:'Substituir Flexão de braços'}));
+    fireEvent.click(screen.getByRole('button',{name:'Ver técnica de Flexão de braços'}),{detail:0});expect(document.activeElement).toBe(screen.getByRole('button',{name:'Detalhes de Flexão de braços'}));
+    replaceStation('Flexão de braços');fireEvent.click(screen.getByRole('button',{name:'Cancelar substituição'}));expect(document.activeElement).toBe(screen.getByRole('button',{name:'Ações de Flexão de braços'}));
+    replaceStation('Flexão de braços');fireEvent.click(screen.getByRole('button',{name:'Cardio da biblioteca'}));expect(document.activeElement).toBe(screen.getByRole('button',{name:'Ações de Cardio da biblioteca'}));
+    expect(within(screen.getByRole('dialog',{name:'Editar ficha'})).queryByRole('button',{name:/excluir/i})).toBeNull();
+    fireEvent.keyDown(screen.getByRole('dialog',{name:'Editar ficha'}),{key:'Escape'});expect(document.activeElement).toBe(opener);
+  });
+  it('sinaliza os últimos cinco segundos sem contar estações puladas',async()=>{
+    render(<Funcional15/>);await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
+    vi.useFakeTimers({toFake:['setInterval','clearInterval','performance']});
+    try{
+      fireEvent.click(screen.getByRole('button',{name:startName}));
+      act(()=>{vi.advanceTimersByTime(115100);});
+      expect(screen.getByTestId('funcional-countdown-warning').textContent).toContain('Últimos 5 segundos');
+      expect(screen.getByTestId('funcional-completed-stations').textContent).toBe('0/15');
+    }finally{vi.useRealTimers();}
+  });
+
 });

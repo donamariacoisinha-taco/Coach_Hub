@@ -7,11 +7,17 @@ import { funcionalPlan, FUNCIONAL_STANDARD, FUNCIONAL_CHILD_POSE, type Funcional
 
 describe('Demonstração do Funcional 15', () => {
   afterEach(cleanup);
-  it('usa a imagem realista correta para as cinco estações e para a posição da criança', () => {
+  it('prioriza vídeo exato de corrida e flexão e conserva as seis ilustrações originais',()=>{
     const plan=funcionalPlan('high');
-    const movements=plan.filter(p => p.kind==='work' && p.round===1).concat(plan.filter(p=>p.id==='cool-child'));
-    expect(movements.map(p=>funcionalMediaCandidates(p,[])[0]?.url)).toEqual(FUNCIONAL_IMAGE_FILES.map(id=>'/funcional15-media/'+id+'.webp?v=realistic-20261226'));
-    render(<Funcional15Media phase={movements[1]} running catalog={[]} />);
+    const movements=plan.filter(p=>p.kind==='work'&&p.round===1).concat(plan.filter(p=>p.id==='cool-child'));
+    expect(movements.map(p=>funcionalMediaCandidates(p,[]).find(c=>c.source==='local')?.url)).toEqual(FUNCIONAL_IMAGE_FILES.map(id=>'/funcional15-media/'+id+'.webp?v=realistic-20261226'));
+    expect(funcionalMediaCandidates(movements[0],[])[0]).toMatchObject({url:'/hiit15-real/high-knees-v2.mp4',source:'real'});
+    expect(funcionalMediaCandidates(movements[1],[])[0]).toMatchObject({url:'/funcional15-media/push-up-cc0-v1.mp4',source:'synthetic'});
+    render(<Funcional15Media phase={movements[1]} running={false} catalog={[]}/>);
+    const video=screen.getByLabelText('Demonstração: Flexão de braços');
+    expect(video.getAttribute('src')).toContain('push-up-cc0-v1.mp4');
+    expect(screen.getByText(/Demonstração gerada por IA/)).toBeTruthy();
+    fireEvent.error(video);
     expect(screen.getByRole('img',{name:'Demonstração: Flexão de braços'}).getAttribute('src')).toContain('push-up.webp');
     expect(screen.getByText('Ilustração realista · posições de referência')).toBeTruthy();
   });

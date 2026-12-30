@@ -10,4 +10,10 @@ describe('Funcional 15 — ilustrações distribuídas', () => {
       expect(bytes.subarray(8,12).toString()).toBe('WEBP');
     });
   }
+  it('empacota a demonstração IA CC0 e poster sem sobrescrever a imagem original',()=>{
+    const mp4=readFileSync(new URL('../../../public/funcional15-media/push-up-cc0-v1.mp4',import.meta.url));
+    const webp=readFileSync(new URL('../../../public/funcional15-media/push-up-cc0-v1.webp',import.meta.url));
+    expect(mp4.length).toBeGreaterThan(10000);expect(mp4.subarray(4,8).toString()).toBe('ftyp');
+    expect(webp.length).toBeGreaterThan(1000);expect(webp.subarray(8,12).toString()).toBe('WEBP');
+  });
 });

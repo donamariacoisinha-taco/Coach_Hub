@@ -1,65 +1,87 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { Exercise } from '../../types';
-import { enrichFuncionalExercise, type FuncionalPhase } from '../../domain/workout/funcional15';
-import { Hiit15Media } from './Hiit15Media';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
+import type {Exercise} from '../../types';
+import {enrichFuncionalExercise,type FuncionalPhase} from '../../domain/workout/funcional15';
+import {Hiit15Media,hiitMediaCandidates} from './Hiit15Media';
 
-export const FUNCIONAL_IMAGE_FILES = ['high-knees', 'push-up', 'hip-hinge', 'cross-crunch', 'pike-push-up', 'childs-pose'] as const;
-type Demo = { url: string; kind: 'image' | 'video'; source: 'local' | 'catalog' | 'existing'; poster?: string };
-const version = '?v=realistic-20261226';
-const imagePath = (id: string) => '/funcional15-media/' + id + '.webp' + version;
-const allowedUrl = (url: unknown): url is string => typeof url === 'string' && /^(?:https?:\/\/[^\s/]+|\/(?!\/))/.test(url) && !/\s/.test(url);
-const nativeVideo = (url: unknown): url is string => allowedUrl(url) && /\.(?:mp4|webm|mov)(?:[?#]|$)/i.test(url);
+export const FUNCIONAL_IMAGE_FILES=['high-knees','push-up','hip-hinge','cross-crunch','pike-push-up','childs-pose'] as const;
+type Credit={creator:string;url:string;provider:string};
+type Demo={url:string;kind:'image'|'video';source:'local'|'catalog'|'existing'|'real'|'synthetic'|'approved';poster?:string;credit?:Credit};
+const version='?v=realistic-20261226';
+const imagePath=(id:string)=>'/funcional15-media/'+id+'.webp'+version;
+const allowedUrl=(url:unknown):url is string=>typeof url==='string'&&/^(?:https?:\/\/[^\s/]+|\/(?!\/))/.test(url)&&!/\s/.test(url);
+const nativeVideo=(url:unknown):url is string=>allowedUrl(url)&&/\.(?:mp4|webm|mov)(?:[?#]|$)/i.test(url);
+const pushUp:Demo={url:'/funcional15-media/push-up-cc0-v1.mp4',kind:'video',source:'synthetic',poster:'/funcional15-media/push-up-cc0-v1.webp',credit:{creator:'GymPlan / namnq',provider:'CC0',url:'https://github.com/namnq/workout-free-videos/tree/v2.2.0'}};
 
-/** Prefer the six dedicated original stills and never map approximate movement names to them. */
-export function funcionalMediaCandidates(phase: FuncionalPhase, catalog: readonly Exercise[]): Demo[] {
-  if (!phase.movement) return [];
-  const movement = enrichFuncionalExercise(phase.movement, catalog);
-  const id = FUNCIONAL_IMAGE_FILES.find(file => movement.id === 'funcional15:' + file);
-  const local = id ? imagePath(id) : undefined;
-  const images = [movement.image_url, movement.thumbnail_url].filter(allowedUrl);
-  const result: Demo[] = [];
-  if (local) result.push({ url: local, kind: 'image', source: 'local' });
-  for (const url of images) result.push({ url, kind: 'image', source: 'catalog' });
-  if (nativeVideo(movement.video_url)) result.push({ url: movement.video_url, kind: 'video', source: 'catalog', poster: local || images[0] });
-  if (id === 'high-knees') result.push({ url: '/hiit15-media/high-knees.mp4?v=3d-20261226', kind: 'video', source: 'existing', poster: local });
-  return result.filter((item, index) => result.findIndex(other => other.url === item.url) === index);
+/** Only these two HIIT movements are identical to the corresponding Funcional built-in movement.
+ * Never assign a similar-looking clip to another catalog exercise. */
+export function funcionalMediaCandidates(phase:FuncionalPhase,catalog:readonly Exercise[]):Demo[]{
+  if(!phase.movement)return [];
+  const movement=enrichFuncionalExercise(phase.movement,catalog);
+  const id=FUNCIONAL_IMAGE_FILES.find(file=>movement.id==='funcional15:'+file);
+  const local=id?imagePath(id):undefined;
+  const images=[movement.image_url,movement.thumbnail_url].filter(allowedUrl);
+  const result:Demo[]=[];
+  if(id==='push-up')result.push(pushUp);
+  const hiitId=id==='high-knees'?'high-knees':movement.id==='funcional15:march'?'march':undefined;
+  if(hiitId){
+    const reviewed=hiitMediaCandidates({...phase,movement:{...movement,id:'hiit15:'+hiitId}},[]);
+    for(const demo of reviewed)if(demo.kind==='video'&&(demo.source==='real'||demo.source==='approved'||demo.source==='synthetic')&&demo.url.startsWith('/hiit15-real/'))result.push({url:demo.url,kind:'video',source:demo.source,poster:demo.poster,credit:demo.credit});
+  }
+  if(nativeVideo(movement.video_url))result.push({url:movement.video_url,kind:'video',source:'catalog',poster:local||images[0]});
+  if(local)result.push({url:local,kind:'image',source:'local'});
+  for(const url of images)result.push({url,kind:'image',source:'catalog'});
+  if(id==='high-knees')result.push({url:'/hiit15-media/high-knees.mp4?v=3d-20261226',kind:'video',source:'existing',poster:local});
+  return result.filter((item,index)=>result.findIndex(other=>other.url===item.url)===index);
 }
-
-function MovementMedia({ phase, running, catalog }: { phase: FuncionalPhase; running: boolean; catalog: readonly Exercise[] }) {
-  const candidates = useMemo(() => funcionalMediaCandidates(phase, catalog), [phase, catalog]);
-  const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
-  const [videoRequested, setVideoRequested] = useState(false);
-  const [playBlocked, setPlayBlocked] = useState(false);
-  const playable = candidates.find(c => c.kind === 'video' && !failed.has(c.url));
-  const still = candidates.find(c => c.kind === 'image' && !failed.has(c.url));
-  // Motion is opt-in and never needed to keep the timer working.
-  const media = videoRequested && playable ? playable : still;
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const isVideo = media?.kind === 'video';
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video || !isVideo) return;
-    if (!running) { video.pause(); return; }
-    let active = true;
-    void video.play()?.catch(() => { if (active) setPlayBlocked(true); });
-    return () => { active = false; };
-  }, [isVideo, media?.url, running, videoRequested]);
-  const fail = (url: string) => setFailed(current => new Set([...current, url]));
-  return <figure className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-50">
+function useReducedMotion(){
+  const query='(prefers-reduced-motion: reduce)';
+  const [reduce,setReduce]=useState(()=>typeof window!=='undefined'&&typeof window.matchMedia==='function'&&window.matchMedia(query).matches);
+  useEffect(()=>{
+    if(typeof window.matchMedia!=='function')return;
+    const media=window.matchMedia(query);const update=()=>setReduce(media.matches);update();
+    if(typeof media.addEventListener==='function'){media.addEventListener('change',update);return()=>media.removeEventListener('change',update);}
+    if(typeof media.addListener==='function'){media.addListener(update);return()=>media.removeListener(update);}
+  },[]);return reduce;
+}
+function MovementMedia({phase,running,catalog,dark=false}:{phase:FuncionalPhase;running:boolean;catalog:readonly Exercise[];dark?:boolean}){
+  const candidates=useMemo(()=>funcionalMediaCandidates(phase,catalog),[phase,catalog]);
+  const [failed,setFailed]=useState<ReadonlySet<string>>(new Set());
+  const [stillRequested,setStillRequested]=useState(false);
+  const [explicitMotion,setExplicitMotion]=useState(false);
+  const [playBlocked,setPlayBlocked]=useState(false);
+  const reduced=useReducedMotion();
+  const motionAllowed=!reduced||explicitMotion;
+  const playable=candidates.find(c=>c.kind==='video'&&!failed.has(c.url));
+  const still=candidates.find(c=>c.kind==='image'&&!failed.has(c.url));
+  const media=(!stillRequested&&playable)||still||playable;
+  const videoRef=useRef<HTMLVideoElement>(null);
+  const isVideo=media?.kind==='video';
+  const fail=(url:string)=>setFailed(current=>new Set([...current,url]));
+  useEffect(()=>{setPlayBlocked(false);},[media?.url]);
+  useEffect(()=>{
+    const video=videoRef.current;
+    if(!video||!isVideo)return;
+    if(!running||!motionAllowed){video.pause();return;}
+    let active=true;const play=video.play();if(play&&typeof play.catch==='function')play.catch(()=>{if(active)setPlayBlocked(true);});
+    return()=>{active=false;};
+  },[isVideo,media?.url,running,motionAllowed]);
+  const caption=media?.source==='real'?'Vídeo real · siga seu ritmo':media?.source==='synthetic'?'Demonstração gerada por IA · siga seu ritmo':media?.source==='approved'?'Demonstração ilustrativa · siga seu ritmo':media?.source==='local'?'Ilustração realista · posições de referência':media?.source==='existing'?'Vídeo 3D · demonstração':isVideo?'Vídeo da biblioteca · siga seu ritmo':media?'Imagem da biblioteca':'Orientações de execução';
+  const showPlay=running&&isVideo&&(!motionAllowed||playBlocked);
+  return <figure className={'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[1.65rem] border '+(dark?'border-[#243248] bg-[#0E1A2C]':'border-[#E1E7F0] bg-[#EDF2F8]')}>
     <div className="relative min-h-0 flex-1 overflow-hidden">
-      {media?.kind === 'image' ? <img key={media.url} src={media.url} alt={'Demonstração: ' + phase.name} className="h-full w-full object-contain" referrerPolicy="no-referrer" onError={() => fail(media.url)} /> :
-       media?.kind === 'video' ? <video key={media.url} ref={videoRef} muted loop playsInline src={media.url} poster={media.poster} className="h-full w-full object-contain" aria-label={'Demonstração: ' + phase.name} onError={() => fail(media.url)} onPlaying={() => setPlayBlocked(false)} /> :
-       <div className="grid h-full place-items-center px-4 text-center text-sm text-slate-600">{playable ? 'Vídeo disponível. Toque em Vídeo para ver a execução.' : 'Imagem indisponível. Siga a descrição e a técnica do exercício.'}</div>}
-      {playBlocked && isVideo && running && <button type="button" className="absolute inset-0 m-auto h-11 w-fit rounded-full bg-white px-4 text-sm font-semibold text-slate-800 shadow-sm" onClick={() => { void videoRef.current?.play()?.catch(() => setPlayBlocked(true)); }}>Reproduzir vídeo</button>}
+      {media?.kind==='video'&&media.poster&&<div aria-hidden="true" className="pointer-events-none absolute -inset-3 bg-cover bg-center blur-xl opacity-70" style={{backgroundImage:'url("'+media.poster+'")'}}/>}
+      {media?.kind==='image'?<img key={media.url} src={media.url} alt={'Demonstração: '+phase.name} className="h-full w-full object-contain" referrerPolicy="no-referrer" onError={()=>fail(media.url)}/>:media?.kind==='video'?<video key={media.url} ref={videoRef} muted loop playsInline preload={motionAllowed?'auto':'metadata'} src={media.url} poster={media.poster} className="relative h-full w-full object-contain" aria-label={'Demonstração: '+phase.name} onError={()=>fail(media.url)} onPlaying={()=>setPlayBlocked(false)}/>:<div className={'grid h-full place-items-center px-4 text-center text-sm '+(dark?'text-[#9BAEC9]':'text-slate-600')}>Imagem indisponível. Siga a descrição e a técnica do exercício.</div>}
+      {isVideo&&!showPlay&&<span aria-hidden="true" className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[#09111E]/90 px-2 py-1 text-[10px] font-bold text-white"><span className="size-1.5 rounded-full bg-emerald-300"/>EM LOOP</span>}
+      {showPlay&&<button type="button" className="absolute inset-0 m-auto h-11 w-fit rounded-full bg-white px-4 text-sm font-semibold text-slate-800 shadow-sm" onClick={()=>{setExplicitMotion(true);setPlayBlocked(false);const play=videoRef.current?.play();if(play&&typeof play.catch==='function')play.catch(()=>setPlayBlocked(true));}}>Reproduzir demonstração</button>}
     </div>
-    <figcaption className="flex min-h-9 shrink-0 flex-wrap items-center justify-center gap-2 px-2 py-1 text-center text-[11px] font-medium text-slate-600">
-      <span>{media?.source === 'local' ? 'Ilustração realista · posições de referência' : isVideo ? 'Vídeo demonstrativo · siga seu ritmo' : media ? 'Imagem da biblioteca' : 'Orientações de execução'}</span>
-      {playable && <button type="button" className="min-h-11 rounded-xl px-3 text-xs font-semibold text-blue-800 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50" disabled={!running && !videoRequested} onClick={() => { setPlayBlocked(false); setVideoRequested(v => !v); }}>{videoRequested ? 'Imagem' : 'Vídeo'}</button>}
+    <figcaption className={'flex min-h-9 shrink-0 items-center justify-between gap-1.5 px-2 py-1 text-[11px] leading-tight '+(dark?'text-[#9BAEC9]':'text-slate-600')}>
+      <span className="min-w-0 flex-1">{caption}{media?.credit&&<> · <a href={media.credit.url} target="_blank" rel="noreferrer" className="underline">{media.credit.creator} / {media.credit.provider}</a></>}</span>
+      {playable&&still&&<button type="button" className={'min-h-11 min-w-11 shrink-0 rounded-xl px-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-blue-600 '+(dark?'text-[#79B8FF]':'text-blue-800')} onClick={()=>{setPlayBlocked(false);setStillRequested(v=>!v);}}>{stillRequested?'Vídeo':'Imagem'}</button>}
     </figcaption>
   </figure>;
 }
-export function Funcional15Media({ phase, running, catalog }: { phase: FuncionalPhase; running: boolean; catalog: readonly Exercise[] }) {
-  // The pre-existing march and warm-up clips are exactly those movements.
-  if (!phase.movement) return <Hiit15Media phase={phase} running={running} catalog={catalog} />;
-  return <MovementMedia phase={phase} running={running} catalog={catalog} />;
+export function Funcional15Media({phase,running,catalog,dark=false}:{phase:FuncionalPhase;running:boolean;catalog:readonly Exercise[];dark?:boolean}){
+  // Shared, verified warm-up, recovery and cool-down phases use the HIIT demos by phase ID.
+  if(!phase.movement)return <Hiit15Media phase={phase} running={running} catalog={catalog} dark={dark}/>;
+  return <MovementMedia phase={phase} running={running} catalog={catalog} dark={dark}/>;
 }
