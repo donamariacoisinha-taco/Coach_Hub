@@ -1,0 +1,87 @@
+{
+  "provider": "Elyvox",
+  "voice": "Fenrir",
+  "language": "pt-BR",
+  "cues_seconds": [
+    0,
+    15,
+    30,
+    45,
+    55
+  ],
+  "files": [
+    {
+      "file": "s1.mp3",
+      "duration": 60.048,
+      "target_seconds": 60,
+      "max_silence_seconds_at_minus42db": 1.571042,
+      "bytes": 480620,
+      "sha256": "f31bda88735d5301fce85021b00c38485e3c5f45721de4d335a7917ed5cb7573"
+    },
+    {
+      "file": "s2.mp3",
+      "duration": 60.048,
+      "target_seconds": 60,
+      "max_silence_seconds_at_minus42db": 0.998042,
+      "bytes": 480620,
+      "sha256": "e01c5b7cbd8704412d26c172e7f6ebf5a48423f1c06bfa8bd934465f1179f744"
+    },
+    {
+      "file": "s3.mp3",
+      "duration": 60.048,
+      "target_seconds": 60,
+      "max_silence_seconds_at_minus42db": 1.58375,
+      "bytes": 480620,
+      "sha256": "37a2843327393b1035628122e0768d65678f531971b9ecf287b7709e3a98a758"
+    },
+    {
+      "file": "s4.mp3",
+      "duration": 60.048,
+      "target_seconds": 60,
+      "max_silence_seconds_at_minus42db": 0.989042,
+      "bytes": 480620,
+      "sha256": "ae9c6836727271b84df8f9d6f4d09259f44e2bc83ff54acffb0e38fb6928702a"
+    },
+    {
+      "file": "s5.mp3",
+      "duration": 60.048,
+      "target_seconds": 60,
+      "max_silence_seconds_at_minus42db": 0.771542,
+      "bytes": 480620,
+      "sha256": "4caaf943a09939ecdfc55cf5c9d11bf83fb479b3730387bc0a04ebb4adf35ba6"
+    },
+    {
+      "file": "s6.mp3",
+      "duration": 60.048,
+      "target_seconds": 60,
+      "max_silence_seconds_at_minus42db": 0.774375,
+      "bytes": 480620,
+      "sha256": "ff924fcfb05fac011ee3bc153261aa513ac814b4908cc2868450c5cd76148ffc"
+    },
+    {
+      "file": "s7.mp3",
+      "duration": 60.048,
+      "target_seconds": 60,
+      "max_silence_seconds_at_minus42db": 0.76075,
+      "bytes": 480620,
+      "sha256": "b90372008227901ea21dbdb58a13da6cb2c4215cb2080cd939a5f452da062f3d"
+    },
+    {
+      "file": "rest.mp3",
+      "duration": 30.048,
+      "target_seconds": 30,
+      "max_silence_seconds_at_minus42db": 1.635625,
+      "bytes": 240620,
+      "sha256": "40dd7723831d497dfedd2e53e2b3cc39c42de083a47b3af34ea4dbe5b0c795bd"
+    },
+    {
+      "file": "final-rest.mp3",
+      "duration": 30.048,
+      "target_seconds": 30,
+      "max_silence_seconds_at_minus42db": 0.755958,
+      "bytes": 240620,
+      "sha256": "f4df600cd8ae29d8573f2e6e0bcbadd5722880996449fa4d978ae47ecc626910"
+    }
+  ],
+  "editorial_note": "New Elyvox Fenrir cues for s1-s3 and part of s4; remaining tracks assembled from already licensed, approved Fenrir recordings, retaining exercise-specific guidance and timing. No additional provider calls after daily quota."
+}

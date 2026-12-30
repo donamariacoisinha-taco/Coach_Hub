@@ -29,19 +29,35 @@ describe('Ficha Garmin',()=>{
   expect(screen.getByRole('heading',{name:'Treino finalizado'})).toBeTruthy();fireEvent.change(screen.getByRole('slider'),{target:{value:'8'}});
   fireEvent.click(screen.getByRole('button',{name:'Voltar sem salvar'}));fireEvent.click(screen.getByRole('button',{name:'Confirmar'}));expect(screen.getByRole('heading',{name:'Garmin'})).toBeTruthy();expect(readGarminHistory(localStorage,'guest-test')).toHaveLength(0);
  });
- it('usa a locução gravada nos marcos, sem repetir ao pausar ou retomar',()=>{
+ it('sincroniza uma faixa contínua por fase com o relógio, incluindo pausa, silêncio e mudanças de fase',()=>{
+  const paused=new WeakMap<HTMLMediaElement,boolean>();
+  vi.spyOn(HTMLMediaElement.prototype,'paused','get').mockImplementation(function(this:HTMLMediaElement){return paused.get(this)??true});
+  vi.spyOn(HTMLMediaElement.prototype,'readyState','get').mockReturnValue(4);
+  vi.spyOn(HTMLMediaElement.prototype,'play').mockImplementation(function(this:HTMLMediaElement){paused.set(this,false);return Promise.resolve()});
+  vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(function(this:HTMLMediaElement){paused.set(this,true)});
   const {container}=render(<Garmin15/>);fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
-  const audio=container.querySelector('audio')!;expect(audio.getAttribute('src')).toBe('/garmin15-audio/s1-start.mp3');
-  act(()=>vi.advanceTimersByTime(30000));expect(audio.getAttribute('src')).toBe('/garmin15-audio/s1-30.mp3');
-  fireEvent.click(screen.getByRole('button',{name:'Pausar'}));expect(mocks.pause).toHaveBeenCalled();
-  const before=mocks.play.mock.calls.length;fireEvent.click(screen.getByRole('button',{name:'Continuar'}));
-  expect(audio.getAttribute('src')).toBe('/garmin15-audio/s1-30.mp3');
-  // Video may resume independently; the audio remains at same cue and is not recreated.
-  expect(container.querySelector('audio')).toBe(audio);
-  act(()=>vi.advanceTimersByTime(15000));expect(audio.getAttribute('src')).toBe('/garmin15-audio/15.mp3');
-  act(()=>vi.advanceTimersByTime(10000));expect(audio.getAttribute('src')).toBe('/garmin15-audio/5.mp3');
-  fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));expect(audio.getAttribute('src')).toBe('/garmin15-audio/s2-start.mp3');
-  fireEvent.click(screen.getByRole('button',{name:'Desativar voz'}));expect(mocks.pause).toHaveBeenCalled();
+  const audio=container.querySelector('audio')!;const path='/garmin15-audio/continuous/';
+  expect(audio.getAttribute('src')).toBe(path+'s1.mp3');expect(audio.paused).toBe(false);
+  act(()=>vi.advanceTimersByTime(12000));expect(Math.abs(audio.currentTime-12)).toBeLessThan(.7);
+  fireEvent.click(screen.getByRole('button',{name:'Pausar'}));expect(audio.paused).toBe(true);
+  const pausePoint=audio.currentTime;act(()=>vi.advanceTimersByTime(8000));expect(audio.currentTime).toBe(pausePoint);
+  fireEvent.click(screen.getByRole('button',{name:'Continuar'}));expect(audio.paused).toBe(false);expect(audio.currentTime).toBeCloseTo(12,0);
+  fireEvent.click(screen.getByRole('button',{name:'Desativar voz'}));expect(audio.paused).toBe(true);
+  act(()=>vi.advanceTimersByTime(18000));expect(audio.currentTime).toBeCloseTo(12,0);
+  fireEvent.click(screen.getByRole('button',{name:'Ativar orientação por voz'}));expect(audio.paused).toBe(false);expect(audio.currentTime).toBeCloseTo(30,0);
+  act(()=>vi.advanceTimersByTime(15000));expect(audio.getAttribute('src')).toBe(path+'s1.mp3');expect(Math.abs(audio.currentTime-45)).toBeLessThan(.7);
+  fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));expect(audio.getAttribute('src')).toBe(path+'s2.mp3');expect(audio.currentTime).toBeCloseTo(0,1);
+  fireEvent.click(screen.getByRole('button',{name:'Voltar fase'}));expect(audio.getAttribute('src')).toBe(path+'s1.mp3');expect(audio.currentTime).toBeCloseTo(0,1);
+  for(let i=0;i<7;i++)fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));expect(audio.getAttribute('src')).toBe(path+'rest.mp3');
+  for(let i=0;i<8;i++)fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));expect(audio.getAttribute('src')).toBe(path+'final-rest.mp3');
+  fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));expect(audio.paused).toBe(true);expect(screen.getByRole('heading',{name:'Treino finalizado'})).toBeTruthy();
+  expect(container.querySelector('audio')).toBe(audio);expect(readGarminHistory(localStorage,'guest-test')).toHaveLength(0);
+ });
+ it('carrega a faixa correta quando avança pausado sem iniciar reprodução',()=>{
+  const {container}=render(<Garmin15/>);fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
+  const audio=container.querySelector('audio')!;fireEvent.click(screen.getByRole('button',{name:'Pausar'}));
+  const count=mocks.play.mock.calls.length;fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
+  expect(audio.getAttribute('src')).toBe('/garmin15-audio/continuous/s2.mp3');expect(mocks.play.mock.calls.length).toBe(count);
  });
  it('usa a grade, métricas, controles circulares e próxima fase do design HIIT sem mudar a preparação',()=>{
   render(<Garmin15/>);expect(screen.getByTestId('garmin-main').hasAttribute('data-hiit-player')).toBe(false);
