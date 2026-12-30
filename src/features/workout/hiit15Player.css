@@ -131,3 +131,10 @@
 @media (max-width:340px) {.hiit-setup-content,.hiit-sheet-content {padding-left:14px;padding-right:14px;} .hiit-setup-overview-row{gap:3px;} .hiit-level-guide{font-size:.61rem;} .hiit-swipe-row[data-revealed="true"] .hiit-station-identity {padding:7px;gap:5px;} .hiit-swipe-row[data-revealed="true"] .hiit-station-identity>span:first-child {width:34px;height:34px;} .hiit-revealed-actions{width:51%;} }
 @media (prefers-reduced-motion:reduce) {.hiit-level-thumb{transition:none;}}
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more) {.hiit-level-thumb {background:#0066e5;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;} .hiit-setup-sheet-backdrop {background:rgba(19,36,58,.55);} }
+
+/* Reframed Marcha progressiva: native landscape canvas, no duplicate blurred athlete.
+ * Container proportions can crop only extended background; wider or very tall frames retain contain. */
+[data-player-theme] [data-framing="wide"]:not(.hybrid-video-surface) {container-type:size;background:#aaa;}
+@container (min-aspect-ratio:1/1) and (max-aspect-ratio:1088/806) {
+  [data-player-theme] [data-framing="wide"]:not(.hybrid-video-surface) > video {object-fit:cover;}
+}

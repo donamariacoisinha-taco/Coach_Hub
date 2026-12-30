@@ -175,8 +175,10 @@ describe('Demonstrações do HIIT 15', () => {
     const phase = hiitPlan('moderate')[0];
     const { rerender } = render(<Hiit15Media phase={phase} running={true} catalog={[]} />);
     const media = screen.getByLabelText('Demonstração: Marcha progressiva');
-    expect(media.getAttribute('src')).toBe('/hiit15-real/gentle-march-v4.mp4');
-    expect(media.getAttribute('poster')).toBe('/hiit15-real/gentle-march-v4.webp');
+    expect(media.getAttribute('src')).toBe('/hiit15-real/gentle-march-wide-v2.mp4');
+    expect(media.getAttribute('poster')).toBe('/hiit15-real/gentle-march-wide-v2.webp');
+    expect(media.parentElement?.getAttribute('data-framing')).toBe('wide');
+    expect(media.parentElement?.querySelector('.blur-xl')).toBeNull();
     expect((media as HTMLVideoElement).loop).toBe(true);
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
     rerender(<Hiit15Media phase={phase} running={false} catalog={[]} />);
@@ -188,6 +190,11 @@ describe('Demonstrações do HIIT 15', () => {
     fireEvent.ended(media);
     expect((media as HTMLVideoElement).currentTime).toBe(0);
     fireEvent.error(media);
+    const v4 = screen.getByLabelText('Demonstração: Marcha progressiva');
+    expect(v4.getAttribute('src')).toBe('/hiit15-real/gentle-march-v4.mp4');
+    expect(v4.getAttribute('poster')).toBe('/hiit15-real/gentle-march-v4.webp');
+    expect(v4.parentElement?.getAttribute('data-framing')).toBe('expanded');
+    fireEvent.error(v4);
     const fallback = screen.getByLabelText('Demonstração: Marcha progressiva');
     expect(fallback.getAttribute('src')).toContain('/hybrid15-media/marcha-no-lugar-40s.mp4');
     expect(fallback.getAttribute('poster')).toBe('/hiit15-real/approved-marcha-no-lugar.webp');

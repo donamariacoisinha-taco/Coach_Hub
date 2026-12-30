@@ -60,7 +60,7 @@ describe('Acesso ao Híbrido 15', () => {
     }
   });
   it('associa os 27 vídeos originais às quatro semanas e alternativa 35/25', () => {
-    const names: Record<string,string> = {'warm-1':'marcha-no-lugar','warm-2':'mobilidade-shared-v4','warm-3':'passo-lateral','station-1':'agachamento-cadeira','station-2':'flexao-inclinada-pexels-v1','station-3':'remada-mochila-rocketbox-v1','station-4':'marcha-rapida-shared-v4','station-5':'dead-bug-owngym-v1','cool-1':'panturrilha-owngym-v1','cool-2':'quadriceps','cool-3':'peito','cool-4':'posterior'};
+    const names: Record<string,string> = {'warm-1':'marcha-no-lugar','warm-2':'mobilidade-shared-v4','warm-3':'passo-lateral','station-1':'agachamento-cadeira','station-2':'flexao-inclinada-pexels-v1','station-3':'remada-mochila-rocketbox-v1','station-4':'marcha-rapida-shared-v4','station-5':'dead-bug-owngym-v1','cool-1':'panturrilha-owngym-v1','cool-2':'quadriceps','cool-3':'peito','cool-4':'posterior-wide-v2'};
     const used = new Set<string>();
     for (const [week,alternative] of [[1,false],[2,false],[3,false],[4,false],[4,true]] as const) {
       const plan = hybridPlan(week,alternative);
@@ -74,6 +74,20 @@ describe('Acesso ao Híbrido 15', () => {
       }
     }
     expect(used.size).toBe(27);
+  });
+  it('preenche a mídia de posterior com pôster próprio e recupera original preservando posição e narração',()=>{
+    const phase=hybridPlan(1).find(p=>p.id==='cool-4')!;
+    render(<Hybrid15Media phase={phase} running={false} narration onNarrationChange={vi.fn()} onVideoProgress={vi.fn()}/>);
+    const video=screen.getByLabelText('Vídeo: '+phase.name) as HTMLVideoElement;
+    expect(video.getAttribute('src')).toBe('/hybrid15-media/posterior-wide-v2-30s.mp4');
+    expect(video.getAttribute('poster')).toBe('/hybrid15-media/posterior-wide-v2-poster.webp');
+    expect(video.parentElement?.getAttribute('data-framing')).toBe('wide');
+    expect(video.parentElement?.querySelector('.hybrid-video-backdrop')).toBeNull();
+    video.currentTime=13;fireEvent.error(video);fireEvent.loadedMetadata(video);
+    expect(video.getAttribute('src')).toBe('/hybrid15-media/posterior-30s.mp4');
+    expect(video.getAttribute('poster')).toBe('/hybrid15-media/posterior-poster.webp');
+    expect(video.parentElement?.getAttribute('data-framing')).toBeNull();
+    expect(video.currentTime).toBe(13);expect(video.muted).toBe(false);
   });
   it('não usa loop, mantém a narração e pausa o vídeo com o cronômetro', () => {
     const plan = hybridPlan(1);
@@ -95,7 +109,7 @@ describe('Acesso ao Híbrido 15', () => {
     const deadBug = plan.find(p=>p.kind==='work'&&p.station===5)!;
     rerender(<Hybrid15Media phase={deadBug} running narration={false} onNarrationChange={onNarrationChange} onVideoProgress={onVideoProgress}/>);
     expect(screen.getByLabelText('Vídeo: Dead bug alternado').getAttribute('src')).toBe('/hybrid15-media/dead-bug-owngym-v1-25s.mp4');
-    for (const [id,name] of [['cool-1','panturrilha-owngym-v1'],['cool-2','quadriceps'],['cool-3','peito'],['cool-4','posterior']]) {
+    for (const [id,name] of [['cool-1','panturrilha-owngym-v1'],['cool-2','quadriceps'],['cool-3','peito'],['cool-4','posterior-wide-v2']]) {
       const stretch=plan.find(p=>p.id===id)!;
       expect(stretch.seconds).toBe(30);
       rerender(<Hybrid15Media phase={stretch} running narration={false} onNarrationChange={onNarrationChange} onVideoProgress={onVideoProgress}/>);
@@ -246,7 +260,7 @@ describe('Acesso ao Híbrido 15', () => {
     render(<Hybrid15/>);
     fireEvent.click(screen.getByRole('button',{name:'Iniciar · 15:00'}));
     for(let i=0;i<25;i++)fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
-    for(const [name,id] of [['Quadríceps','quadriceps'],['Posterior das pernas','posterior']]){
+    for(const [name,id] of [['Quadríceps','quadriceps'],['Posterior das pernas','posterior-wide-v2']]){
       const video=screen.getByLabelText('Vídeo: '+name) as HTMLVideoElement;
       expect(video.getAttribute('src')).toBe('/hybrid15-media/'+id+'-30s.mp4');
       expect(screen.getByTestId('hybrid-stretch-side-cue').textContent).toBe('Primeiro lado');
