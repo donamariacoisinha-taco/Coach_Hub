@@ -1,0 +1,323 @@
+{
+  "version": "owngym-v1",
+  "license": "CC BY 4.0",
+  "licenseEvidence": "https://assets.owngym.app/developers/",
+  "note": "Animações 3D de figuras sintéticas sem pessoas identificáveis. O crédito não implica endosso do autor. Não havia vídeo previamente; imagens existentes são preservadas.",
+  "assets": [
+    {
+      "file": "owngym-GrO65fd.mp4",
+      "exercise": "Supino declinado com barra",
+      "sourceExercise": "Barbell Decline Bench Press",
+      "creator": "OwnGym exercise library",
+      "sourceUrl": "https://owngym-assets.pages.dev/gifs/female/GrO65fd.gif",
+      "catalogUrl": "https://assets.owngym.app/developers/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "GIF convertido em MP4 silencioso, redimensionado para 540 × 540 e contraste ajustado. Ritmo desacelerado em 2× para facilitar a leitura do movimento.",
+      "bytes": 67709,
+      "sha256": "780db901efffbd5489df876c998ae7753e66ddc47e6b4110f693184536fc6536",
+      "sourceSha256": "af8f4a23748493ab2fe483b3b0088ecfc8a8b43b7d5c9c638a1edc1de1dc2218",
+      "durationSeconds": 3.25,
+      "format": {
+        "width": 540,
+        "height": 540,
+        "audio": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "file": "owngym-Kyd9Rz5.mp4",
+      "exercise": "Desenvolvimento militar em pé com barra",
+      "sourceExercise": "Barbell Standing Wide Military Press",
+      "creator": "OwnGym exercise library",
+      "sourceUrl": "https://owngym-assets.pages.dev/gifs/female/Kyd9Rz5.gif",
+      "catalogUrl": "https://assets.owngym.app/developers/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "GIF convertido em MP4 silencioso, redimensionado para 540 × 540 e contraste ajustado.",
+      "bytes": 76895,
+      "sha256": "24cbe252710ea7188a637063b3aa29d09937823f580e9d88b6f4c1b5ec59f46b",
+      "sourceSha256": "73552b560bc77f3a0b2ae204072e9f46609f9f00a1b9c67c3fc7f69bcca2c2df",
+      "durationSeconds": 4.416667,
+      "format": {
+        "width": 540,
+        "height": 540,
+        "audio": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "file": "owngym-u2X71Np.mp4",
+      "exercise": "Elevação frontal no cabo",
+      "sourceExercise": "Cable Front Raise",
+      "creator": "OwnGym exercise library",
+      "sourceUrl": "https://owngym-assets.pages.dev/gifs/female/u2X71Np.gif",
+      "catalogUrl": "https://assets.owngym.app/developers/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "GIF convertido em MP4 silencioso, redimensionado para 540 × 540 e contraste ajustado.",
+      "bytes": 84966,
+      "sha256": "15f31055842399daf484957cc163c633f32f2fab1c7c9c02546797df0aa8a4ce",
+      "sourceSha256": "5a2e687420ee7a7528e3efe3c47e17300bfd765fccad580e6245090746e6d989",
+      "durationSeconds": 4.291667,
+      "format": {
+        "width": 540,
+        "height": 540,
+        "audio": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "file": "owngym-903mzG8.mp4",
+      "exercise": "Desenvolvimento no Smith",
+      "sourceExercise": "Smith Shoulder Press",
+      "creator": "OwnGym exercise library",
+      "sourceUrl": "https://owngym-assets.pages.dev/gifs/female/903mzG8.gif",
+      "catalogUrl": "https://assets.owngym.app/developers/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "GIF convertido em MP4 silencioso, redimensionado para 540 × 540 e contraste ajustado.",
+      "bytes": 76660,
+      "sha256": "31c1ab872cbcaf81c1fadd0a5fdf38ca5732dfb71214957020822b73b172af63",
+      "sourceSha256": "f48af1f868b5fc0f3362acacd2975de29950b072c3226b61b23ea8d24f2da182",
+      "durationSeconds": 3.291667,
+      "format": {
+        "width": 540,
+        "height": 540,
+        "audio": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "file": "owngym-cable-preacher-curl.mp4",
+      "exercise": "Rosca Scott no cabo",
+      "sourceExercise": "Cable Preacher Curl",
+      "creator": "OwnGym exercise library",
+      "sourceUrl": "https://owngym-assets.pages.dev/gifs/female/cable-preacher-curl.gif",
+      "catalogUrl": "https://assets.owngym.app/developers/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "GIF convertido em MP4 silencioso, redimensionado para 540 × 540 e contraste ajustado.",
+      "bytes": 72618,
+      "sha256": "c0dc7c323fb304d09687f6989ff34ebc55731fe98acdc4496cf745a0dfdd1e20",
+      "sourceSha256": "36e4d0dbc8bfd2ff5017964bb761e02043d870e5af51371798151c44dbbd11d4",
+      "durationSeconds": 3.291667,
+      "format": {
+        "width": 540,
+        "height": 540,
+        "audio": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "file": "owngym-dumbbell-preacher-curl.mp4",
+      "exercise": "Rosca Scott com halteres",
+      "sourceExercise": "Dumbbell Preacher Curl",
+      "creator": "OwnGym exercise library",
+      "sourceUrl": "https://owngym-assets.pages.dev/gifs/female/dumbbell-preacher-curl.gif",
+      "catalogUrl": "https://assets.owngym.app/developers/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "GIF convertido em MP4 silencioso, redimensionado para 540 × 540 e contraste ajustado.",
+      "bytes": 79917,
+      "sha256": "1b5764b574a0a6272d17d5823baae92b2266e374cb51325a48837ea80313b508",
+      "sourceSha256": "e36453ba9a7ea6c2db9c9bd249c66fd9aea7f08fd3c98d95f1992eede1798fb8",
+      "durationSeconds": 4.291667,
+      "format": {
+        "width": 540,
+        "height": 540,
+        "audio": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "file": "owngym-zottman-curl.mp4",
+      "exercise": "Rosca Zottman",
+      "sourceExercise": "Zottman Curl",
+      "creator": "OwnGym exercise library",
+      "sourceUrl": "https://owngym-assets.pages.dev/gifs/female/zottman-curl.gif",
+      "catalogUrl": "https://assets.owngym.app/developers/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "GIF convertido em MP4 silencioso, redimensionado para 540 × 540 e contraste ajustado.",
+      "bytes": 86575,
+      "sha256": "385da074bdd669c499c733bd98ad24bf567af8e36d3e75626a62f69f9ae14f19",
+      "sourceSha256": "2841073c5fe4c6d7df5610ef60b9c6d40ac84906e21bb174efcad543ddcbd1cf",
+      "durationSeconds": 4.291667,
+      "format": {
+        "width": 540,
+        "height": 540,
+        "audio": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "file": "owngym-CqhoytW.mp4",
+      "exercise": "Elevação pélvica no Smith",
+      "sourceExercise": "Smith Hip Thrust",
+      "creator": "OwnGym exercise library",
+      "sourceUrl": "https://owngym-assets.pages.dev/gifs/female/CqhoytW.gif",
+      "catalogUrl": "https://assets.owngym.app/developers/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "GIF convertido em MP4 silencioso, redimensionado para 540 × 540 e contraste ajustado.",
+      "bytes": 97615,
+      "sha256": "8030f3255d52fdc27534004598c50f78d02c669317f5ac6581b81e96f550ccb5",
+      "sourceSha256": "d58c4b4db61db45a55bc6dc7bec3e273dfd04f52f4d3092678d05e7fca4cc883",
+      "durationSeconds": 4.208333,
+      "format": {
+        "width": 540,
+        "height": 540,
+        "audio": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "file": "owngym-OM46QHm.mp4",
+      "exercise": "Pull-through no cabo",
+      "sourceExercise": "Cable Pull Through (With Rope)",
+      "creator": "OwnGym exercise library",
+      "sourceUrl": "https://owngym-assets.pages.dev/gifs/female/OM46QHm.gif",
+      "catalogUrl": "https://assets.owngym.app/developers/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "GIF convertido em MP4 silencioso, redimensionado para 540 × 540 e contraste ajustado.",
+      "bytes": 94881,
+      "sha256": "5c7b86fab935ee1eb0980225d9c1c378ac3ef58e8663435e1734f134b3cd4d4a",
+      "sourceSha256": "37609269d7bfbb5407043b15f6cae65e58ec61118d6a58e722d8955f3b8e155d",
+      "durationSeconds": 4.208333,
+      "format": {
+        "width": 540,
+        "height": 540,
+        "audio": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "file": "owngym-NNoHCEA.mp4",
+      "exercise": "Agachamento no Smith",
+      "sourceExercise": "Smith Full Squat",
+      "creator": "OwnGym exercise library",
+      "sourceUrl": "https://owngym-assets.pages.dev/gifs/female/NNoHCEA.gif",
+      "catalogUrl": "https://assets.owngym.app/developers/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "GIF convertido em MP4 silencioso, redimensionado para 540 × 540 e contraste ajustado. Ritmo desacelerado em 1,25× para facilitar a leitura do movimento.",
+      "bytes": 85759,
+      "sha256": "025dcf33a47b143443fe538bd7d4e0de62b20e4dfd566bb5229a2ceac76d73ec",
+      "sourceSha256": "f2a7a57df638b84fa3e1087ee29ac3ea0e2b97e968a1bf2de888abae641521ae",
+      "durationSeconds": 3.375,
+      "format": {
+        "width": 540,
+        "height": 540,
+        "audio": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "file": "owngym-smith-machine-bulgarian-split-squat.mp4",
+      "exercise": "Agachamento búlgaro no Smith",
+      "sourceExercise": "Smith Machine Bulgarian Split Squat",
+      "creator": "OwnGym exercise library",
+      "sourceUrl": "https://owngym-assets.pages.dev/gifs/female/smith-machine-bulgarian-split-squat.gif",
+      "catalogUrl": "https://assets.owngym.app/developers/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "GIF convertido em MP4 silencioso, redimensionado para 540 × 540 e contraste ajustado.",
+      "bytes": 118713,
+      "sha256": "f6d1712574f16cdd9fdcf748ba3108b72b3a48278475edc4014c9e1e0f94d65e",
+      "sourceSha256": "d13505d8a3beabef77f30e98c64a9ae4eca13643c14d01e728776d9d5fd89dd9",
+      "durationSeconds": 4.208333,
+      "format": {
+        "width": 540,
+        "height": 540,
+        "audio": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "file": "owngym-DwhEmmE.mp4",
+      "exercise": "Supino declinado com halteres",
+      "sourceExercise": "Dumbbell Decline Bench Press",
+      "creator": "OwnGym exercise library",
+      "sourceUrl": "https://owngym-assets.pages.dev/gifs/female/DwhEmmE.gif",
+      "catalogUrl": "https://assets.owngym.app/developers/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "GIF convertido em MP4 silencioso, redimensionado para 540 × 540 e contraste ajustado.",
+      "bytes": 87946,
+      "sha256": "480b6842438d60e7eae9022bd4c9a8424a9d870fe4e87ef0237cfd7d17d0c2b9",
+      "sourceSha256": "bf10b9ba316a86b288470ed53717256a744768b62d27437d628b3e9fbd823329",
+      "durationSeconds": 4.291667,
+      "format": {
+        "width": 540,
+        "height": 540,
+        "audio": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "file": "owngym-r0z6xzQ.mp4",
+      "exercise": "Remada Pendlay",
+      "sourceExercise": "Barbell Pendlay Row",
+      "creator": "OwnGym exercise library",
+      "sourceUrl": "https://owngym-assets.pages.dev/gifs/female/r0z6xzQ.gif",
+      "catalogUrl": "https://assets.owngym.app/developers/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "GIF convertido em MP4 silencioso, redimensionado para 540 × 540 e contraste ajustado. Ritmo desacelerado em 2× para facilitar a leitura do movimento.",
+      "bytes": 74555,
+      "sha256": "fbca4202fa6995311dc2a0a996babd6f3b0b5f9c1779f15d9c893a51d325aae4",
+      "sourceSha256": "5a009ff29d538b850f6c9f436a22899a733bebb77c0a569da5861ebfa4d5f77a",
+      "durationSeconds": 3.583333,
+      "format": {
+        "width": 540,
+        "height": 540,
+        "audio": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "file": "owngym-meadows-row.mp4",
+      "exercise": "Remada Meadows",
+      "sourceExercise": "Meadows Row",
+      "creator": "OwnGym exercise library",
+      "sourceUrl": "https://owngym-assets.pages.dev/gifs/female/meadows-row.gif",
+      "catalogUrl": "https://assets.owngym.app/developers/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "GIF convertido em MP4 silencioso, redimensionado para 540 × 540 e contraste ajustado.",
+      "bytes": 60916,
+      "sha256": "ff6eb244bbc4b7852984f5fc969380f3a3e08ca0956e39738a5598ac77689830",
+      "sourceSha256": "f748ac8d9693decf3f45cd9a0f622373722d202d287534e899a022b10939ae93",
+      "durationSeconds": 3.5,
+      "format": {
+        "width": 540,
+        "height": 540,
+        "audio": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "file": "owngym-7zdxRTl.mp4",
+      "exercise": "Leg press 45°",
+      "sourceExercise": "Leg Press",
+      "creator": "OwnGym exercise library",
+      "sourceUrl": "https://owngym-assets.pages.dev/gifs/female/7zdxRTl.gif",
+      "catalogUrl": "https://assets.owngym.app/developers/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "GIF convertido em MP4 silencioso, redimensionado para 540 × 540 e contraste ajustado.",
+      "bytes": 96847,
+      "sha256": "9422c574f3e592ec20d8137a4ca8b46641b30eaecdf3f655e8e9c8e3f065bcf8",
+      "sourceSha256": "7f450527a2ae22534c2f151a1bb3fdb90dce802d448cb76679eb8c9a364a5bd9",
+      "durationSeconds": 4.416667,
+      "format": {
+        "width": 540,
+        "height": 540,
+        "audio": false,
+        "codec": "h264"
+      }
+    }
+  ]
+}

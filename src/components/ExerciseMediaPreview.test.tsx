@@ -33,6 +33,16 @@ describe('exercise preview controls', () => {
     fireEvent.error(screen.getByLabelText('Demonstração de Supino'));
     expect(screen.getByAltText('Supino')).toBeTruthy();
   });
+  it('shows OwnGym individual source, license and edits while keeping the native player', () => {
+    const url='https://kyron.uno/exercise-videos/owngym-v1/owngym-GrO65fd.mp4';
+    render(<ExerciseMediaPreview name="Supino declinado" video={url}/>);
+    const video=screen.getByLabelText('Demonstração de Supino declinado') as HTMLVideoElement;
+    expect(video.muted && video.loop && video.playsInline && video.controls).toBe(true);
+    expect(screen.getByRole('link',{name:'OwnGym exercise library'}).getAttribute('href')).toBe('https://assets.owngym.app/developers/');
+    expect(screen.getByRole('link',{name:'CC BY 4.0'}).getAttribute('href')).toBe('https://creativecommons.org/licenses/by/4.0/');
+    expect(screen.getByRole('link',{name:'Fonte original: Barbell Decline Bench Press'}).getAttribute('href')).toBe('https://owngym-assets.pages.dev/gifs/female/GrO65fd.gif');
+    expect(screen.getByText(/GIF convertido em MP4 silencioso/)).toBeTruthy();
+  });
   it('allows previously catalogued YouTube link without embedding or replacing image', () => {
     render(<ExerciseMediaPreview name="Supino" image="https://example.com/img.webp" video="https://youtu.be/abc"/>);
     expect(screen.getByAltText('Supino')).toBeTruthy();
