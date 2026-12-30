@@ -105,6 +105,8 @@ it('edita carga, reps e esforço da série atual e, durante descanso, somente da
  fireEvent.click(screen.getByRole('button',{name:'RPE 9'}));
  await waitFor(()=>expect(useWorkoutStore.getState().exercises[0].sets_json?.[1]).toMatchObject({weight:22,reps:'11',rpe:9}));
  expect(useWorkoutStore.getState().exercises[0].sets_json?.[0]).toMatchObject({weight:22,reps:'11',rpe:7});
+ fireEvent.click(screen.getByRole('button',{name:'Desfazer última série'}));await screen.findByRole('button',{name:'Concluir série'});
+ expect(useWorkoutStore.getState().exercises[0].sets_json?.[1]).toMatchObject({weight:22,reps:'11',rpe:9});
  expect(getGuestDashboard().history).toHaveLength(0);
 },15000);
 

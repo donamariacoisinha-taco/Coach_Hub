@@ -871,7 +871,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   const openAddExercise=()=>{setAddDraft(null);setReplaceIndex(null);setExerciseSelectorMode('add');setSearchQuery('');setShowExercisesList(true)};
   const [undoBusy,setUndoBusy]=useState(false);
   const undoBusyRef=useRef(false);
-  const [lastCompletion,setLastCompletion]=useState<{history:string;row:WorkoutExercise;index:number;setIndex:number;sets:typeof activeSetsData;completed:number[];previous:LastSetData|null}|null>(null);
+  const [lastCompletion,setLastCompletion]=useState<{history:string;row:WorkoutExercise;index:number;setIndex:number;sets:typeof activeSetsData;setsAfter:typeof activeSetsData;completed:number[];previous:LastSetData|null}|null>(null);
   const [newWorkoutName, setNewWorkoutName] = useState("Nova ficha do treino");
   const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -3084,9 +3084,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       return;
     }
 
-    setLastCompletion({history:historyId,row:structuredClone(currentEx),index:currentIndex,setIndex:setIdx,sets:structuredClone(activeSetsData),completed:[...completedSetIndices],previous:previousSet?structuredClone(previousSet):null});
     // Only repeat an executed series into the pending ones when repetition is enabled.
     const replicatedSets = replicateCompletedSet(activeSetsData, setIdx, completedSetIndices, repeatUpcomingSeries);
+    setLastCompletion({history:historyId,row:structuredClone(currentEx),index:currentIndex,setIndex:setIdx,sets:structuredClone(activeSetsData),setsAfter:structuredClone(replicatedSets),completed:[...completedSetIndices],previous:previousSet?structuredClone(previousSet):null});
     setActiveSetsData(replicatedSets);
     setWorkoutPerformance(previous => ({ ...previous, [currentIndex]: replicatedSets }));
     const updatedExercises = exercises.map((exercise, index) => index === currentIndex ? {
@@ -3207,6 +3207,17 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     if(!last||last.history!==historyId||saving||isTransitioning||isAdvancingRef.current||undoBusyRef.current||finishing)return;
     const target=useWorkoutStore.getState().exercises.findIndex(row=>row.id===last.row.id&&row.exercise_id===last.row.exercise_id);
     if(target<0){showError(new Error('O exercício original não está mais na sessão.'));return;}
+    const latestRow=useWorkoutStore.getState().exercises[target];
+    const latestSets=target===currentIndex?activeSetsDataRef.current:(workoutPerformance[target]||[]);
+    if(latestSets.length!==last.sets.length||latestRow.sets_json?.length!==last.sets.length){showError(new Error('As séries deste exercício foram reorganizadas. Não é seguro desfazer a conclusão anterior.'));return;}
+    // Restore values changed by completion/replication, not edits the athlete made afterwards.
+    const restoredData=latestSets.map((now,index)=>{
+      const original=last.sets[index] as Record<string,unknown>, after=last.setsAfter[index] as Record<string,unknown>;
+      const result={...now} as Record<string,unknown>;
+      for(const key of Object.keys(original))if(Object.is(result[key],after[key]))result[key]=original[key];
+      if(index===last.setIndex)delete result.rest_time_actual;
+      return result as unknown as typeof last.sets[number];
+    });
     undoBusyRef.current=true;setUndoBusy(true);
     try{
       if(!isGuestWorkout){
@@ -3217,15 +3228,15 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         const result=await workoutApi.undoSetLog(last.history,user.id,last.row.exercise_id,last.setIndex+1);
         if(result.error)throw result.error;
       }
-      const next=useWorkoutStore.getState().exercises.map((row,index)=>index===target?{...last.row,order:row.order}:row);
+      const next=useWorkoutStore.getState().exercises.map((row,index)=>index===target?{...row,weight:restoredData[0]?.weight??last.row.weight,reps:String(restoredData[0]?.reps??last.row.reps),default_rpe:restoredData[0]?.rpe??last.row.default_rpe,sets_json:restoredData.map((set,i)=>({...last.row.sets_json?.[i],...set,reps:String(set.reps)}))}:row);
       useWorkoutStore.setState({exercises:next} as any);exercisesRef.current=next;
       if(isGuestWorkout)saveGuestWorkoutTemp(workoutId,next);
       const restored=new Set(last.completed);
-      setWorkoutPerformance(prev=>({...prev,[target]:last.sets}));
+      setWorkoutPerformance(prev=>({...prev,[target]:restoredData}));
       setCompletedSetsByExercise(prev=>({...prev,[target]:restored}));
       confirmedSetsRef.current={...confirmedSetsRef.current,[target]:(confirmedSetsRef.current[target]||[]).filter(i=>i!==last.setIndex)};
       delete restActualBySetRef.current[`${target}:${last.setIndex}`];
-      activeSetsDataRef.current=last.sets;setActiveSetsData(last.sets);
+      activeSetsDataRef.current=restoredData;setActiveSetsData(restoredData);
       currentIndexRef.current=target;setCurrentIndex(target);
       currentSetRef.current=last.setIndex+1;setCurrentSet(last.setIndex+1);setCompletedSetIndices(restored);
       setPreviousSet(last.previous);setFeedback(null);setSuggestion(null);setShowPR(false);setFatigueDetected(false);
@@ -3235,7 +3246,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       try{localStorage.removeItem('kyron:finish-choice:'+last.history)}catch{}
       if(!isGuestWorkout&&canWritePartialSession(sessionClosedRef.current))await workoutApi.updatePartialSession(last.history,target,last.setIndex+1).catch(showError);
       setLastCompletion(null);showSuccess('Série desfeita. Você pode concluir novamente.');
-    }catch(error){showError(error);}finally{undoBusyRef.current=false;setUndoBusy(false);}
+    }catch(error){hasTriggeredRef.current=false;showError(error);}finally{undoBusyRef.current=false;setUndoBusy(false);}
   };
 
   const saveWorkoutExecution = async (histId: string, userId: string) => {
