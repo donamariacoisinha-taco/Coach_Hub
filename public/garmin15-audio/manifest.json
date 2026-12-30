@@ -1,0 +1,134 @@
+{
+  "provider": "Elyvox",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "Fenrir",
+  "language": "pt-BR",
+  "files": [
+    {
+      "name": "15.mp3",
+      "duration": 4.56,
+      "bytes": 36716,
+      "sha256": "3b94c808803bb30a9befd16f5581416b77aacb5eeded66ca67b879cb4e094635",
+      "codec": "mp3"
+    },
+    {
+      "name": "5.mp3",
+      "duration": 1.392,
+      "bytes": 11372,
+      "sha256": "dad5163a63894c92400ee59c3a80267b30492bac1806573721b712374d01bd9b",
+      "codec": "mp3"
+    },
+    {
+      "name": "final-rest-start.mp3",
+      "duration": 5.4,
+      "bytes": 43436,
+      "sha256": "1f96780a0cb57db1c14451452213edf754593f53e6472a4649d0b7c95bc84e45",
+      "codec": "mp3"
+    },
+    {
+      "name": "rest-start.mp3",
+      "duration": 6.528,
+      "bytes": 52460,
+      "sha256": "fdddcc702b0ab2dcd772f89d3ff0723caa52ac720fa0c3733c05a3acdc944324",
+      "codec": "mp3"
+    },
+    {
+      "name": "s1-30.mp3",
+      "duration": 5.568,
+      "bytes": 44780,
+      "sha256": "d48180b62f5e457f5445f1ac7159d8a666f180eaf5b1ec5480365cb24073e7fe",
+      "codec": "mp3"
+    },
+    {
+      "name": "s1-start.mp3",
+      "duration": 7.944,
+      "bytes": 63788,
+      "sha256": "932c1a560ee0b9237db8b581bf0a5244bcbca63ee2cc34037a1eff875a6fd2b0",
+      "codec": "mp3"
+    },
+    {
+      "name": "s2-30.mp3",
+      "duration": 5.4,
+      "bytes": 43436,
+      "sha256": "1388b5327dea94546946f57f06711783ee870e075d43d740a16338500a0a9ace",
+      "codec": "mp3"
+    },
+    {
+      "name": "s2-start.mp3",
+      "duration": 7.44,
+      "bytes": 59756,
+      "sha256": "65000eaf60d02761e4f301bbb67aa230f959938c66eaed470df19d432c60ad34",
+      "codec": "mp3"
+    },
+    {
+      "name": "s3-30.mp3",
+      "duration": 4.512,
+      "bytes": 36332,
+      "sha256": "8a5ab4495037fee0aa9f1844f08952382639f1a87d09b4bd639a8e93cb43540e",
+      "codec": "mp3"
+    },
+    {
+      "name": "s3-start.mp3",
+      "duration": 7.128,
+      "bytes": 57260,
+      "sha256": "620ab50c178b284bbced79fdcfca4d1f86b860bd128cb5816cf22a00399a3e0f",
+      "codec": "mp3"
+    },
+    {
+      "name": "s4-30.mp3",
+      "duration": 4.8,
+      "bytes": 38636,
+      "sha256": "e833b07a73d408cab6055849fe9678f38be9cac2b8d2551905fe50d03bd69ad9",
+      "codec": "mp3"
+    },
+    {
+      "name": "s4-start.mp3",
+      "duration": 7.008,
+      "bytes": 56300,
+      "sha256": "265e1313ceb22ddcadb88ead83ced16d7bf77828411960df3760753f067db060",
+      "codec": "mp3"
+    },
+    {
+      "name": "s5-30.mp3",
+      "duration": 3.912,
+      "bytes": 31532,
+      "sha256": "d70d59674f88fe9c12d931bc99c6ebe1025b7e432d3314ec90cf13b50055e1c6",
+      "codec": "mp3"
+    },
+    {
+      "name": "s5-start.mp3",
+      "duration": 6.504,
+      "bytes": 52268,
+      "sha256": "d1014705d35861d9ac0d28212a65b4e8642c765f8ed674d65c08260d3b8394a5",
+      "codec": "mp3"
+    },
+    {
+      "name": "s6-30.mp3",
+      "duration": 5.328,
+      "bytes": 42860,
+      "sha256": "b8faec37452a2a04fdf1539b3b12ca3771de7f55a264d92b0774033560a25cf8",
+      "codec": "mp3"
+    },
+    {
+      "name": "s6-start.mp3",
+      "duration": 9.792,
+      "bytes": 78572,
+      "sha256": "8ddb7b7dfb16ee4fa4f5ee3565198ff5e3b03784344e73ba69bbda773efd2369",
+      "codec": "mp3"
+    },
+    {
+      "name": "s7-30.mp3",
+      "duration": 5.112,
+      "bytes": 41132,
+      "sha256": "4750a3305997bc495b40f2bf73706e1f1650e1ad6e0ee652a7b5691201c9a381",
+      "codec": "mp3"
+    },
+    {
+      "name": "s7-start.mp3",
+      "duration": 6.984,
+      "bytes": 56108,
+      "sha256": "8ac603eefc6001dd4d6c0bb4b02f7aed891cff7f968c96cc2a5c9bdaa8d2ee29",
+      "codec": "mp3"
+    }
+  ]
+}

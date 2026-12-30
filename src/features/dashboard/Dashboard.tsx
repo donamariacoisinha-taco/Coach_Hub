@@ -789,6 +789,9 @@ const Dashboard: React.FC<{ initialFolderId?: string | null }> = ({ initialFolde
           <span className="min-w-0"><span className="block text-sm font-bold text-slate-900">GymPlan 15 — Força e mobilidade</span><span className="block text-xs text-slate-600">15 min total · Halteres leves · Vídeos GymPlan CC0</span></span>
           <span className="shrink-0 text-xs font-semibold text-blue-700">Ver programa</span>
         </button>
+        <button type="button" onClick={() => navigate('garmin15')} className="mb-4 flex w-full min-w-0 items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-white px-4 py-3 text-left shadow-sm focus-visible:outline-2 focus-visible:outline-blue-600">
+          <span><span className="block text-sm font-bold text-slate-900">Garmin</span><span className="block text-xs text-slate-600">2 voltas · 7 exercícios · 15 min</span></span><span className="text-xs font-semibold text-blue-700">Ver programa</span>
+        </button>
         <nav aria-label="Acessos rápidos" className="mb-6 grid grid-cols-4 gap-2">
           {([
             { id: 'protocols', label: 'Protocolos', Icon: Layers3 },
