@@ -49,6 +49,17 @@ describe('Vídeos GymPlan revisados e alternativas silenciosas',()=>{
     expect(finished.index).toBe(index+1);
     expect(finished.completedWork).toContain(plan[index].id);
   });
+  it('confere marcha HD a partir da fonte nativa original, sem perder as 81 imagens ou o áudio original',()=>{
+    const root=resolve(process.cwd(),'public/hiit15-real');
+    const m=JSON.parse(readFileSync(resolve(root,'manifest-gentle-march-hd-v3.json'),'utf8'));
+    const video=readFileSync(resolve(root,m.file)),poster=readFileSync(resolve(root,m.poster));
+    expect(createHash('sha256').update(video).digest('hex')).toBe(m.videoSha256);
+    expect(createHash('sha256').update(poster).digest('hex')).toBe(m.posterSha256);
+    expect(createHash('sha256').update(readFileSync(resolve(process.cwd(),m.original))).digest('hex')).toBe(m.originalSha256);
+    expect(m.sourceResolution).toEqual([720,1280]);expect(m.width).toBe(1232);expect(m.height).toBe(840);
+    expect(m.frames).toBe(81);expect(m.duration).toBe(3.375);expect(m.tracks).toBe(1);
+    expect(video.toString('ascii',4,8)).toBe('ftyp');expect(poster.toString('ascii',8,12)).toBe('WEBP');
+  });
   it('confere arquivo, imagem e sequência de mobilidade da mesma série Pexels',()=>{
     const root=resolve(process.cwd(),'public/hiit15-real');
     const m=JSON.parse(readFileSync(resolve(root,'manifest-v7-mobility.json'),'utf8'));
