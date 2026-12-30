@@ -51,6 +51,7 @@ import { WorkoutExercise, SetType, LastSetData } from "../../types";
 import { useWorkoutStore } from "../../app/store/workoutStore";
 import { useAppStore } from "../../app/store/appStore";
 import { saveSet } from "../../lib/saveSet";
+import { offlineQueue } from "../../lib/offline/offlineQueue";
 import { getNextSetDecision, getPreSetHint } from "../../domain/progression/progressionEngine";
 import { getEmotionalFeedback } from "../../domain/feedback/feedbackEngine";
 import { VictoryScreen } from "../../components/VictoryScreen";
@@ -65,7 +66,7 @@ import { athleteMemoryEngine, playSensoryTone, playHapticFeedback } from "../../
 import { createGuestWorkout, claimGuestStorageMigrationNoticeDisplay, consumeGuestStorageMigrationNotice, finishGuestWorkout, getGuestWorkout, getOrCreateGuestWorkoutSession, migrateGuestStorage, readGuestWorkoutTemp, saveGuestWorkoutTemp, updateGuestWorkoutExercises, validateGuestWorkoutSession } from "../../lib/guest/guestPersistence";
 import { ExerciseSelectorRow } from "./ExerciseSelectorRow";
 import { filterExerciseSelectorCandidates, remapIndexedExerciseState, replaceOrSwapExercise } from "./exerciseSelector";
-import { filterReplacementCandidates } from "../../lib/exercises/replacementFilters";
+import { EMPTY_REPLACEMENT_FILTERS, filterReplacementCandidates } from "../../lib/exercises/replacementFilters";
 import { useReplacementFilters } from "../../hooks/useReplacementFilters";
 import { ReplacementRefinements } from "../../components/ReplacementRefinements";
 import { shouldCloseSheetFromDrag } from "../../lib/ui/sheetGestures";
@@ -848,6 +849,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
   const closeProtocolSheet = () => {
     setExerciseSelectorMode(null);
+    setAddDraft(null);
     setReplaceIndex(null);
     setContextMenuIndex(null);
     setShowExercisesList(false);
@@ -865,6 +867,11 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   };
   const [loadingExercisesDetail, setLoadingExercisesDetail] = useState(false);
   const [exerciseSelectorMode, setExerciseSelectorMode] = useState<'add' | 'replace' | null>(null);
+  const [addDraft,setAddDraft]=useState<{exercise:any;sets:number;reps:number;weight:number;rest:number}|null>(null);
+  const openAddExercise=()=>{setAddDraft(null);setReplaceIndex(null);setExerciseSelectorMode('add');setSearchQuery('');setShowExercisesList(true)};
+  const [undoBusy,setUndoBusy]=useState(false);
+  const undoBusyRef=useRef(false);
+  const [lastCompletion,setLastCompletion]=useState<{history:string;row:WorkoutExercise;index:number;setIndex:number;sets:typeof activeSetsData;setsAfter:typeof activeSetsData;completed:number[];previous:LastSetData|null}|null>(null);
   const [newWorkoutName, setNewWorkoutName] = useState("Nova ficha do treino");
   const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -877,7 +884,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       if (group === 'Tudo') {
         replacement.resetFilters();
         setSearchQuery('');
-      } else replacement.setFilters({ ...replacement.filters, muscle: group });
+      } else replacement.setFilters({ ...EMPTY_REPLACEMENT_FILTERS, muscle: group });
     } else setAddSelectedMuscleGroup(group);
   };
   useEffect(() => {
@@ -959,10 +966,12 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     };
   }, [contextMenuIndex]);
 
-  const handleAddExerciseToSession = async (ex: any) => {
+  const handleAddExerciseToSession = async (ex: any, config?:{sets:number;reps:number;weight:number;rest:number}) => {
+    const latest=useWorkoutStore.getState().exercises;
+    if(latest.some(row=>row.exercise_id===ex.id)){showError(new Error('Este exercício já está na sessão. Ajuste as séries nele para evitar registros duplicados.'));return;}
     setRemovedBackup(null);
     let lastPerformance = null;
-    if (!isGuestWorkout) {
+    if (!isGuestWorkout && !config) {
       try { lastPerformance = await workoutApi.getLastSet(ex.id); }
       catch (error) { showError(error); }
     }
@@ -974,7 +983,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       rest_time: lastPerformance.rest_time,
     } : null;
     noteExerciseLog(ex.id, addedLog);
-    const prefilledSets = prefillExercise({
+    const prefilledSets = config ? Array.from({length:config.sets},()=>({reps:config.reps,weight:config.weight,rest_time:config.rest,rpe:8,type:SetType.NORMAL})) : prefillExercise({
       exercise_id: ex.id,
       sets_json: Array.from({ length: 3 }).map(() => ({ reps: 10, weight: 0, rest_time: 60, rpe: 8, type: SetType.NORMAL })),
     }, addedLog);
@@ -982,8 +991,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       id: "ex-live-" + Math.random().toString(36).substring(2, 9),
       category_id: workoutId,
       exercise_id: ex.id,
-      order: exercises.length,
-      sets: 3,
+      order: latest.length,
+      sets: prefilledSets.length,
       reps: "10",
       weight: 0,
       rest_time: 60,
@@ -1007,7 +1016,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       rest_time: Number(prefilledSets[0]?.rest_time ?? 60),
       default_rpe: Number(prefilledSets[0]?.rpe ?? 8),
     };
-    const updatedExercises = [...exercises, configured];
+    const fresh=useWorkoutStore.getState().exercises;
+    if(fresh.some(row=>row.exercise_id===ex.id)){showError(new Error('Este exercício já está na sessão.'));return;}
+    const updatedExercises = [...fresh, {...configured,order:fresh.length}];
     useWorkoutStore.setState({ exercises: updatedExercises } as any);
     if (isGuestWorkout) saveGuestWorkoutTemp(workoutId, updatedExercises);
 
@@ -1024,7 +1035,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       [nextIdx]: new Set<number>()
     }));
 
-    showSuccess(`Adicionado: ${ex.name}`);
+    if(naturalFinishPending){setNaturalFinishPending(false);setShowExitModal(false);finishDecisionAt.current=null;try{if(historyId)localStorage.removeItem('kyron:finish-choice:'+historyId)}catch{};setCurrentIndex(nextIdx);setCurrentSet(1);setCompletedSetIndices(new Set());if(!isGuestWorkout&&historyId)void workoutApi.updatePartialSession(historyId,nextIdx,1).catch(showError);}
+    showSuccess(`Adicionado à sessão: ${ex.name}`);
+    setAddDraft(null);
     setExerciseSelectorMode(null);
     setShowExercisesList(false);
     setSearchQuery('');
@@ -1162,7 +1175,11 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   const selectorBusyRef = useRef(false);
   const [selectorBusy, setSelectorBusy] = useState(false);
   selectorActionRef.current = async (exercise) => {
-    if (exerciseSelectorMode === 'add') await handleAddExerciseToSession(exercise);
+    if (exerciseSelectorMode === 'add') {
+      if(useWorkoutStore.getState().exercises.some(row=>row.exercise_id===exercise.id)){showError(new Error('Este exercício já está na sessão.'));return;}
+      const last=!isGuestWorkout?await workoutApi.getLastSet(exercise.id).catch(()=>null):null;
+      setAddDraft({exercise,sets:3,reps:Math.max(1,Math.min(100,Number(last?.reps_achieved)||10)),weight:Math.max(0,Math.min(500,Number(last?.weight_achieved)||0)),rest:Math.max(0,Math.min(600,Number(last?.rest_time??60)))});
+    }
     else if (exerciseSelectorMode === 'replace') await handleReplaceExerciseInSession(exercise);
   };
   const selectCatalogueExercise = useCallback(async (exercise: any) => {
@@ -1591,7 +1608,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   const filteredSelectorExercises = useMemo(() => {
     if (!allAvailableExercises) return [];
     if (exerciseSelectorMode === 'replace') {
-      return filterReplacementCandidates(allAvailableExercises, replacementOriginal, searchQuery, replacement.filters, favoritesList);
+      return filterReplacementCandidates(allAvailableExercises, replacementOriginal, searchQuery, replacement.filters, favoritesList).sort((a,b)=>Number(favoritesList.includes(b.id))-Number(favoritesList.includes(a.id)));
     }
     return filterExerciseSelectorCandidates(allAvailableExercises, searchQuery, selectedMuscleGroup);
   }, [allAvailableExercises, searchQuery, selectedMuscleGroup, exerciseSelectorMode, favoritesList, replacementOriginal, replacement.filters]);
@@ -2540,7 +2557,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
   // CENTRALIZED PROGRESSION LOGIC
   const advanceWorkout = async (completedIdx: number) => {
-    if (!currentEx || !historyId || isTransitioning || isAdvancingRef.current || isWorkoutComplete) return;
+    if (!currentEx || !historyId || isTransitioning || isAdvancingRef.current || isWorkoutComplete || undoBusyRef.current) return;
     
     log("[ADVANCE_WORKOUT] Start", { completedIdx });
     const exerciseBeingCompleted = currentIndexRef.current;
@@ -3052,7 +3069,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   };
 
   const handleCompleteSet = async () => {
-    if (saving || !currentEx || !historyId || isResting || completingSetRef.current) return;
+    if (saving || !currentEx || !historyId || isResting || completingSetRef.current || undoBusyRef.current) return;
     completingSetRef.current = true;
     
     const setIdx = currentSet - 1;
@@ -3069,6 +3086,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
     // Only repeat an executed series into the pending ones when repetition is enabled.
     const replicatedSets = replicateCompletedSet(activeSetsData, setIdx, completedSetIndices, repeatUpcomingSeries);
+    setLastCompletion({history:historyId,row:structuredClone(currentEx),index:currentIndex,setIndex:setIdx,sets:structuredClone(activeSetsData),setsAfter:structuredClone(replicatedSets),completed:[...completedSetIndices],previous:previousSet?structuredClone(previousSet):null});
     setActiveSetsData(replicatedSets);
     setWorkoutPerformance(previous => ({ ...previous, [currentIndex]: replicatedSets }));
     const updatedExercises = exercises.map((exercise, index) => index === currentIndex ? {
@@ -3182,6 +3200,53 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       setSaving(false);
       completingSetRef.current = false;
     }
+  };
+
+  const undoLastCompletion=async()=>{
+    const last=lastCompletion;
+    if(!last||last.history!==historyId||saving||isTransitioning||isAdvancingRef.current||undoBusyRef.current||finishing)return;
+    const target=useWorkoutStore.getState().exercises.findIndex(row=>row.id===last.row.id&&row.exercise_id===last.row.exercise_id);
+    if(target<0){showError(new Error('O exercício original não está mais na sessão.'));return;}
+    const latestRow=useWorkoutStore.getState().exercises[target];
+    const latestSets=target===currentIndex?activeSetsDataRef.current:(workoutPerformance[target]||[]);
+    if(latestSets.length!==last.sets.length||latestRow.sets_json?.length!==last.sets.length){showError(new Error('As séries deste exercício foram reorganizadas. Não é seguro desfazer a conclusão anterior.'));return;}
+    // Restore values changed by completion/replication, not edits the athlete made afterwards.
+    const restoredData=latestSets.map((now,index)=>{
+      const original=last.sets[index] as Record<string,unknown>, after=last.setsAfter[index] as Record<string,unknown>;
+      const result={...now} as Record<string,unknown>;
+      for(const key of Object.keys(original))if(Object.is(result[key],after[key]))result[key]=original[key];
+      if(index===last.setIndex)delete result.rest_time_actual;
+      return result as unknown as typeof last.sets[number];
+    });
+    undoBusyRef.current=true;setUndoBusy(true);
+    try{
+      if(!isGuestWorkout){
+        if(!user?.id||!navigator.onLine||useAppStore.getState().isSyncing)throw new Error('Aguarde a conexão e a sincronização para desfazer esta série com segurança.');
+        const snapshot=await offlineQueue.getSnapshot();
+        const match=(item:any)=>item.payload?.history_id===last.history&&item.payload?.exercise_id===last.row.exercise_id&&Number(item.payload?.set_number)===last.setIndex+1;
+        if(snapshot.queue.some(match)||snapshot.deadLetters.some(match))throw new Error('Esta série ainda aguarda sincronização. Resolva a pendência e tente desfazer novamente.');
+        const result=await workoutApi.undoSetLog(last.history,user.id,last.row.exercise_id,last.setIndex+1);
+        if(result.error)throw result.error;
+      }
+      const next=useWorkoutStore.getState().exercises.map((row,index)=>index===target?{...row,weight:restoredData[0]?.weight??last.row.weight,reps:String(restoredData[0]?.reps??last.row.reps),default_rpe:restoredData[0]?.rpe??last.row.default_rpe,sets_json:restoredData.map((set,i)=>({...last.row.sets_json?.[i],...set,reps:String(set.reps)}))}:row);
+      useWorkoutStore.setState({exercises:next} as any);exercisesRef.current=next;
+      if(isGuestWorkout)saveGuestWorkoutTemp(workoutId,next);
+      const restored=new Set(last.completed);
+      setWorkoutPerformance(prev=>({...prev,[target]:restoredData}));
+      setCompletedSetsByExercise(prev=>({...prev,[target]:restored}));
+      confirmedSetsRef.current={...confirmedSetsRef.current,[target]:(confirmedSetsRef.current[target]||[]).filter(i=>i!==last.setIndex)};
+      delete restActualBySetRef.current[`${target}:${last.setIndex}`];
+      activeSetsDataRef.current=restoredData;setActiveSetsData(restoredData);
+      currentIndexRef.current=target;setCurrentIndex(target);
+      currentSetRef.current=last.setIndex+1;setCurrentSet(last.setIndex+1);setCompletedSetIndices(restored);
+      setPreviousSet(last.previous);setFeedback(null);setSuggestion(null);setShowPR(false);setFatigueDetected(false);
+      restStartedAtRef.current=null;restEndTimestampRef.current=null;setTimeLeft(0);setRestOvertime(0);setIsResting(false);setPendingSetToComplete(null);
+      hasTriggeredRef.current=false;isAdvancingRef.current=false;setIsTransitioning(false);
+      setNaturalFinishPending(false);setShowExitModal(false);finishDecisionAt.current=null;
+      try{localStorage.removeItem('kyron:finish-choice:'+last.history)}catch{}
+      if(!isGuestWorkout&&canWritePartialSession(sessionClosedRef.current))await workoutApi.updatePartialSession(last.history,target,last.setIndex+1).catch(showError);
+      setLastCompletion(null);showSuccess('Série desfeita. Você pode concluir novamente.');
+    }catch(error){hasTriggeredRef.current=false;showError(error);}finally{undoBusyRef.current=false;setUndoBusy(false);}
   };
 
   const saveWorkoutExecution = async (histId: string, userId: string) => {
@@ -3742,7 +3807,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
           error={historyError} onClose={() => setHistorySetNumber(null)} />
       )}
       {playerVariant === 'new' && currentEx && (() => {
-        const series = activeSetsData[currentSet - 1];
+        const editIndex=quickAdjustIndex;
+        const canEdit=editIndex!==null&&!saving&&!undoBusy&&!isTransitioning;
+        const series = (editIndex!==null?activeSetsData[editIndex]:undefined) || activeSetsData[currentSet - 1];
         const currentWeight = Number(series?.weight || 0);
         const currentReps = Number(series?.reps || 0);
         const nextExercise = exercises[currentIndex + 1]?.exercise_name;
@@ -3764,14 +3831,14 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
               </div>
               <div className="modern-workout-phase">
                 <div><p className="modern-kicker">Exercício {currentIndex+1} de {exercises.length}</p><h2>{currentEx.exercise_name}</h2></div>
-                <div className="modern-workout-timer"><strong>{formatTime(isResting?Math.max(0,timeLeft):workoutDuration)}</strong><small>{isResting?'Descanso restante':'Tempo de treino'}</small></div>
+                <div className="modern-workout-timer"><strong>{formatTime(isResting?Math.max(0,timeLeft):workoutDuration)}</strong><small>{isResting?'Descanso restante':'Tempo de treino'}</small>{isResting&&<div role="group" aria-label="Ajustar descanso" className="flex justify-end gap-1 mt-1"><button type="button" aria-label="Reduzir descanso em 15 segundos" onClick={()=>handleAdjustTimer(-15)} disabled={timeLeft<=0||undoBusy||isTransitioning} className={secondaryClass}><Minus size={14}/>15s</button><button type="button" aria-label="Aumentar descanso em 15 segundos" onClick={()=>handleAdjustTimer(15)} disabled={undoBusy||isTransitioning} className={secondaryClass}><Plus size={14}/>15s</button></div>}</div>
               </div>
             </header>
             <div className="modern-workout-content" data-testid="modern-workout-content">
               <section key={currentEx.id} aria-label="Demonstração e execução" className="modern-media-stage"><ModernWorkoutMedia name={currentEx.exercise_name} video={video} image={image} running={!isResting} onPreview={()=>openExercisePreview(currentEx.exercise_name||'',image||'',currentEx.muscle_group||'',video)}/></section>
                 <section aria-label="Série atual" className="modern-series-panel">
                   <div className="modern-series-header">
-                    <h3 className="text-base font-bold">Série {currentSet} de {activeSetsData.length}</h3>
+                    <h3 className="text-base font-bold">{isResting&&editIndex!==null?`Ajustar próxima série ${editIndex+1}`:`Série ${currentSet} de ${activeSetsData.length}`}</h3>
                     <button type="button" onClick={() => openSetNote(currentSet - 1)}
                       aria-label={hasSetNote(series?.note) ? `Editar nota da série ${currentSet}` : `Adicionar nota da série ${currentSet}`}
                       title={hasSetNote(series?.note) ? 'Editar nota' : 'Adicionar nota'}
@@ -3797,16 +3864,16 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                       <p className="min-h-7 break-words text-2xl font-bold leading-7 tabular-nums">{currentWeight}<span className="ml-1 text-xs font-medium text-slate-600">kg</span></p>
                       <p className="mt-0.5 text-sm text-slate-600">Carga</p>
                       <div className="mt-1 flex justify-center gap-1.5">
-                        <button type="button" aria-label="Reduzir carga em 2 kg" onClick={() => updateSetData(currentSet - 1, 'weight', Math.max(0, currentWeight - 2))} className={stepperClass}><Minus size={18} aria-hidden="true" /></button>
-                        <button type="button" aria-label="Aumentar carga em 2 kg" onClick={() => updateSetData(currentSet - 1, 'weight', currentWeight + 2)} className={stepperClass}><Plus size={18} aria-hidden="true" /></button>
+                        <button type="button" aria-label="Reduzir carga em 2 kg" disabled={!canEdit} onClick={() => editIndex!==null&&updateSetData(editIndex, 'weight', Math.max(0, currentWeight - 2))} className={stepperClass}><Minus size={18} aria-hidden="true" /></button>
+                        <button type="button" aria-label="Aumentar carga em 2 kg" disabled={!canEdit} onClick={() => editIndex!==null&&updateSetData(editIndex, 'weight', currentWeight + 2)} className={stepperClass}><Plus size={18} aria-hidden="true" /></button>
                       </div>
                     </div>
                     <div className="min-w-0 text-center" data-series-metric="reps">
                       <p className="min-h-7 break-words text-2xl font-bold leading-7 tabular-nums">{series?.reps || 0}</p>
                       <p className="mt-0.5 text-sm text-slate-600">Repetições</p>
                       <div className="mt-1 flex justify-center gap-1.5">
-                        <button type="button" aria-label="Reduzir repetições" onClick={() => updateSetData(currentSet - 1, 'reps', Math.max(0, currentReps - 1))} className={stepperClass}><Minus size={18} aria-hidden="true" /></button>
-                        <button type="button" aria-label="Aumentar repetições" onClick={() => updateSetData(currentSet - 1, 'reps', currentReps + 1)} className={stepperClass}><Plus size={18} aria-hidden="true" /></button>
+                        <button type="button" aria-label="Reduzir repetições" disabled={!canEdit} onClick={() => editIndex!==null&&updateSetData(editIndex, 'reps', Math.max(0, currentReps - 1))} className={stepperClass}><Minus size={18} aria-hidden="true" /></button>
+                        <button type="button" aria-label="Aumentar repetições" disabled={!canEdit} onClick={() => editIndex!==null&&updateSetData(editIndex, 'reps', currentReps + 1)} className={stepperClass}><Plus size={18} aria-hidden="true" /></button>
                       </div>
                     </div>
                   </div>
@@ -3816,17 +3883,24 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                       {[8, 9, 10].map(value => {
                         const selected = Number(series?.rpe || 8) === value;
                         return <button key={value} type="button" aria-label={`RPE ${value}`} aria-pressed={selected}
-                          onClick={() => updateSetData(currentSet - 1, 'rpe', value)}
+                          disabled={!canEdit} onClick={() => editIndex!==null&&updateSetData(editIndex, 'rpe', value)}
                           className="modern-rpe-option">{value}</button>;
                       })}
                     </div>
                   </div>
+                  <div className="flex items-center gap-3 mt-1"><input type="range" min="1" max="10" step="1" value={Number(series?.rpe||8)} aria-label="Esforço percebido de 1 a 10" disabled={!canEdit} onChange={event=>{if(editIndex!==null)updateSetData(editIndex,'rpe',Number(event.currentTarget.value))}} className="min-h-11 w-full accent-blue-600"/><output className="text-sm font-semibold tabular-nums">{Number(series?.rpe||8)}/10</output></div>
+                  {!canEdit&&isResting&&editIndex===null&&<p className="text-xs text-slate-600">Série concluída. Ajuste o próximo exercício quando começar ou desfaça esta série.</p>}
                 </section>
               <section aria-label="Próxima etapa" className="modern-next-row"><span>A seguir</span><strong>{nextStepName}</strong></section>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Ações da sessão">
+              <button type="button" aria-label="Adicionar exercício" onClick={openAddExercise} disabled={saving||undoBusy||naturalFinishPending||isTransitioning} className={secondaryClass+' flex-1'}><Plus size={16} aria-hidden="true"/> Adicionar</button>
+              <button type="button" aria-label="Substituir exercício" onClick={()=>{if(!canReplaceBeforeFirstSet(currentIndex,currentIndex,completedSetsByExercise,completedSetIndices,pendingSetToComplete)){showError(new Error('Este exercício já tem séries concluídas. Elas serão preservadas; adicione outro exercício à sessão ou desfaça a última série se ela foi marcada por engano.'));return;}setReplaceIndex(currentIndex);setExerciseSelectorMode('replace');setSearchQuery('');setShowExercisesList(true)}} disabled={saving||undoBusy||naturalFinishPending||isTransitioning} className={secondaryClass+' flex-1'}><RefreshCw size={15} aria-hidden="true"/> Substituir</button>
+              {lastCompletion&&!naturalFinishPending&&<button type="button" aria-label="Desfazer última série" onClick={()=>void undoLastCompletion()} disabled={saving||undoBusy||isTransitioning} className={secondaryClass+' flex-1'}>Desfazer</button>}
+              </div>
             </div>
             <footer className="modern-workout-dock" data-testid="modern-workout-dock">
               <div className="mx-auto max-w-[34rem]">
-                <button type="button" disabled={saving || isTransitioning}
+                <button type="button" disabled={!historyId || saving || isTransitioning || undoBusy}
                   onClick={isResting ? () => { if (pendingSetToComplete !== null) advanceWorkout(pendingSetToComplete); } : handlePrimarySetAction}
                   className="modern-primary-action">
                   {saving ? 'Salvando…' : isResting ? (timeLeft <= 0 ? 'Próxima série' : 'Pular descanso') : isWorkoutTerminal ? 'Finalizar treino' : 'Concluir série'}
@@ -4144,6 +4218,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                 <SeriesRepeatToggle enabled={repeatUpcomingSeries} onToggle={toggleRepeatUpcomingSeries} />
               </div>
 
+              <div className="flex flex-wrap gap-2 px-4 mb-3"><button type="button" onClick={openAddExercise} disabled={saving||undoBusy||naturalFinishPending} className="min-h-11 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-blue-700"><Plus size={16} className="inline" aria-hidden="true"/> Adicionar exercício</button>{lastCompletion&&!naturalFinishPending&&<button type="button" onClick={()=>void undoLastCompletion()} disabled={saving||undoBusy||isTransitioning} className="min-h-11 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-blue-700">Desfazer última série</button>}</div>
               {/* RETORNAR AO ANTERIOR JÁ EXECUTADO */}
               {currentIndex > 0 && (
                 <div className="px-4 mb-3 animate-in fade-in slide-in-from-top-1 duration-200">
@@ -4481,7 +4556,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                           log("[REST_SKIPPED] Manual skip");
                           if (pendingSetToComplete !== null) advanceWorkout(pendingSetToComplete);
                         } : handlePrimarySetAction}
-                        disabled={saving || isTransitioning}
+                        disabled={!historyId || saving || isTransitioning || undoBusy}
                         className="flex-1 h-11 bg-[#7BA7FF] hover:bg-[#6b97ee] hover:scale-[1.01] active:scale-[0.96] text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-100 flex items-center justify-center gap-2 shadow-md shadow-[#7BA7FF]/20"
                       >
                         {saving ? (
@@ -4547,7 +4622,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                   {/* 1. Timer Block */}
                   <div className="flex items-center justify-between bg-slate-50 border border-slate-100 rounded-xl p-1 shadow-sm">
                     <button 
-                      onClick={() => handleAdjustTimer(-10)}
+                      aria-label="Reduzir descanso em 10 segundos" onClick={() => handleAdjustTimer(-10)}
                       className="w-12 h-8 bg-white hover:bg-slate-50 text-slate-400 font-extrabold text-[9px] tracking-widest rounded-lg border border-slate-100 shadow-sm active:scale-95 transition-all flex items-center justify-center"
                     >
                       -10S
@@ -4561,7 +4636,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                     </div>
 
                     <button 
-                      onClick={() => handleAdjustTimer(10)}
+                      aria-label="Aumentar descanso em 10 segundos" onClick={() => handleAdjustTimer(10)}
                       className="w-12 h-8 bg-white hover:bg-slate-50 text-slate-400 font-extrabold text-[9px] tracking-widest rounded-lg border border-slate-100 shadow-sm active:scale-95 transition-all flex items-center justify-center"
                     >
                       +10S
@@ -4678,7 +4753,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                         log("[REST_SKIPPED] Manual skip");
                         if (pendingSetToComplete !== null) advanceWorkout(pendingSetToComplete);
                       } : handlePrimarySetAction}
-                      disabled={saving || isTransitioning}
+                      disabled={!historyId || saving || isTransitioning || undoBusy}
                       className="flex-1 h-11 bg-[#7BA7FF] hover:bg-[#6b97ee] text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-md shadow-[#7BA7FF]/25"
                     >
                       {saving ? (
@@ -4814,7 +4889,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                   {/* 3. Rest Timer panel */}
                   <div className="flex items-center justify-between bg-white border border-slate-100 rounded-2xl p-2 shadow-sm">
                     <button 
-                      onClick={() => handleAdjustTimer(-10)}
+                      aria-label="Reduzir descanso em 10 segundos" onClick={() => handleAdjustTimer(-10)}
                       className="w-12 h-9 bg-slate-50 hover:bg-slate-100 text-slate-400 rounded-xl flex items-center justify-center active:scale-95 transition-all font-black text-[9px] tracking-widest shadow-sm border border-slate-100"
                     >
                       -10S
@@ -4828,7 +4903,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                     </div>
 
                     <button 
-                      onClick={() => handleAdjustTimer(10)}
+                      aria-label="Aumentar descanso em 10 segundos" onClick={() => handleAdjustTimer(10)}
                       className="w-12 h-9 bg-slate-50 hover:bg-slate-100 text-slate-400 rounded-xl flex items-center justify-center active:scale-95 transition-all font-black text-[9px] tracking-widest shadow-sm border border-slate-100"
                     >
                       +10S
@@ -4841,7 +4916,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                       log("[REST_SKIPPED] Manual skip");
                       if (pendingSetToComplete !== null) advanceWorkout(pendingSetToComplete);
                     } : handlePrimarySetAction}
-                    disabled={saving || isTransitioning}
+                    disabled={!historyId || saving || isTransitioning || undoBusy}
                     className="w-full h-12 bg-[#7BA7FF] hover:bg-[#6b97ee] text-white rounded-xl text-xs font-[1000] uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#7BA7FF]/25 shrink-0"
                   >
                     {saving ? (
@@ -5640,6 +5715,10 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         )}
       </AnimatePresence>
 
+      {addDraft&&<div role="dialog" aria-modal="true" aria-label="Configurar exercício para esta sessão" className="fixed inset-0 z-[2200] flex items-end sm:items-center justify-center bg-slate-900/50 p-3"><form className="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl text-slate-900" onSubmit={event=>{event.preventDefault();if(selectorBusyRef.current)return;selectorBusyRef.current=true;setSelectorBusy(true);void handleAddExerciseToSession(addDraft.exercise,addDraft).catch(showError).finally(()=>{selectorBusyRef.current=false;setSelectorBusy(false)})}}>
+      <h3 className="text-lg font-bold">{addDraft.exercise.name}</h3><p className="text-sm text-slate-500 mt-1">Adicione ao final desta sessão. A ficha original permanece igual.</p>
+      <div className="grid grid-cols-2 gap-3 mt-4">{([{key:'sets',label:'Séries',min:1,max:20,step:1},{key:'reps',label:'Repetições',min:1,max:100,step:1},{key:'weight',label:'Carga (kg)',min:0,max:500,step:'any'},{key:'rest',label:'Descanso (s)',min:0,max:600,step:1}] as const).map(field=><label key={field.key} className="text-xs font-semibold">{field.label}<input aria-label={field.label} type="number" required min={field.min} max={field.max} step={field.step} value={addDraft[field.key]} onChange={event=>setAddDraft(previous=>previous?{...previous,[field.key]:Number(event.target.value)}:null)} className="mt-1 block w-full min-h-11 rounded-xl border border-slate-200 px-3 text-base"/></label>)}</div>
+      <div className="flex gap-2 mt-5"><button type="button" onClick={()=>setAddDraft(null)} className="min-h-11 flex-1 rounded-xl border border-slate-200 font-semibold">Cancelar</button><button type="submit" disabled={selectorBusy} className="min-h-11 flex-1 rounded-xl bg-blue-700 text-white font-semibold">Adicionar à sessão</button></div></form></div>}
       {/* MODAL DE SAÍDA */}
       <AnimatePresence>
         {showExitModal && (
@@ -5681,7 +5760,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                 <div className="w-full space-y-3">
                   <button 
                     onClick={() => finishWorkout(true, naturalFinishPending&&incompleteSummary.complete, !incompleteSummary.complete)}
-                    disabled={finishing || incompleteSummary.completedSets === 0}
+                    disabled={finishing || undoBusy || incompleteSummary.completedSets === 0}
                     className="w-full py-4 bg-[#7BA7FF] text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg shadow-[#7BA7FF]/25 active:scale-95 transition-all flex items-center justify-center gap-2"
                   >
                     {finishing
@@ -5690,11 +5769,12 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                   </button>
                   <button 
                     onClick={() => finishWorkout(false)} 
-                    disabled={finishing}
+                    disabled={finishing||undoBusy}
                     className="w-full py-4 bg-white border border-slate-100 text-slate-400 rounded-2xl font-black text-xs uppercase tracking-widest active:scale-95 transition-all flex items-center justify-center"
                   >
                     Descartar
                   </button>
+                  {lastCompletion&&<button type="button" onClick={()=>void undoLastCompletion()} disabled={saving||undoBusy||isTransitioning||finishing} className="w-full min-h-11 rounded-2xl border border-blue-200 text-blue-700 font-semibold">Desfazer última série</button>}
                   {!naturalFinishPending&&<button 
                     onClick={() => setShowExitModal(false)}
                     className="w-full py-2 text-slate-300 font-black text-[10px] uppercase tracking-widest hover:text-slate-500 transition-colors"

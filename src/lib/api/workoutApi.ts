@@ -1083,6 +1083,12 @@ export const workoutApi = {
     }
   },
 
+  async undoSetLog(historyId:string,userId:string,exerciseId:string,setNumber:number) {
+    const {error}=await supabase.from('workout_sets_log').delete().eq('history_id',historyId).eq('user_id',userId).eq('exercise_id',exerciseId).eq('set_number',setNumber);
+    if(!error)lastSetCache.delete(exerciseId);
+    return {error};
+  },
+
   async saveSetLog(payload: any) {
     let currentPayload = { ...payload };
     const stripped = new Set<string>();
