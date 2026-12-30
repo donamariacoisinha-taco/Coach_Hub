@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import type {Exercise} from '../../types';
+import {GYMPLAN_CREDIT,isApprovedGymPlanVideo,approvedGymPlanLocalMedia} from '../../lib/exercises/gymPlanMedia';
 import {enrichFuncionalExercise,type FuncionalPhase} from '../../domain/workout/funcional15';
 import {Hiit15Media,hiitMediaCandidates} from './Hiit15Media';
 
@@ -44,7 +45,11 @@ export function funcionalMediaCandidates(phase:FuncionalPhase,catalog:readonly E
     const reviewed=hiitMediaCandidates({...phase,movement:{...movement,id:'hiit15:'+hiitId}},[]);
     for(const demo of reviewed)if(demo.kind==='video'&&(demo.source==='real'||demo.source==='approved'||demo.source==='synthetic')&&demo.url.startsWith('/hiit15-real/'))result.push({url:demo.url,kind:'video',source:demo.source,poster:demo.poster,credit:demo.credit});
   }
-  if(nativeVideo(movement.video_url))result.push({url:movement.video_url,kind:'video',source:'catalog',poster:local||images[0]});
+  if(nativeVideo(movement.video_url)){
+    const gymPlanLocal=approvedGymPlanLocalMedia(movement.video_url);
+    if(gymPlanLocal)result.push({url:gymPlanLocal.video,kind:'video',source:'synthetic',poster:gymPlanLocal.poster,credit:GYMPLAN_CREDIT});
+    result.push({url:movement.video_url,kind:'video',source:'catalog',poster:local||gymPlanLocal?.poster||images[0],...(isApprovedGymPlanVideo(movement.video_url)?{credit:GYMPLAN_CREDIT}:{})});
+  }
   if(local)result.push({url:local,kind:'image',source:'local'});
   if(movement.id==='funcional15:gentle-cross-crunch')result.push({url:'/funcional15-media/gentle-cross-crunch-positions-v1.webp',kind:'image',source:'local'});
   if(movement.id==='funcional15:wall-pike')result.push({url:'/funcional15-media/wall-pike-positions-v2.webp',kind:'image',source:'local'});
@@ -88,9 +93,10 @@ function MovementMedia({phase,running,catalog,dark=false}:{phase:FuncionalPhase;
   },[isVideo,media?.url,running,motionAllowed]);
   const caption=media?.source==='real'?'Vídeo real · siga seu ritmo':media?.source==='synthetic'?(isVideo?'Demonstração gerada por IA · siga seu ritmo':'Posições de referência · geradas por IA'):media?.source==='original3d'?'Animação 3D original · siga seu ritmo':media?.source==='anatomical'?'Animação 3D anatômica · siga seu ritmo':media?.source==='approved'?'Demonstração ilustrativa · siga seu ritmo':media?.source==='local'?((phase.movement?.id==='funcional15:cross-crunch'||phase.movement?.id==='funcional15:gentle-cross-crunch')?'Posições de referência · geradas por IA':phase.movement?.id==='funcional15:wall-pike'?'Posições de referência · geradas por IA · flexão curta dos cotovelos':phase.movement?.id==='funcional15:hip-hinge'?'Posições de referência · geradas por IA · lado oposto espelhado':'Ilustração realista · posições de referência'):media?.source==='existing'?'Vídeo 3D · demonstração':isVideo?'Vídeo da biblioteca · siga seu ritmo':media?'Imagem da biblioteca':'Orientações de execução';
   const showPlay=running&&isVideo&&(!motionAllowed||playBlocked);
+  const wideFraming=media?.url==='/hiit15-real/high-knees-v6.mp4';
   return <figure className={'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[1.65rem] border '+(dark?'border-[#243248] bg-[#0E1A2C]':'border-[#E1E7F0] bg-[#EDF2F8]')}>
-    <div className="relative min-h-0 flex-1 overflow-hidden">
-      {media?.kind==='video'&&media.poster&&<div aria-hidden="true" className="pointer-events-none absolute -inset-3 bg-cover bg-center blur-xl opacity-70" style={{backgroundImage:'url("'+media.poster+'")'}}/>}
+    <div className="relative min-h-0 flex-1 overflow-hidden" data-framing={wideFraming?'wide':undefined}>
+      {media?.kind==='video'&&!wideFraming&&media.poster&&<div aria-hidden="true" className="pointer-events-none absolute -inset-3 bg-cover bg-center blur-xl opacity-70" style={{backgroundImage:'url("'+media.poster+'")'}}/>}
       {media?.kind==='image'?<img key={media.url} src={media.url} alt={'Demonstração: '+phase.name} className="h-full w-full object-contain" referrerPolicy="no-referrer" onError={()=>fail(media.url)}/>:media?.kind==='video'?<video key={media.url} ref={videoRef} muted loop playsInline preload={motionAllowed?'auto':'metadata'} src={media.url} poster={media.poster} className="relative h-full w-full object-contain" aria-label={'Demonstração: '+phase.name} onError={()=>fail(media.url)} onPlaying={()=>setPlayBlocked(false)}/>:<div className={'grid h-full place-items-center px-4 text-center text-sm '+(dark?'text-[#9BAEC9]':'text-slate-600')}>Imagem indisponível. Siga a descrição e a técnica do exercício.</div>}
       {isVideo&&!showPlay&&<span aria-hidden="true" className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[#09111E]/90 px-2 py-1 text-[10px] font-bold text-white"><span className="size-1.5 rounded-full bg-emerald-300"/>EM LOOP</span>}
       {showPlay&&<button type="button" className="absolute inset-0 m-auto h-11 w-fit rounded-full bg-white px-4 text-sm font-semibold text-slate-800 shadow-sm" onClick={()=>{setExplicitMotion(true);setPlayBlocked(false);const play=videoRef.current?.play();if(play&&typeof play.catch==='function')play.catch(()=>setPlayBlocked(true));}}>Reproduzir demonstração</button>}

@@ -97,3 +97,19 @@ A automação é uma ajuda de produção e QA visual; não substitui avaliação
 - A partir dos PNGs completos aprovados, o encoder reproduziu os seis loops e seis posters (12 arquivos byte a byte, mesmo hardware/FFmpeg utilizado na publicação). Os hashes oficiais constam nos manifestos.
 - As quatro durações do Híbrido reproduziram os hashes dos fluxos de áudio AAC e vídeo H.264 oficiais, o início em 0,276780 s e todas as durações de áudio/vídeo/contêiner (metadados de empacotamento MP4 podem diferir).
 - Os QA geométricos completos passaram para a remada e a flexão na parede; nesta última a amplitude foi ajustada para 7,48 cm de descida da cabeça e flexão máxima de 47,82°, preservando contato de ambas as palmas e apoio dos pés.
+
+
+## Saltos laterais — variante original 3D (30/12/2026)
+
+`lateral_jump.py` produz dois saltos bilaterais curtos em 60 quadros a 24 fps (2,5 s). O modelo segue MIT como nas demonstrações anteriores. Pés separados, ambos apoiados nas fases de preparação e recepção; deslocamento lateral só no ar, joelhos flexionam no pouso. O script calcula altura mínima da malha a cada quadro e registra em `measurements.json`. Não é a variante unilateral skater hop.
+
+```bash
+export KYRON_RENDER_DIR=/tmp/kyron-lateral-render
+export KYRON_RENDER_RESOLUTION=75 KYRON_RENDER_SAMPLES=32
+blender -b -t 4 --python-exit-code 1 -P scripts/media/rocketbox/lateral_jump.py
+ffmpeg -framerate 24 -i "$KYRON_RENDER_DIR/frame%03d.png" \
+  -vf 'hqdn3d=1.3:1.3:2:2,eq=contrast=1.16:saturation=1.18:brightness=-0.025:gamma=0.95,drawbox=x=358:y=549:w=4:h=49:color=0x3575b2@0.60:t=fill,format=yuv420p' -an -c:v libx264 -preset slow -crf 20 -movflags +faststart lateral-jumps-v6.mp4
+ffmpeg -ss 0.58 -i lateral-jumps-v6.mp4 -frames:v 1 -c:v libwebp -quality 88 lateral-jumps-v6.webp
+```
+
+A publicação usa `public/hiit15-real/manifest-v6-priority.json`; mantenha o v5 e os vídeos reais anteriores. Revise o ciclo, enquadramento e aterrissagem antes de reconstruir. As medidas geométricas não certificam aptidão clínica.

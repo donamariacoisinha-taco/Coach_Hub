@@ -1,3 +1,4 @@
+import { GYMPLAN_VIDEO_BASE, isApprovedGymPlanVideo } from '../../lib/exercises/gymPlanMedia';
 export type HybridWeek = 1 | 2 | 3 | 4;
 export type HybridPhaseKind = 'warmup' | 'work' | 'rest' | 'round-break' | 'cooldown';
 export interface HybridExercise {
@@ -21,14 +22,36 @@ export const HYBRID_EXERCISES: readonly HybridExercise[] = [
   { name: 'Marcha rápida ou step baixo', instruction: 'Eleve os joelhos alternadamente e mova os braços, sem salto.', technique: 'Mantenha apoio e controle; ritmo que permita respirar.', muscles: 'Condicionamento, pernas', easier: 'Marcha moderada.', harder: 'Ritmo maior ou degrau baixo e estável.', safety: 'Não use cadeira como degrau; reduza o ritmo se perder o equilíbrio.' },
   { name: 'Dead bug alternado', instruction: 'Deite de costas e estenda braço e perna opostos, alternando os lados.', technique: 'Lombar apoiada; expire na extensão.', muscles: 'Core', easier: 'Apenas toque os calcanhares no chão.', harder: 'Alavanca mais longa, sem perder a lombar.', safety: 'Reduza a amplitude se a lombar levantar ou doer.' },
 ];
+export interface HybridGymPlanOption extends HybridExercise {
+  id: string; equipment: string; video: string;
+}
+const gymPlanOption = (slug: string, equipment: string, name: string, instruction: string, technique: string, muscles: string, easier: string, harder: string, safety: string): HybridGymPlanOption => ({
+  id: slug, equipment, video: GYMPLAN_VIDEO_BASE + slug + '.mp4',
+  name, instruction, technique, muscles, easier, harder, safety,
+});
+/** Explicit alternatives only, respecting this beginner, low-impact program.
+ * The original narrator describes a different movement, so these run silently.
+ * Never reuse an original narration or original poster when a station is replaced. */
+export const HYBRID_GYMPLAN_OPTIONS: readonly (readonly HybridGymPlanOption[])[] = [
+  [gymPlanOption('bodyweight-glute-bridge','Solo / colchonete','Ponte de glúteos no chão','Deite com joelhos flexionados e apoie os pés; eleve o quadril e desça com controle.','Abdômen firme, pés estáveis e coluna neutra.','Glúteos, posteriores das coxas','Use amplitude menor.','Faça uma pausa curta no alto.','Não force a lombar.')],
+  [gymPlanOption('push-up','Peso corporal / solo','Flexão de braços no solo','Na prancha alta, desça o peito controladamente e empurre de volta.','Corpo alinhado e cotovelos em diagonal.','Peito, ombros e tríceps','Volte à flexão inclinada original.','Somente se já domina a versão inclinada.','Se perder o alinhamento ou sentir dor, use a versão original.')],
+  [gymPlanOption('bent-over-dumbbell-row','Dois halteres leves','Remada curvada com halteres','Incline pelo quadril com costas neutras, puxe os halteres e desça sem balançar.','Cotovelos para trás; movimento lento e controlado.','Costas e bíceps','Use halteres bem leves.','Pause um segundo no alto sem aumentar a carga.','Confirme espaço livre e técnica; não arredonde a lombar.')],
+  [gymPlanOption('concept-2-rowing-machine','Remo ergômetro','Remada no ergômetro','Reme em cadência confortável e resistência leve; empurre com as pernas, depois tronco e braços. Retorne na ordem inversa.','Tronco neutro, movimento coordenado, sem puxar com força excessiva.','Condicionamento, pernas e costas','Diminua a resistência e a cadência.','Aumente a cadência apenas com técnica e recuperação adequadas.','Só escolha se dispõe do ergômetro e conhece a técnica; fixe as alças.')],
+  [gymPlanOption('lying-floor-leg-raise','Solo / colchonete','Elevação de pernas deitado','Deite de costas, eleve e abaixe as pernas devagar até onde mantém a lombar estável.','Não deixe a lombar arquear; evite impulso.','Abdômen','Diminua a amplitude ou volte ao dead bug original.','Faça o retorno ainda mais controlado.','Escolha apenas se mantém o controle do tronco; pare se houver desconforto lombar.')],
+];
+export type HybridGymPlanSelection = Partial<Record<number,string>>;
+export function hybridGymPlanOption(index: number, id: string | undefined): HybridGymPlanOption | undefined {
+  return HYBRID_GYMPLAN_OPTIONS[index]?.find(option => option.id === id && isApprovedGymPlanVideo(option.video));
+}
 export interface HybridPhase {
   id: string; kind: HybridPhaseKind; name: string; seconds: number;
   instruction: string; round?: number; station?: number; exercise?: HybridExercise;
+  gymPlanOption?: HybridGymPlanOption;
 }
 export const HYBRID_PHASE_LABEL: Record<HybridPhaseKind, string> = {
   warmup: 'Aquecimento', work: 'Trabalho', rest: 'Descanso', 'round-break': 'Pausa entre voltas', cooldown: 'Volta à calma',
 };
-export function hybridPlan(week: HybridWeek, alternative = false): HybridPhase[] {
+export function hybridPlan(week: HybridWeek, alternative = false, gymPlanSelection: HybridGymPlanSelection = {}): HybridPhase[] {
   const work = week === 4 && alternative ? 35 : HYBRID_WEEKS[week - 1].work;
   const rest = 60 - work;
   const phase = (id: string, kind: HybridPhaseKind, name: string, seconds: number, instruction: string): HybridPhase => ({ id, kind, name, seconds, instruction });
@@ -41,7 +64,9 @@ export function hybridPlan(week: HybridWeek, alternative = false): HybridPhase[]
     HYBRID_EXERCISES.forEach((exercise, index) => {
       const station = index + 1;
       const id = 'r' + round + '-s' + station;
-      phases.push({ ...phase(id + '-work', 'work', exercise.name, work, exercise.instruction), round, station, exercise });
+      const selected = hybridGymPlanOption(index, gymPlanSelection[index]);
+      const actual = selected || exercise;
+      phases.push({ ...phase(id + '-work', 'work', actual.name, work, actual.instruction), round, station, exercise: actual, ...(selected ? {gymPlanOption:selected} : {}) });
       phases.push({ ...phase(id + '-rest', 'rest', 'Descanso', rest, 'Respire e prepare-se para a próxima fase.'), round, station });
     });
     if (round === 1) phases.push(phase('round-break', 'round-break', 'Pausa entre voltas', 60, 'Recupere a respiração e prepare-se para a segunda volta.'));
@@ -94,6 +119,7 @@ export interface HybridSession {
   id: string; completedAt: string; week: HybridWeek; alternative: boolean;
   status: 'complete' | 'partial'; stations: string[]; rounds: number;
   effort: number; reps: Record<string, number>; notes: string; discomfort: boolean;
+  stationNames?: Record<string,string>;
 }
 export function hybridRounds(stations: readonly string[]): number {
   return [1, 2].filter(round => HYBRID_EXERCISES.every((_, index) => stations.includes('r' + round + '-s' + (index + 1) + '-work'))).length;

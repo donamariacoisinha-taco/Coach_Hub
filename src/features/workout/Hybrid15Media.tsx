@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { HybridPhase } from '../../domain/workout/hybrid15';
+import { GYMPLAN_CREDIT, isApprovedGymPlanVideo, approvedGymPlanLocalMedia } from '../../lib/exercises/gymPlanMedia';
 import Hybrid15Demonstration from './Hybrid15Demonstration';
 
 import { videoForPhase, originalHybridVideoForPhase, backpackReferenceForPhase } from '../../domain/workout/hybrid15Media';
@@ -117,7 +118,35 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
   </figure>;
 }
 
+function SilentGymPlanVideo({phase,running,dark=false}: Pick<MediaProps,'phase'|'running'|'dark'>) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [failed,setFailed] = useState(false);
+  const [blocked,setBlocked] = useState(false);
+  const [remote,setRemote] = useState(false);
+  const original = phase.gymPlanOption?.video;
+  const local = approvedGymPlanLocalMedia(original);
+  const source = !remote && local ? local.video : original;
+  useEffect(()=>{
+    const video=ref.current;
+    if (!video||failed) return;
+    if (!running) {video.pause();return;}
+    let active=true;
+    void video.play().then(()=>{if(active)setBlocked(false);}).catch(()=>{if(active)setBlocked(true);});
+    return ()=>{active=false;};
+  },[running,source,failed]);
+  const tone=dark?'text-[#F4F8FE] border-[#243248] bg-[#152133]':'text-[#111E33] border-[#E1E7F0] bg-white';
+  return <figure aria-label={'Demonstração visual: '+phase.name} className={'hybrid-video-figure m-0 overflow-hidden rounded-[1.65rem] border '+tone}>
+    <div className="hybrid-video-surface">
+      {!failed&&isApprovedGymPlanVideo(original)&&<video ref={ref} aria-label={'Vídeo sem narração: '+phase.name} src={source} poster={local?.poster} muted loop playsInline preload="metadata" className="hybrid-video-element" onError={()=>{if(local&&!remote){setRemote(true);setBlocked(false);}else setFailed(true);}} />}
+      {!failed&&<span className="hybrid-video-badge">SEM NARRAÇÃO</span>}
+      {failed&&<p role="status" className={'hybrid-video-notice '+tone}>Vídeo indisponível. Siga apenas a técnica descrita se já conhece o exercício ou pule a fase.</p>}
+      {blocked&&!failed&&running&&<button type="button" className={'hybrid-video-notice '+tone} onClick={()=>{void ref.current?.play().then(()=>setBlocked(false)).catch(()=>setBlocked(true));}}>Reproduzir demonstração</button>}
+    </div>
+    <figcaption className="hybrid-video-caption"><span>Vídeo em loop · sem narração · cronômetro independente. <a className="underline" href={GYMPLAN_CREDIT.url} target="_blank" rel="noreferrer">GymPlan / namnq</a> · <a className="underline" href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a></span></figcaption>
+  </figure>;
+}
 export default function Hybrid15Media(props: MediaProps) {
+  if (props.phase.gymPlanOption) return <div key={props.phase.id}><SilentGymPlanVideo phase={props.phase} running={props.running} dark={props.dark}/></div>;
   const src = videoForPhase(props.phase);
   if (!src) return <Hybrid15Demonstration phase={props.phase} />;
   return <div key={props.phase.id}><NarratedVideo {...props} src={src} /></div>;

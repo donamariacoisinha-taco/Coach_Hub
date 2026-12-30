@@ -1,0 +1,67 @@
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {createHash} from 'node:crypto';
+import {describe,it,expect} from 'vitest';
+import {GYMPLAN_VIDEO_BASE,isApprovedGymPlanVideo,approvedGymPlanLocalMedia} from '../../lib/exercises/gymPlanMedia';
+import {HYBRID_GYMPLAN_OPTIONS,hybridPlan,hybridDuration,initialHybridClock,resumeHybridClock} from './hybrid15';
+import {originalHybridVideoForPhase,videoForPhase,tickHybridPlayer,pauseHybridPlayer,syncHybridVideo,moveHybridPlayer} from './hybrid15Media';
+
+describe('Vídeos GymPlan revisados e alternativas silenciosas',()=>{
+  it('aceita apenas os arquivos publicados da versão fixa, rejeitando variantes não revisadas',()=>{
+    expect(isApprovedGymPlanVideo(GYMPLAN_VIDEO_BASE+'push-up.mp4')).toBe(true);
+    expect(isApprovedGymPlanVideo(GYMPLAN_VIDEO_BASE+'dead-bug.mp4')).toBe(false);
+    expect(isApprovedGymPlanVideo(GYMPLAN_VIDEO_BASE+'push-up.mp4?x=1')).toBe(false);
+    expect(isApprovedGymPlanVideo('https://example.org/push-up.mp4')).toBe(false);
+    expect(isApprovedGymPlanVideo(GYMPLAN_VIDEO_BASE.replace('v2.2.0','main')+'push-up.mp4')).toBe(false);
+    expect(approvedGymPlanLocalMedia(GYMPLAN_VIDEO_BASE+'push-up.mp4')).toEqual({video:'/gymplan15-media/push-up.mp4',poster:'/gymplan15-media/push-up.webp'});
+    expect(approvedGymPlanLocalMedia(GYMPLAN_VIDEO_BASE+'dead-bug.mp4')).toBeUndefined();
+    expect(approvedGymPlanLocalMedia(GYMPLAN_VIDEO_BASE+'concept-2-rowing-machine.mp4')).toBeUndefined();
+  });
+  it('mantém 900 segundos nas quatro semanas, não seleciona outra estação e não aponta para narração errada',()=>{
+    for(const week of [1,2,3,4] as const){
+      for(const [i,options] of HYBRID_GYMPLAN_OPTIONS.entries()){
+        for(const option of options){
+          const plan=hybridPlan(week,false,{[i]:option.id});
+          expect(hybridDuration(plan)).toBe(900);
+          const chosen=plan.filter(p=>p.gymPlanOption);
+          expect(chosen).toHaveLength(2);
+          expect(chosen.every(p=>p.station===i+1&&p.name===option.name&&isApprovedGymPlanVideo(p.gymPlanOption?.video)&&!videoForPhase(p)&&!originalHybridVideoForPhase(p))).toBe(true);
+          expect(plan.filter(p=>videoForPhase(p))).toHaveLength(15);
+        }
+      }
+    }
+    expect(hybridPlan(1,false,{0:'push-up'})).toEqual(hybridPlan(1));
+  });
+  it('mede tempo de execução da alternativa pelo relógio, ignora eventos do vídeo, pausa e não conta fase pulada',()=>{
+    const plan=hybridPlan(1,false,{0:HYBRID_GYMPLAN_OPTIONS[0][0].id});
+    const index=plan.findIndex(p=>p.gymPlanOption);
+    const initial={...initialHybridClock(plan),index,remainingMs:25000};
+    const atZero=resumeHybridClock(initial,plan,1000);
+    const partial=tickHybridPlayer(atZero,plan,6000);
+    expect(partial.remainingMs).toBe(20000);
+    expect(syncHybridVideo(partial,plan,plan[index].id,1,true,6000)).toEqual(partial);
+    const paused=pauseHybridPlayer(partial,plan,6000);
+    expect(paused.endAt).toBeNull();
+    expect(tickHybridPlayer(paused,plan,30000)).toEqual(paused);
+    const resumed=resumeHybridClock(paused,plan,30000);
+    expect(moveHybridPlayer(resumed,plan,1,30010).completedWork).toEqual([]);
+    const finished=tickHybridPlayer(resumed,plan,50000);
+    expect(finished.index).toBe(index+1);
+    expect(finished.completedWork).toContain(plan[index].id);
+  });
+  it('confere hashes e pôsteres dos três novos vídeos revisados',()=>{
+    const root=resolve(process.cwd(),'public/hiit15-real');
+    const manifest=JSON.parse(readFileSync(resolve(root,'manifest-v6-priority.json'),'utf8'));
+    expect(manifest.clips.map((c:any)=>c.id).sort()).toEqual(['breathing','high-knees','lateral-jumps']);
+    for(const c of manifest.clips){
+      const v=readFileSync(resolve(root,c.file)),p=readFileSync(resolve(root,c.poster));
+      expect(createHash('sha256').update(v).digest('hex')).toBe(c.videoSha256);
+      expect(createHash('sha256').update(p).digest('hex')).toBe(c.posterSha256);
+      expect(c.tracks).toBe(1);
+      if(c.id==='lateral-jumps'){
+        expect(c.width).toBe(720);expect(c.height).toBe(600);expect(c.duration).toBe(2.5);expect(c.geometry.frames).toBe(60);expect(c.geometry.minMeshHeightM).toBeGreaterThan(0);expect(c.geometry.lateralDistanceM).toBeCloseTo(.68);
+      }else{expect(c.width).toBe(1000);expect(c.height).toBe(814);}
+      expect(v.toString('ascii',4,8)).toBe('ftyp');expect(p.toString('ascii',8,12)).toBe('WEBP');
+    }
+  });
+});
