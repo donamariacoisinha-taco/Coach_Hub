@@ -18,7 +18,7 @@ export function backpackReferenceForPhase(phase?: HybridPhase): string | undefin
 }
 export function videoForPhase(phase?: HybridPhase): string | undefined {
   const backpackReference=backpackReferenceForPhase(phase);
-  if(backpackReference)return backpackReference;
+  if(backpackReference)return '/hybrid15-media/remada-mochila-rocketbox-v1-'+phase!.seconds+'s.mp4';
   if (phase?.kind === 'work' && phase.station === 2 && [25,30,35,40].includes(phase.seconds)) {
     return '/hybrid15-media/flexao-inclinada-pexels-v1-' + phase.seconds + 's.mp4';
   }
