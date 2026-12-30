@@ -7,12 +7,13 @@ export { videoForPhase } from '../../domain/workout/hybrid15Media';
 interface MediaProps {
   phase: HybridPhase;
   running: boolean;
+  dark?: boolean;
   narration: boolean;
   onNarrationChange: (enabled: boolean) => void;
   onVideoProgress: (id: string, elapsed: number, ended: boolean) => void;
 }
 
-function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoProgress, src }: MediaProps & {src:string}) {
+function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoProgress, src, dark = false }: MediaProps & {src:string}) {
   const ref = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
   const [blocked, setBlocked] = useState(false);
@@ -71,23 +72,25 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
     void video.play().then(() => setBlocked(false)).catch(() => setBlocked(true));
   };
 
-  return <figure aria-label={'Demonstração visual: ' + phase.name} className="m-0 rounded-2xl border border-slate-200 bg-slate-50 p-2.5">
-    <figcaption className="mb-2 text-xs font-semibold text-slate-700">Demonstração em vídeo · {phase.name}</figcaption>
-    <video ref={ref} aria-label={'Vídeo: ' + phase.name} src={src} muted={!narration} playsInline preload="auto"
-      className={'mx-auto block w-full max-h-[min(42dvh,300px)] rounded-xl bg-white object-contain ' + (failed ? 'hidden' : '')}
-      onError={() => { setFailed(true); setBlocked(false); setBuffering(false); }}
-      onWaiting={() => setBuffering(true)}
-      onPlaying={() => { setBlocked(false); setBuffering(false); }}
-      onTimeUpdate={e => onVideoProgress(phase.id, e.currentTarget.currentTime, false)}
-      onPause={e => onVideoProgress(phase.id, e.currentTarget.currentTime, false)}
-      onEnded={e => onVideoProgress(phase.id, e.currentTarget.currentTime, true)}
-    />
-    {failed && <p role="alert" className="my-2 text-sm text-slate-700">Não foi possível carregar o vídeo. O cronômetro está aguardando a reprodução. Tente carregar novamente ou pule a fase.</p>}
-    {running && buffering && !failed && !blocked && <p role="status" className="my-2 text-xs text-slate-600">Carregando vídeo… O cronômetro aguarda a reprodução.</p>}
-    <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-      {!failed && <button type="button" aria-pressed={narration} onClick={toggleNarration} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700">{narration ? 'Silenciar narração' : 'Ativar narração'}</button>}
-      {(blocked || failed) && <button type="button" disabled={!running} onClick={retry} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 disabled:opacity-50">{failed ? 'Tentar carregar vídeo' : 'Reproduzir vídeo'}</button>}
+  const poster = src.replace(/-\d+s\.mp4$/, '-poster.webp');
+  const tone = dark ? 'text-[#F4F8FE] border-[#243248] bg-[#152133]' : 'text-[#111E33] border-[#E1E7F0] bg-white';
+  return <figure aria-label={'Demonstração visual: ' + phase.name} className={'hybrid-video-figure m-0 overflow-hidden rounded-[1.65rem] border ' + tone}>
+    <div className="hybrid-video-surface" style={{backgroundImage:`url(${poster})`}}>
+      <div className="hybrid-video-backdrop" aria-hidden="true" style={{backgroundImage:`url(${poster})`}}/>
+      <video ref={ref} aria-label={'Vídeo: ' + phase.name} src={src} poster={poster} muted={!narration} playsInline preload="auto"
+        className={'hybrid-video-element ' + (failed ? 'hidden' : '')}
+        onError={() => { setFailed(true); setBlocked(false); setBuffering(false); }}
+        onWaiting={() => setBuffering(true)}
+        onPlaying={() => { setBlocked(false); setBuffering(false); }}
+        onTimeUpdate={e => onVideoProgress(phase.id, e.currentTarget.currentTime, false)}
+        onPause={e => onVideoProgress(phase.id, e.currentTarget.currentTime, false)}
+        onEnded={e => onVideoProgress(phase.id, e.currentTarget.currentTime, true)}
+      />
+      {!failed && <span className="hybrid-video-badge"><span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-300"/>VÍDEO GUIADO</span>}
+      {failed && <p role="alert" className={'hybrid-video-notice ' + tone}>Não foi possível carregar o vídeo. O cronômetro está aguardando a reprodução. Tente carregar novamente ou pule a fase.</p>}
+      {running && buffering && !failed && !blocked && <p role="status" className={'hybrid-video-notice ' + tone}>Carregando vídeo… O cronômetro aguarda a reprodução.</p>}
     </div>
+    <figcaption className="hybrid-video-caption"><span>Vídeo narrado · tempo sincronizado</span><button type="button" aria-pressed={narration} onClick={toggleNarration} disabled={failed} className={'hiit-glass-control min-h-11 rounded-full px-3 text-xs font-semibold disabled:opacity-50 ' + tone}>{narration ? 'Silenciar narração' : 'Ativar narração'}</button>{(blocked || failed) && <button type="button" disabled={!running} onClick={retry} className={'hiit-glass-control min-h-11 rounded-full px-3 text-xs font-semibold disabled:opacity-50 ' + tone}>{failed ? 'Tentar carregar vídeo' : 'Reproduzir vídeo'}</button>}</figcaption>
   </figure>;
 }
 

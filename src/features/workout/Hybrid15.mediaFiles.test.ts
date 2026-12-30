@@ -16,6 +16,16 @@ describe('Arquivos originais aprovados do Híbrido 15', () => {
     expect(expected.size).toBe(27);
     expect(manifest.videos.map(v=>v.file).sort()).toEqual([...expected].sort());
   });
+  it('possui pôster correspondente a cada vídeo, sem mudar o MP4 original', () => {
+    const posters = new Set(manifest.videos.map(v=>v.file.replace(/-\d+s\.mp4$/, '-poster.webp')));
+    expect(posters.size).toBe(12);
+    for (const poster of posters) {
+      const bytes=readFileSync(resolve(process.cwd(),'public/hybrid15-media',poster));
+      expect(bytes.toString('ascii',0,4)).toBe('RIFF');
+      expect(bytes.toString('ascii',8,12)).toBe('WEBP');
+      expect(bytes.byteLength).toBeLessThan(50_000);
+    }
+  });
   for (const file of manifest.videos) {
     it(file.file+' corresponde ao MP4 aprovado', () => {
       const path=resolve(process.cwd(),'public/hybrid15-media',file.file);
