@@ -138,3 +138,9 @@
 @container (min-aspect-ratio:1/1) and (max-aspect-ratio:1088/806) {
   [data-player-theme] [data-framing="wide"]:not(.hybrid-video-surface) > video {object-fit:cover;}
 }
+
+/* Native-HD Marcha progressiva: crop only the extended neutral studio up to its 1232:840 ratio. */
+[data-player-theme] [data-framing="wide-hd"] {container-type:size;background:#aaa;}
+@container (min-aspect-ratio:1/1) and (max-aspect-ratio:1232/840) {
+  [data-player-theme] [data-framing="wide-hd"] > video {object-fit:cover;}
+}

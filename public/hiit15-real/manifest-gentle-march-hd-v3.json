@@ -1,0 +1,26 @@
+{
+  "id": "gentle-march",
+  "file": "gentle-march-hd-v3.mp4",
+  "poster": "gentle-march-hd-v3.webp",
+  "width": 1232,
+  "height": 840,
+  "duration": 3.375,
+  "fps": 24,
+  "frames": 81,
+  "tracks": 1,
+  "videoBytes": 573594,
+  "posterBytes": 30066,
+  "videoSha256": "587b3f448eac9f4e88dc9632ac8c1455befb745a250362086c0c02c35716241f",
+  "posterSha256": "376bc8d0e5c2ec55f780e69e141d431586d7b8f38d695b21421eaef268ea2266",
+  "source": "approved",
+  "creator": "Kyron",
+  "original": "public/hybrid15-media/marcha-no-lugar-40s.mp4",
+  "originalSha256": "95e6d06572c1c98c5f6b5f0499cd5b76d881a8f85ac23b393a533606256ab2c4",
+  "sourceResolution": [
+    720,
+    1280
+  ],
+  "range": "2.458333–5.833333 seconds, same approved 81-frame bilateral low-impact march",
+  "crop": "720×1210 at (0,35) scaled directly to 500×840, no intermediate 360×640 render; 16px side-only blend and static background color curves, floor boundary preserved",
+  "notes": "1232×840 filled canvas. No duplicated athlete, fake motion, music, or narration; original Híbrido audio/video unchanged. Previous wide-v2 and v4 preserved as fallback."
+}
