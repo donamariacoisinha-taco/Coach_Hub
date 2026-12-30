@@ -114,13 +114,13 @@ describe('Demonstração do Funcional 15', () => {
     expect(screen.getByText('Posições de referência · geradas por IA')).toBeTruthy();
     expect(screen.queryByText('EM LOOP')).toBeNull();
   });
-  it('demonstra somente a posição inicial aprovada da flexão em V de parede, sem fingir movimento',()=>{
+  it('demonstra as duas posições revisadas da flexão em V de parede com amplitude curta, sem fingir movimento',()=>{
     const movement=FUNCIONAL_ALTERNATIVES.find(m=>m.id==='funcional15:wall-pike')!;
     const phase:FuncionalPhase={id:'custom',kind:'work',name:movement.name,seconds:40,instruction:movement.instructions!,movement};
-    expect(funcionalMediaCandidates(phase,[])[0]).toMatchObject({url:'/funcional15-media/wall-pike-start-v1.webp',kind:'image',source:'local'});
+    expect(funcionalMediaCandidates(phase,[])[0]).toMatchObject({url:'/funcional15-media/wall-pike-positions-v2.webp',kind:'image',source:'local'});
     render(<Funcional15Media phase={phase} running catalog={[]}/>);
-    expect(screen.getByRole('img',{name:'Demonstração: '+phase.name}).getAttribute('src')).toContain('wall-pike-start-v1.webp');
-    expect(screen.getByText('Posição inicial · gerada por IA · flexione pouco os cotovelos')).toBeTruthy();
+    expect(screen.getByRole('img',{name:'Demonstração: '+phase.name}).getAttribute('src')).toContain('wall-pike-positions-v2.webp');
+    expect(screen.getByText('Posições de referência · geradas por IA · flexão curta dos cotovelos')).toBeTruthy();
     expect(screen.queryByText('EM LOOP')).toBeNull();
   });
 
