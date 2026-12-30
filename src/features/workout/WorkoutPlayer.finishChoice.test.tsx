@@ -65,7 +65,7 @@ for(const variant of ['new','classic']){
   localStorage.setItem('kyron:workout-player-variant:v2',variant);
   const w=createGuestWorkout({name:'QA adicionar',exercises:[{exercise_id:'demo',exercise_name:'Remada QA',sets:2,reps:'10',weight:20,rest_time:60,sets_json:[{reps:'10',weight:20,rest_time:60,type:SetType.NORMAL,rpe:8},{reps:'10',weight:20,rest_time:60,type:SetType.NORMAL,rpe:8}]}]});
   render(<WorkoutPlayer workoutId={w.id}/>);
-  const add=await screen.findByRole('button',{name:'Adicionar exercício',exact:true},{timeout:5000});fireEvent.click(add);
+  const add=await screen.findByRole('button',{name:'Adicionar exercício'},{timeout:5000});fireEvent.click(add);
   const option=await screen.findByRole('button',{name:'Selecionar Agachamento QA'},{timeout:5000});fireEvent.click(option);
   const modal=await screen.findByRole('dialog',{name:'Configurar exercício para esta sessão'},{timeout:5000});
   expect(modal).toBeTruthy();
@@ -113,7 +113,7 @@ it('tocar Costas substitui a recomendação inicial de Peito e prioriza favorito
  render(<WorkoutPlayer workoutId={w.id}/>);
  const replace=await screen.findByRole('button',{name:'Substituir exercício'});fireEvent.click(replace);
  await screen.findByRole('button',{name:'Selecionar Supino inclinado QA'});
- const costas=await screen.findByRole('button',{name:'Costas',exact:true});fireEvent.click(costas);
+ const costas=await screen.findByRole('button',{name:'Costas'});fireEvent.click(costas);
  const favorite=await screen.findByRole('button',{name:'Selecionar Puxada favorita QA'});
  expect(screen.queryByRole('button',{name:'Selecionar Supino inclinado QA'})).toBeNull();
  const other=await screen.findByRole('button',{name:'Selecionar Remada alternativa QA'});
