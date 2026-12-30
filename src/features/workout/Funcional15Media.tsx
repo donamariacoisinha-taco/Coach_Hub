@@ -4,13 +4,14 @@ import {enrichFuncionalExercise,type FuncionalPhase} from '../../domain/workout/
 import {Hiit15Media,hiitMediaCandidates} from './Hiit15Media';
 
 export const FUNCIONAL_IMAGE_FILES=['high-knees','push-up','hip-hinge','cross-crunch','pike-push-up','childs-pose'] as const;
-type Credit={creator:string;url:string;provider:string};
+type Credit={creator:string;url:string;provider:string;licenseUrl?:string;changes?:string};
 type Demo={url:string;kind:'image'|'video';source:'local'|'catalog'|'existing'|'real'|'synthetic'|'approved';poster?:string;credit?:Credit};
 const version='?v=realistic-20261226';
 const imagePath=(id:string)=>'/funcional15-media/'+id+'.webp'+version;
 const allowedUrl=(url:unknown):url is string=>typeof url==='string'&&/^(?:https?:\/\/[^\s/]+|\/(?!\/))/.test(url)&&!/\s/.test(url);
 const nativeVideo=(url:unknown):url is string=>allowedUrl(url)&&/\.(?:mp4|webm|mov)(?:[?#]|$)/i.test(url);
 const pushUp:Demo={url:'/funcional15-media/push-up-cc0-v1.mp4',kind:'video',source:'synthetic',poster:'/funcional15-media/push-up-cc0-v1.webp',credit:{creator:'GymPlan / namnq',provider:'CC0',url:'https://github.com/namnq/workout-free-videos/tree/v2.2.0'}};
+const pikePushUp:Demo={url:'/funcional15-media/pike-push-up-wikimedia-v1.mp4',kind:'video',source:'real',poster:'/funcional15-media/pike-push-up-wikimedia-v1.webp',credit:{creator:'Danielflefil — Pike Push Ups.gif',provider:'CC BY-SA 4.0',url:'https://commons.wikimedia.org/wiki/File:Pike_Push_Ups.gif',licenseUrl:'https://creativecommons.org/licenses/by-sa/4.0/',changes:'GIF convertido em MP4 e pôster WebP'}};
 
 /** Only these two HIIT movements are identical to the corresponding Funcional built-in movement.
  * Never assign a similar-looking clip to another catalog exercise. */
@@ -22,6 +23,7 @@ export function funcionalMediaCandidates(phase:FuncionalPhase,catalog:readonly E
   const images=[movement.image_url,movement.thumbnail_url].filter(allowedUrl);
   const result:Demo[]=[];
   if(id==='push-up')result.push(pushUp);
+  if(id==='pike-push-up')result.push(pikePushUp);
   const hiitId=id==='high-knees'?'high-knees':movement.id==='funcional15:march'?'march':undefined;
   if(hiitId){
     const reviewed=hiitMediaCandidates({...phase,movement:{...movement,id:'hiit15:'+hiitId}},[]);
@@ -75,7 +77,7 @@ function MovementMedia({phase,running,catalog,dark=false}:{phase:FuncionalPhase;
       {showPlay&&<button type="button" className="absolute inset-0 m-auto h-11 w-fit rounded-full bg-white px-4 text-sm font-semibold text-slate-800 shadow-sm" onClick={()=>{setExplicitMotion(true);setPlayBlocked(false);const play=videoRef.current?.play();if(play&&typeof play.catch==='function')play.catch(()=>setPlayBlocked(true));}}>Reproduzir demonstração</button>}
     </div>
     <figcaption className={'flex min-h-9 shrink-0 items-center justify-between gap-1.5 px-2 py-1 text-[11px] leading-tight '+(dark?'text-[#9BAEC9]':'text-slate-600')}>
-      <span className="min-w-0 flex-1">{caption}{media?.credit&&<> · <a href={media.credit.url} target="_blank" rel="noreferrer" className="underline">{media.credit.creator} / {media.credit.provider}</a></>}</span>
+      <span className="min-w-0 flex-1">{caption}{media?.credit&&<> · <a href={media.credit.url} target="_blank" rel="noreferrer" className="underline">{media.credit.creator}</a> / {media.credit.licenseUrl?<a href={media.credit.licenseUrl} target="_blank" rel="noreferrer" className="underline">{media.credit.provider}</a>:media.credit.provider}{media.credit.changes?' · '+media.credit.changes:''}</>}</span>
       {playable&&still&&<button type="button" className={'min-h-11 min-w-11 shrink-0 rounded-xl px-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-blue-600 '+(dark?'text-[#79B8FF]':'text-blue-800')} onClick={()=>{setPlayBlocked(false);setStillRequested(v=>!v);}}>{stillRequested?'Vídeo':'Imagem'}</button>}
     </figcaption>
   </figure>;

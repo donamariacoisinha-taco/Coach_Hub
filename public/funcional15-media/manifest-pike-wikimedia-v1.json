@@ -1,0 +1,25 @@
+{
+  "exercise": "pike-push-up",
+  "title": "Pike Push Ups.gif",
+  "creator": "Danielflefil",
+  "original": "https://commons.wikimedia.org/wiki/File:Pike_Push_Ups.gif",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "changes": "GIF original convertido para MP4 H.264 sem áudio em resolução 720x720; imagem WebP extraída do vídeo. Nenhuma alteração no movimento. Vídeo e pôster derivados distribuídos sob CC BY-SA 4.0.",
+  "assets": [
+    {
+      "file": "pike-push-up-wikimedia-v1.mp4",
+      "sha256": "2118c2285c1a04934c34232fc714e4b94000c8a821e2823b7bff24c69a98a9c6",
+      "bytes": 215538,
+      "width": 720,
+      "height": 720
+    },
+    {
+      "file": "pike-push-up-wikimedia-v1.webp",
+      "sha256": "6ab3d17bd0b7dfa94802f2f945e1bb34fa7855808a28efc2d3ef9a51bf5d85ca",
+      "bytes": 21688,
+      "width": 720,
+      "height": 720
+    }
+  ]
+}

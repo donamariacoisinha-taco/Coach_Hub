@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -15,5 +16,14 @@ describe('Funcional 15 — ilustrações distribuídas', () => {
     const webp=readFileSync(new URL('../../../public/funcional15-media/push-up-cc0-v1.webp',import.meta.url));
     expect(mp4.length).toBeGreaterThan(10000);expect(mp4.subarray(4,8).toString()).toBe('ftyp');
     expect(webp.length).toBeGreaterThan(1000);expect(webp.subarray(8,12).toString()).toBe('WEBP');
+  });
+  it('valida o manifesto da flexão pike e a licença das duas mídias derivadas',()=>{
+    const manifest=JSON.parse(readFileSync(new URL('../../../public/funcional15-media/manifest-pike-wikimedia-v1.json',import.meta.url),'utf8'));
+    expect(manifest).toMatchObject({creator:'Danielflefil',license:'CC BY-SA 4.0',exercise:'pike-push-up'});
+    for(const asset of manifest.assets){
+      const bytes=readFileSync(new URL('../../../public/funcional15-media/'+asset.file,import.meta.url));
+      expect(bytes.length).toBe(asset.bytes);
+      expect(createHash('sha256').update(bytes).digest('hex')).toBe(asset.sha256);
+    }
   });
 });
