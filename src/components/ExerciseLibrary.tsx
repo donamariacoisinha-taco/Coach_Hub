@@ -7,6 +7,7 @@ import { workoutApi } from '../lib/api/workoutApi';
 import { geminiService } from '../services/geminiService';
 import { AI_TIP_TIMEOUT_MS, raceWithTimeout } from '../lib/aiTipTimeout';
 import { useNavigation } from '../navigation/navigation';
+import ExerciseMediaPreview, { exerciseVideoKind } from './ExerciseMediaPreview';
 import { useExercisePreview } from '../context/ExercisePreviewContext';
 import { ExerciseProgress } from './ExerciseProgress';
 import { ScreenState } from './ui/ScreenState';
@@ -250,11 +251,11 @@ const ExerciseLibrary: React.FC = () => {
                     <div
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (!ex.image_url && !ex.static_frame_url) return;
+                        if (!ex.image_url && !ex.static_frame_url && !exerciseVideoKind(ex.video_url)) return;
                         openExercisePreview(
                           ex.name || "",
                           ex.image_url || ex.static_frame_url || "",
-                          ex.muscle_group || ""
+                          ex.muscle_group || "", ex.video_url
                         );
                       }}
                       className={`w-[84px] h-14 bg-slate-50/50 border border-slate-100 rounded-2xl overflow-hidden flex items-center justify-center p-2 shrink-0 shadow-inner transition-all z-10 ${(ex.image_url || ex.static_frame_url) ? 'cursor-zoom-in hover:scale-[1.05] active:scale-95' : ''}`}
@@ -342,16 +343,16 @@ const ExerciseLibrary: React.FC = () => {
             <div className="flex-1 overflow-y-auto p-6 space-y-12 no-scrollbar pb-32">
               <div
                 onClick={() => {
-                  if (!selectedExercise.image_url && !selectedExercise.static_frame_url) return;
+                  if (!selectedExercise.image_url && !selectedExercise.static_frame_url && !exerciseVideoKind(selectedExercise.video_url)) return;
                   openExercisePreview(
                     selectedExercise.name || "",
                     selectedExercise.image_url || selectedExercise.static_frame_url || "",
-                    selectedExercise.muscle_group || ""
+                    selectedExercise.muscle_group || "", selectedExercise.video_url
                   );
                 }}
                 className={`w-full aspect-[3/2] bg-[#F7F8FA] rounded-[2.5rem] overflow-hidden flex items-center justify-center p-6 transition-all ${(selectedExercise.image_url || selectedExercise.static_frame_url) ? 'cursor-zoom-in hover:scale-[1.01] active:scale-98' : ''}`}
               >
-                {(selectedExercise.image_url || selectedExercise.static_frame_url) ? (
+                {exerciseVideoKind(selectedExercise.video_url) ? <div className="w-full h-full" onClick={e => e.stopPropagation()}><ExerciseMediaPreview key={selectedExercise.id} name={selectedExercise.name} image={selectedExercise.image_url || selectedExercise.static_frame_url} video={selectedExercise.video_url}/></div> : (selectedExercise.image_url || selectedExercise.static_frame_url) ? (
                   <img
                     src={selectedExercise.image_url || selectedExercise.static_frame_url}
                     className="w-full h-full object-contain"

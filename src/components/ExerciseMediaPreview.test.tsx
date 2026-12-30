@@ -1,0 +1,41 @@
+// @vitest-environment jsdom
+import React from "react";
+import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import ExerciseMediaPreview from "./ExerciseMediaPreview";
+import { afterEach } from "vitest";
+afterEach(cleanup);
+import { describe, it, expect } from 'vitest';
+import { exerciseVideoKind, isGymPlanVideo } from './ExerciseMediaPreview';
+describe('exercise media URLs', () => {
+  const gymplan = 'https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/barbell-bench-press.mp4';
+  it('recognizes version-pinned CC0 video', () => {
+    expect(exerciseVideoKind(gymplan)).toBe('native');
+    expect(isGymPlanVideo(gymplan)).toBe(true);
+  });
+  it('preserves YouTube links without embedding', () => {
+    expect(exerciseVideoKind('https://www.youtube.com/watch?v=abc')).toBe('youtube');
+    expect(exerciseVideoKind('https://youtu.be/abc')).toBe('youtube');
+  });
+  it('rejects unsupported or insecure sources', () => {
+    for(const value of ['javascript:fake.mp4', 'http://test.org/video.mp4', 'https://a:b@test.org/video.mp4', 'https://youtube.com.evil.invalid/watch']) expect(exerciseVideoKind(value)).toBeNull();
+  });
+});
+describe('exercise preview controls', () => {
+  const url='https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/barbell-bench-press.mp4';
+  it('shows muted loop with AI attribution and lets user view original image', () => {
+    render(<ExerciseMediaPreview name="Supino" image="https://example.com/img.webp" video={url}/>);
+    const video=screen.getByLabelText('Demonstração de Supino') as HTMLVideoElement;
+    expect(video.muted && video.loop && video.playsInline && video.controls).toBe(true);
+    expect(screen.getByText('Demonstração por IA · Gym Plan (CC0)')).toBeTruthy();
+    fireEvent.click(screen.getByText('Ver imagem'));
+    expect(screen.getByAltText('Supino')).toBeTruthy();
+    fireEvent.click(screen.getByText('Ver vídeo'));
+    fireEvent.error(screen.getByLabelText('Demonstração de Supino'));
+    expect(screen.getByAltText('Supino')).toBeTruthy();
+  });
+  it('allows previously catalogued YouTube link without embedding or replacing image', () => {
+    render(<ExerciseMediaPreview name="Supino" image="https://example.com/img.webp" video="https://youtu.be/abc"/>);
+    expect(screen.getByAltText('Supino')).toBeTruthy();
+    expect(screen.getByRole('link').getAttribute('href')).toBe('https://youtu.be/abc');
+  });
+});

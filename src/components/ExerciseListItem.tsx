@@ -41,7 +41,7 @@ export const ExerciseListItem: React.FC<ExerciseListItemProps> = ({
           openExercisePreview(
             exercise.name || "",
             exercise.image_url || exercise.static_frame_url || 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=100&h=100&auto=format&fit=crop',
-            exercise.muscle_group || ""
+            exercise.muscle_group || "", exercise.video_url
           );
         }}
         className="relative w-[84px] h-14 bg-slate-50 rounded-xl overflow-hidden flex items-center justify-center p-2 shrink-0 hover:scale-[1.05] active:scale-95 transition-all cursor-zoom-in z-10"

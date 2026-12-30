@@ -136,6 +136,7 @@ interface SortablePrepExerciseCardProps {
   onMoveDown: (idx: number) => void;
   preview?: { sets: number; reps: string; weight: number } | null;
   isOverlay?: boolean;
+  exerciseVideo?: string | null;
 }
 
 const SortablePrepExerciseCard: React.FC<SortablePrepExerciseCardProps> = ({
@@ -159,6 +160,7 @@ const SortablePrepExerciseCard: React.FC<SortablePrepExerciseCardProps> = ({
   onMoveDown,
   preview = null,
   isOverlay = false,
+  exerciseVideo,
 }) => {
   const {
     attributes,
@@ -321,13 +323,13 @@ const SortablePrepExerciseCard: React.FC<SortablePrepExerciseCardProps> = ({
         <div className="shrink-0 self-center flex flex-col items-center justify-center gap-1">
           <button
             type="button"
-            aria-label={`Ver imagem de ${ex.exercise_name}`}
-            title={ex.exercise_image ? 'Ver imagem do exercício' : 'Imagem indisponível'}
-            disabled={isOverlay || !ex.exercise_image}
+            aria-label={`Ver demonstração de ${ex.exercise_name}`}
+            title={ex.exercise_image || exerciseVideo ? 'Ver demonstração do exercício' : 'Demonstração indisponível'}
+            disabled={isOverlay || (!ex.exercise_image && !exerciseVideo)}
             onPointerDown={event => event.stopPropagation()}
             onClick={event => {
               event.stopPropagation();
-              openExercisePreview(ex.exercise_name || 'Exercício', ex.exercise_image || '', ex.muscle_group || '');
+              openExercisePreview(ex.exercise_name || 'Exercício', ex.exercise_image || '', ex.muscle_group || '', exerciseVideo);
             }}
             className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:text-[#7BA7FF] hover:bg-slate-100 transition-colors disabled:opacity-30 disabled:cursor-default"
           >
@@ -676,6 +678,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
             id: exercise.exercise_id,
             name: exercise.exercise_name,
             muscle_group: exercise.muscle_group || 'Outros',
+            video_url: catalogue.find(item => item.id === exercise.exercise_id)?.video_url,
           })) as Exercise[]);
           return;
         }
@@ -1232,6 +1235,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
                       <SortablePrepExerciseCard
                         key={ex.id}
                         ex={ex}
+                        exerciseVideo={availableExercises.find(item => item.id === ex.exercise_id)?.video_url}
                         idx={idx}
                         total={exercises.length}
                         activeMenuId={activeMenuId}

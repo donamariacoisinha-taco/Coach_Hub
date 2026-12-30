@@ -1,14 +1,16 @@
 import React, { createContext, useContext, useState } from 'react';
+import { exerciseVideoKind } from '../components/ExerciseMediaPreview';
 import { playHapticFeedback } from '../services/athleteMemoryEngine';
 
 interface ExercisePreview {
   name: string;
   image: string;
   muscleGroup?: string;
+  video?: string | null;
 }
 
 interface ExercisePreviewContextType {
-  openExercisePreview: (name: string, image: string, muscleGroup?: string) => void;
+  openExercisePreview: (name: string, image: string, muscleGroup?: string, video?: string | null) => void;
   closeExercisePreview: () => void;
   previewExercise: ExercisePreview | null;
 }
@@ -30,8 +32,8 @@ export const useExercisePreview = () => {
 export const ExercisePreviewProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [previewExercise, setPreviewExercise] = useState<ExercisePreview | null>(null);
 
-  const openExercisePreview = (name: string, image: string, muscleGroup?: string) => {
-    if (!image) return;
+  const openExercisePreview = (name: string, image: string, muscleGroup?: string, video?: string | null) => {
+    if (!image && !exerciseVideoKind(video)) return;
     
     // Normalize Unsplash URLs to fetch high resolution original imagery
     let processedImage = image;
@@ -52,7 +54,7 @@ export const ExercisePreviewProvider: React.FC<{ children: React.ReactNode }> = 
       }
     }
 
-    setPreviewExercise({ name, image: processedImage, muscleGroup });
+    setPreviewExercise({ name, image: processedImage, muscleGroup, video: exerciseVideoKind(video) ? video : undefined });
     playHapticFeedback?.('light');
   };
 

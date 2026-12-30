@@ -844,6 +844,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   
   // Adaptive Protocol Management States
   const [allAvailableExercises, setAllAvailableExercises] = useState<any[]>([]);
+  const getProtocolExerciseVideo = (exercise: WorkoutExercise) => allAvailableExercises.find(item => item.id === exercise.exercise_id)?.video_url;
   const getProtocolExerciseImage = (exercise: WorkoutExercise) => {
     const savedImage = exercise.exercise_image || (exercise as WorkoutExercise & { image_url?: string }).image_url;
     if (savedImage) return savedImage;
@@ -1162,7 +1163,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     finally { selectorBusyRef.current = false; setSelectorBusy(false); }
   }, []);
   const previewCatalogueExercise = useCallback((exercise: any) => {
-    openExercisePreview(exercise.name || '', exercise.image_url || '', exercise.muscle_group || '');
+    openExercisePreview(exercise.name || '', exercise.image_url || '', exercise.muscle_group || '', exercise.video_url);
   }, [openExercisePreview]);
 
   const removedExecution = useRef<any[]>([]);
@@ -4023,11 +4024,11 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
                     <div 
                       onClick={() => {
-                        if (currentEx?.exercise_image || currentEx?.image_url) {
+                        if (currentEx?.exercise_image || currentEx?.image_url || (currentEx && getProtocolExerciseVideo(currentEx))) {
                           openExercisePreview(
                             currentEx.exercise_name || "",
                             currentEx.exercise_image || currentEx.image_url || "",
-                            currentEx.muscle_group || ""
+                            currentEx.muscle_group || "", getProtocolExerciseVideo(currentEx)
                           );
                         }
                       }}
@@ -4198,11 +4199,11 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                     <div className="flex items-center gap-4 bg-white/40 backdrop-blur-sm rounded-[2rem] p-4 border border-slate-100 shadow-sm">
                       <div 
                         onClick={() => {
-                          if (nextEx?.exercise_image || nextEx?.image_url) {
+                          if (nextEx?.exercise_image || nextEx?.image_url || getProtocolExerciseVideo(nextEx)) {
                             openExercisePreview(
                               nextEx.exercise_name || "",
                               nextEx.exercise_image || nextEx.image_url || "",
-                              nextEx.muscle_group || ""
+                              nextEx.muscle_group || "", getProtocolExerciseVideo(nextEx)
                             );
                           }
                         }}
@@ -4863,7 +4864,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                                   openExercisePreview(
                                     ex.exercise_name || "",
                                     ex.exercise_image || (ex as any).image_url || "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=150&h=150&auto=format&fit=crop",
-                                    ex.muscle_group || ""
+                                    ex.muscle_group || "", getProtocolExerciseVideo(ex)
                                   );
                                 }}
                                 className="w-16 h-12 bg-slate-100 rounded-xl overflow-hidden shrink-0 border border-slate-50 relative cursor-pointer hover:scale-[1.05] active:scale-95 transition-all z-10"
@@ -5341,11 +5342,11 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                             <div className="flex items-center gap-1 shrink-0 ml-2 relative z-50">
                               <button
                                 type="button"
-                                disabled={!(getProtocolExerciseImage(exercises[currentIndex]))}
+                                disabled={!(getProtocolExerciseImage(exercises[currentIndex]) || getProtocolExerciseVideo(exercises[currentIndex]))}
                                 aria-label={`Ver imagem de ${exercises[currentIndex].exercise_name}`}
                                 onClick={(event) => {
                                   event.stopPropagation();
-                                  openExercisePreview(exercises[currentIndex].exercise_name || "", getProtocolExerciseImage(exercises[currentIndex]) || "", exercises[currentIndex].muscle_group || "");
+                                  openExercisePreview(exercises[currentIndex].exercise_name || "", getProtocolExerciseImage(exercises[currentIndex]) || "", exercises[currentIndex].muscle_group || "", getProtocolExerciseVideo(exercises[currentIndex]));
                                 }}
                                 className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 disabled:opacity-25 disabled:cursor-not-allowed"
                               >
@@ -5454,11 +5455,11 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                                   <div className="flex items-center gap-1 shrink-0 ml-2 relative z-50">
                                     <button
                                       type="button"
-                                      disabled={!(getProtocolExerciseImage(ex))}
+                                      disabled={!(getProtocolExerciseImage(ex) || getProtocolExerciseVideo(ex))}
                                       aria-label={`Ver imagem de ${ex.exercise_name}`}
                                       onClick={(event) => {
                                         event.stopPropagation();
-                                        openExercisePreview(ex.exercise_name || "", getProtocolExerciseImage(ex) || "", ex.muscle_group || "");
+                                        openExercisePreview(ex.exercise_name || "", getProtocolExerciseImage(ex) || "", ex.muscle_group || "", getProtocolExerciseVideo(ex));
                                       }}
                                       className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 disabled:opacity-25 disabled:cursor-not-allowed"
                                     >

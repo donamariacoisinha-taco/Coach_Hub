@@ -19,6 +19,7 @@ import { useWorkoutStore } from './app/store/workoutStore';
 import { Home, Dumbbell, History as HistoryIcon, User, Shield, Flame, Apple, Lock, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
+import ExerciseMediaPreview from './components/ExerciseMediaPreview';
 import { ExercisePreviewProvider, useExercisePreview } from './context/ExercisePreviewContext';
 import { NavItem } from './components/ui/NavItem';
 import { isAdmin } from './lib/utils/auth';
@@ -668,7 +669,7 @@ const GlobalExercisePreviewModal: React.FC = () => {
               onClick={(e) => e.stopPropagation()} 
               className="w-full h-full flex items-center justify-center rounded-[2rem] overflow-hidden"
             >
-              <TransformWrapper
+              {previewExercise.video ? <div className="w-full h-full text-white"><ExerciseMediaPreview key={previewExercise.video} name={previewExercise.name} image={previewExercise.image} video={previewExercise.video}/></div> : <TransformWrapper
                 initialScale={1}
                 minScale={1}
                 maxScale={4}
@@ -685,7 +686,7 @@ const GlobalExercisePreviewModal: React.FC = () => {
                     referrerPolicy="no-referrer"
                   />
                 </TransformComponent>
-              </TransformWrapper>
+              </TransformWrapper>}
             </div>
           </motion.div>
 
