@@ -125,7 +125,7 @@ describe('Acesso ao Híbrido 15', () => {
     expect(video.getAttribute('src')).toBe('/hybrid15-media/posterior-30s.mp4');
     expect(video.getAttribute('poster')).toBe('/hybrid15-media/posterior-poster.webp');
     expect(video.parentElement?.getAttribute('data-framing')).toBeNull();
-    expect(video.currentTime).toBe(13);expect(video.muted).toBe(false);
+    expect(video.currentTime).toBe(13);expect(video.muted).toBe(true);expect(document.querySelector('audio')?.getAttribute('src')).toBe('/hybrid15-audio/natural-v1/posterior-30s.mp3');
   });
   it('não usa loop, mantém a narração e pausa o vídeo com o cronômetro', () => {
     const plan = hybridPlan(1);
@@ -173,7 +173,7 @@ describe('Acesso ao Híbrido 15', () => {
     expect(video.getAttribute('src')).toBe('/hybrid15-media/flexao-inclinada-25s.mp4');
     fireEvent.loadedMetadata(video);
     expect(video.currentTime).toBe(9);
-    expect(video.muted).toBe(false);
+    expect(video.muted).toBe(true);
   });
   it('apresenta animação anatômica do dead bug como demonstração licenciada e conserva a narração original no fallback',()=>{
     const phase=hybridPlan(1).find(p=>p.kind==='work'&&p.station===5)!;
@@ -196,7 +196,7 @@ describe('Acesso ao Híbrido 15', () => {
       if(phase.id==='warm-2')expect(screen.getByText(/Polina Tankilevitch/)).toBeTruthy();
       fireEvent.error(video);
       expect(video.getAttribute('src')).not.toContain(expected);
-      expect(video.muted).toBe(false);
+      expect(video.muted).toBe(true);
       unmount();
     }
   });
@@ -207,11 +207,11 @@ describe('Acesso ao Híbrido 15', () => {
     const media=screen.getByLabelText('Vídeo: '+phase.name) as HTMLVideoElement;
     expect(media.getAttribute('src')).toBe('/hybrid15-media/remada-mochila-rocketbox-v1-25s.mp4');
     expect(media.className).not.toContain('opacity-0');
-    expect(media.muted).toBe(false);
+    expect(media.muted).toBe(true);
     expect(media.loop).toBe(false);
     expect(screen.getByText('ANIMAÇÃO 3D')).toBeTruthy();
     expect(screen.getByText('MIT').getAttribute('href')).toBe('/funcional15-media/LICENSE-Microsoft-Rocketbox-MIT.txt');
-    expect(screen.getByText(/Narração original preservada/)).toBeTruthy();
+    expect(screen.getByText(/Voz original reeditada com pausas/)).toBeTruthy();
     media.currentTime=7;fireEvent.timeUpdate(media);
     expect(onVideoProgress).toHaveBeenLastCalledWith(phase.id,7,false);
     fireEvent.error(media);
@@ -229,7 +229,7 @@ describe('Acesso ao Híbrido 15', () => {
     expect(screen.getByRole('img',{name:/Posições de referência da remada/}).getAttribute('src')).toBe('/hybrid15-media/remada-mochila-reference-v1-poster.webp');
     fireEvent.loadedMetadata(media);
     expect(media.currentTime).toBe(7);
-    expect(media.muted).toBe(false);
+    expect(media.muted).toBe(true);
   });
   it('segue o tempo real do vídeo e muda de fase somente quando termina', () => {
     render(<Hybrid15 />);
@@ -272,10 +272,10 @@ describe('Acesso ao Híbrido 15', () => {
     fireEvent.click(screen.getByRole('button',{name:'Iniciar · 15:00'}));
     expect(screen.getByRole('button',{name:'Silenciar narração e aviso sonoro'}).getAttribute('aria-pressed')).toBe('true');
     const video=screen.getByLabelText('Vídeo: Marcha no lugar') as HTMLVideoElement;
-    expect(video.muted).toBe(false);
+    expect(video.muted).toBe(true);
     expect(screen.queryByRole('button',{name:'Silenciar narração'})).toBeNull();
     fireEvent.click(screen.getByRole('button',{name:'Silenciar narração e aviso sonoro'}));expect(video.muted).toBe(true);
-    fireEvent.click(screen.getByRole('button',{name:'Ativar narração e aviso sonoro'}));expect(video.muted).toBe(false);
+    fireEvent.click(screen.getByRole('button',{name:'Ativar narração e aviso sonoro'}));expect(video.muted).toBe(true);
     expect(video.getAttribute('poster')).toBe('/hybrid15-media/marcha-no-lugar-poster.webp');
     video.currentTime=34;fireEvent.timeUpdate(video);
     expect(screen.queryByTestId('hybrid-countdown-warning')).toBeNull();
