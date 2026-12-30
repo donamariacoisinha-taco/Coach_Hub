@@ -1,0 +1,124 @@
+{
+  "exercise": "Dead bug alternado",
+  "source": "https://owngym-assets.pages.dev/gifs/female/dead-bug.gif",
+  "creator": "OwnGym exercise library",
+  "library": "https://assets.owngym.app/developers/",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "modification": "Animação 3D anatômica (GIF convertido em MP4, reprodução desacelerada 1,75×, original 309×309 ampliado a 720×720, pôster WebP extraído); clipe repetido para duração da fase e remux com AAC narrado original sem reencode ou ajuste temporal. Originais preservados como fallback.",
+  "poster": {
+    "file": "dead-bug-owngym-v1-poster.webp",
+    "bytes": 11306,
+    "sha256": "71c5498c6741618b7716c01bc576bef4127617cd51871093b4278ba46b0b9418"
+  },
+  "videos": [
+    {
+      "seconds": 25,
+      "original": {
+        "file": "dead-bug-25s.mp4",
+        "bytes": 3070595,
+        "sha256": "6a4f4e5ff0e38edf702e65cf6a38caf6e1605cffe5cecf0e39c3d70e41e37ec2",
+        "audioSha256": "4d97ce6777c9dc9e811611738e6d73557eef0f6c8bf8dfa1cca129b9aa82d0d9",
+        "audioStart": "0.276780",
+        "audioDuration": "24.729252",
+        "videoDuration": "25.000000",
+        "formatDuration": "25.006032",
+        "width": 720,
+        "height": 1280
+      },
+      "updated": {
+        "file": "dead-bug-owngym-v1-25s.mp4",
+        "bytes": 1108082,
+        "sha256": "4026c2e2325fe423b72a7a7053e86f55c690a9e475f4f1c31ddf59a187155a71",
+        "audioSha256": "4d97ce6777c9dc9e811611738e6d73557eef0f6c8bf8dfa1cca129b9aa82d0d9",
+        "audioStart": "0.276780",
+        "audioDuration": "24.729252",
+        "videoDuration": "25.000000",
+        "formatDuration": "25.006032",
+        "width": 720,
+        "height": 720
+      }
+    },
+    {
+      "seconds": 30,
+      "original": {
+        "file": "dead-bug-30s.mp4",
+        "bytes": 3609435,
+        "sha256": "fae8edad6df4f99c72b4335a46ee923150eca611fe86323f37a21396e882ecca",
+        "audioSha256": "442a5bdfa7fd639f494a09a76a2c9b357c5e35d6a80c61b924e791b85b5eb9d2",
+        "audioStart": "0.276780",
+        "audioDuration": "29.744762",
+        "videoDuration": "30.000000",
+        "formatDuration": "30.021542",
+        "width": 720,
+        "height": 1280
+      },
+      "updated": {
+        "file": "dead-bug-owngym-v1-30s.mp4",
+        "bytes": 1259069,
+        "sha256": "bec3e6d21955f05719e1ff82e4b584800f622aafa469b71b07f1f928af3cb382",
+        "audioSha256": "442a5bdfa7fd639f494a09a76a2c9b357c5e35d6a80c61b924e791b85b5eb9d2",
+        "audioStart": "0.276780",
+        "audioDuration": "29.744762",
+        "videoDuration": "30.000000",
+        "formatDuration": "30.021542",
+        "width": 720,
+        "height": 720
+      }
+    },
+    {
+      "seconds": 35,
+      "original": {
+        "file": "dead-bug-35s.mp4",
+        "bytes": 4162224,
+        "sha256": "e60319188b6b9810859eb7e14af27e6a6399578f578b7b2bc6e0a50df13b3587",
+        "audioSha256": "f2f89c688e1414b7f869468302503477a3dbfbfeb3e5eca1dd56d79a6bd880fe",
+        "audioStart": "0.276780",
+        "audioDuration": "34.737052",
+        "videoDuration": "35.000000",
+        "formatDuration": "35.013832",
+        "width": 720,
+        "height": 1280
+      },
+      "updated": {
+        "file": "dead-bug-owngym-v1-35s.mp4",
+        "bytes": 1410838,
+        "sha256": "fbc01ff9e61b4b0e4fc2d8cd60cfffae81bb8a4f0a495bbeee28fbf8265e8425",
+        "audioSha256": "f2f89c688e1414b7f869468302503477a3dbfbfeb3e5eca1dd56d79a6bd880fe",
+        "audioStart": "0.276780",
+        "audioDuration": "34.737052",
+        "videoDuration": "35.000000",
+        "formatDuration": "35.013832",
+        "width": 720,
+        "height": 720
+      }
+    },
+    {
+      "seconds": 40,
+      "original": {
+        "file": "dead-bug-40s.mp4",
+        "bytes": 4704677,
+        "sha256": "6b4d4926601121be4391aef5448faa3cf6f41ea1326624037acd43f69ae05aad",
+        "audioSha256": "163445db883de271e0c33c41152b830198d7ff92d7d62f466cd45a290156ebc4",
+        "audioStart": "0.276780",
+        "audioDuration": "39.729342",
+        "videoDuration": "40.000000",
+        "formatDuration": "40.006122",
+        "width": 720,
+        "height": 1280
+      },
+      "updated": {
+        "file": "dead-bug-owngym-v1-40s.mp4",
+        "bytes": 1561280,
+        "sha256": "3ae22193a07812a8aece3eb865d43cafee629c9b4ae00bfa0884fec8aff67480",
+        "audioSha256": "163445db883de271e0c33c41152b830198d7ff92d7d62f466cd45a290156ebc4",
+        "audioStart": "0.276780",
+        "audioDuration": "39.729342",
+        "videoDuration": "40.000000",
+        "formatDuration": "40.006122",
+        "width": 720,
+        "height": 720
+      }
+    }
+  ]
+}

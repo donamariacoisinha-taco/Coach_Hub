@@ -60,7 +60,7 @@ describe('Acesso ao Híbrido 15', () => {
     }
   });
   it('associa os 27 vídeos originais às quatro semanas e alternativa 35/25', () => {
-    const names: Record<string,string> = {'warm-1':'marcha-no-lugar','warm-2':'mobilidade','warm-3':'passo-lateral','station-1':'agachamento-cadeira','station-2':'flexao-inclinada-pexels-v1','station-3':'remada-mochila','station-4':'marcha-rapida','station-5':'dead-bug','cool-1':'panturrilha','cool-2':'quadriceps','cool-3':'peito','cool-4':'posterior'};
+    const names: Record<string,string> = {'warm-1':'marcha-no-lugar','warm-2':'mobilidade','warm-3':'passo-lateral','station-1':'agachamento-cadeira','station-2':'flexao-inclinada-pexels-v1','station-3':'remada-mochila','station-4':'marcha-rapida','station-5':'dead-bug-owngym-v1','cool-1':'panturrilha','cool-2':'quadriceps','cool-3':'peito','cool-4':'posterior'};
     const used = new Set<string>();
     for (const [week,alternative] of [[1,false],[2,false],[3,false],[4,false],[4,true]] as const) {
       const plan = hybridPlan(week,alternative);
@@ -94,7 +94,7 @@ describe('Acesso ao Híbrido 15', () => {
     expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
     const deadBug = plan.find(p=>p.kind==='work'&&p.station===5)!;
     rerender(<Hybrid15Media phase={deadBug} running narration={false} onNarrationChange={onNarrationChange} onVideoProgress={onVideoProgress}/>);
-    expect(screen.getByLabelText('Vídeo: Dead bug alternado').getAttribute('src')).toBe('/hybrid15-media/dead-bug-25s.mp4');
+    expect(screen.getByLabelText('Vídeo: Dead bug alternado').getAttribute('src')).toBe('/hybrid15-media/dead-bug-owngym-v1-25s.mp4');
     for (const [id,name] of [['cool-1','panturrilha'],['cool-2','quadriceps'],['cool-3','peito'],['cool-4','posterior']]) {
       const stretch=plan.find(p=>p.id===id)!;
       expect(stretch.seconds).toBe(30);
@@ -122,6 +122,17 @@ describe('Acesso ao Híbrido 15', () => {
     fireEvent.loadedMetadata(video);
     expect(video.currentTime).toBe(9);
     expect(video.muted).toBe(false);
+  });
+  it('apresenta animação anatômica do dead bug como demonstração licenciada e conserva a narração original no fallback',()=>{
+    const phase=hybridPlan(1).find(p=>p.kind==='work'&&p.station===5)!;
+    render(<Hybrid15Media phase={phase} running={false} narration={true} onNarrationChange={vi.fn()} onVideoProgress={vi.fn()}/>);
+    const video=screen.getByLabelText('Vídeo: Dead bug alternado') as HTMLVideoElement;
+    expect(video.getAttribute('src')).toContain('dead-bug-owngym-v1-25s.mp4');
+    expect(screen.getByText('OwnGym exercise library').getAttribute('href')).toBe('https://assets.owngym.app/developers/');
+    expect(screen.getByText('CC BY 4.0').getAttribute('href')).toBe('https://creativecommons.org/licenses/by/4.0/');
+    expect(screen.getByText(/Animação 3D anatômica/)).toBeTruthy();
+    fireEvent.error(video);
+    expect(video.getAttribute('src')).toBe('/hybrid15-media/dead-bug-25s.mp4');
   });
   it('segue o tempo real do vídeo e muda de fase somente quando termina', () => {
     render(<Hybrid15 />);
