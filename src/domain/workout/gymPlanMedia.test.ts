@@ -71,6 +71,20 @@ describe('Vídeos GymPlan revisados e alternativas silenciosas',()=>{
     expect(m.sequence[0].end).toBe(m.sequence[1].start);expect(m.sequence[1].end).toBe(m.duration);
     expect(video.toString('ascii',4,8)).toBe('ftyp');expect(poster.toString('ascii',8,12)).toBe('WEBP');
   });
+  it('reproduz a sequência de mobilidade em quadro largo mantendo o clipe anterior',()=>{
+    const root=resolve(process.cwd(),'public/hiit15-real');
+    const m=JSON.parse(readFileSync(resolve(root,'manifest-v8-mobility-wide.json'),'utf8'));
+    const v7=JSON.parse(readFileSync(resolve(root,'manifest-v7-mobility.json'),'utf8'));
+    expect(createHash('sha256').update(readFileSync(resolve(root,m.file))).digest('hex')).toBe(m.videoSha256);
+    expect(createHash('sha256').update(readFileSync(resolve(root,m.poster))).digest('hex')).toBe(m.posterSha256);
+    expect(m.parentSha256).toBe(v7.videoSha256);
+    expect([m.width,m.height,m.tracks]).toEqual([1466,814,1]);
+    expect(m.sequence[0].movement).toContain('braços à frente do peito');
+    expect(m.sequence[1].repeatCycles).toBe(v7.sequence[1].repeatCycles);
+    expect(m.sequence[0].end).toBe(m.sequence[1].start);
+    expect(m.sequence[1].end).toBe(m.duration);
+    expect(m.frames).toBe(m.sequence[0].frames+m.sequence[1].frames);
+  });
   it('confere hashes e pôsteres dos três novos vídeos revisados',()=>{
     const root=resolve(process.cwd(),'public/hiit15-real');
     const manifest=JSON.parse(readFileSync(resolve(root,'manifest-v6-priority.json'),'utf8'));

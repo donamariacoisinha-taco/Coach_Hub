@@ -62,7 +62,7 @@ export function hiitPlan(level: HiitLevel, stationList: readonly HiitExercise[] 
   const stations = stationList.length === 5 ? stationList : HIIT_STANDARD;
   const phases: HiitPhase[] = [
     { id: 'warm-1', kind: 'warmup', name: 'Marcha progressiva', seconds: 60, instruction: 'Comece com passos leves, aumentando aos poucos o ritmo sem salto.' },
-    { id: 'warm-2', kind: 'warmup', name: 'Mobilidade dinâmica', seconds: 60, instruction: 'Faça círculos suaves com os ombros; depois, agachamentos curtos e controlados para mobilizar quadris e tornozelos.' },
+    { id: 'warm-2', kind: 'warmup', name: 'Mobilidade dinâmica', seconds: 60, instruction: 'Mobilize os ombros alternando os braços à frente do peito (ou com círculos suaves); depois, faça agachamentos curtos e controlados.' },
     { id: 'warm-3', kind: 'warmup', name: 'Corrida leve ou marcha rápida', seconds: 60, instruction: 'Aumente gradualmente a atividade, ainda conseguindo conversar.' },
   ];
   for (const round of [1, 2]) {
