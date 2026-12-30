@@ -8,8 +8,8 @@ vi.mock('../../store/authStore',()=>({useAuthStore:(selector:(s:any)=>unknown)=>
 vi.mock('../../lib/api/exerciseApi',()=>({exerciseApi:{getExercises:mocks.getExercises,getFavorites:mocks.getFavorites}}));
 vi.mock('../../components/ExerciseReplaceScreen',()=>({ExerciseReplaceScreen:(props:any)=>{mocks.openSelector(props);return <div role="dialog" aria-label="Substituir estação">{props.availableExercises.map((x:any)=><button key={x.id} onClick={()=>props.onSelect(x)}>{x.name}</button>)}</div>;}}));
 import Funcional15,{GymPlan15CatalogCard,GymPlan15History} from './Funcional15';
-import {GymPlan15Media} from './GymPlan15Media';
-import {GYMPLAN_CHOICES,gymplanPlan,readGymplanHistory,readGymplanPreference} from '../../domain/workout/gymplan15';
+import {GymPlan15Media,GymPlan15Preview} from './GymPlan15Media';
+import {GYMPLAN_CHOICES,GYMPLAN_STANDARD,gymplanPlan,readGymplanHistory,readGymplanPreference} from '../../domain/workout/gymplan15';
 
 describe('GymPlan 15 — fluxo de preparação e treino',()=>{
  beforeEach(()=>{localStorage.clear();vi.clearAllMocks();vi.spyOn(HTMLMediaElement.prototype,'play').mockResolvedValue();vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(()=>{});});
@@ -49,6 +49,10 @@ describe('GymPlan 15 — fluxo de preparação e treino',()=>{
   expect(screen.getByLabelText('Demonstração: Passada caminhando').getAttribute('src')).toBe('/gymplan15-media/dumbbell-walking-lunge.mp4');
   expect(screen.getByTestId('funcional-completed-stations').textContent).toBe('0/10');
   fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));expect(screen.getByText('Recupere o fôlego')).toBeTruthy();
+  const recovery=screen.getByTestId('gymplan-recovery-preview');
+  expect(within(recovery).getByAltText('Prévia estática: Flexão de braços no solo').getAttribute('src')).toBe('/gymplan15-media/push-up.webp');
+  expect(within(recovery).getByText('A seguir')).toBeTruthy();
+  expect(within(recovery).getByText(/sem iniciar o próximo exercício/)).toBeTruthy();
   expect(document.querySelector('video')).toBeNull();
   fireEvent.click(screen.getByRole('button',{name:'Encerrar treino'}));
   fireEvent.click(within(screen.getByRole('group',{name:'Confirmar encerramento'})).getByRole('button',{name:'Encerrar'}));
@@ -65,6 +69,68 @@ describe('GymPlan 15 — fluxo de preparação e treino',()=>{
    expect(video.getAttribute('poster')).toBe('/gymplan15-media/dumbbell-goblet-squat.webp');
    fireEvent.error(video);expect(screen.getByAltText('Referência: Agachamento goblet').getAttribute('src')).toBe('/gymplan15-media/dumbbell-goblet-squat.webp');
    expect(screen.getByRole('link',{name:'CC0'}).getAttribute('href')).toContain('LICENSE-GymPlan-CC0.txt');
+ });
+ it('tocar miniatura abre técnica e vídeo grande controlável sem iniciar nem modificar a ficha',()=>{
+  render(<Funcional15 gymplan/>);
+  const open=screen.getByRole('button',{name:'Ver demonstração e técnica de Agachamento goblet'});
+  expect(screen.getByTestId('funcional-station-preview').querySelectorAll('button')).toHaveLength(5);
+  fireEvent.click(open);
+  const dialog=screen.getByRole('dialog',{name:'Agachamento goblet'});
+  const video=within(dialog).getByLabelText('Vídeo: Agachamento goblet') as HTMLVideoElement;
+  expect(video.getAttribute('src')).toBe('/gymplan15-media/dumbbell-goblet-squat.mp4');
+  expect(video.getAttribute('poster')).toBe('/gymplan15-media/dumbbell-goblet-squat.webp');
+  expect(video.controls&&video.muted&&video.loop&&video.playsInline&&!video.autoplay).toBe(true);
+  expect(within(dialog).getByRole('heading',{name:'Como executar'})).toBeTruthy();
+  expect(within(dialog).getByText(/Joelhos acompanham os pés/)).toBeTruthy();
+  expect(screen.queryByRole('timer')).toBeNull();
+  expect(screen.queryByRole('button',{name:'Iniciar treino · 15 min'})).toBeNull();
+  expect(localStorage.length).toBe(0);
+  fireEvent.keyDown(dialog,{key:'Escape'});
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(document.activeElement).toBe(open);
+  expect(screen.getByRole('button',{name:'Iniciar treino · 15 min'})).toBeTruthy();
+  expect(readGymplanHistory(localStorage,'gymplan-test')).toEqual([]);
+ });
+ it('prévia também abre em Editar ficha e volta ao mesmo exercício pelo teclado',()=>{
+  render(<Funcional15 gymplan/>);
+  const edit=screen.getByRole('button',{name:'Editar ficha'});
+  fireEvent.click(edit);
+  fireEvent.click(screen.getByRole('button',{name:'Detalhes de Flexão de braços no solo'}));
+  const dialog=screen.getByRole('dialog',{name:'Flexão de braços no solo'});
+  expect(within(dialog).getByLabelText('Vídeo: Flexão de braços no solo').getAttribute('src')).toBe('/gymplan15-media/push-up.mp4');
+  fireEvent.click(within(dialog).getByRole('button',{name:'Concluir'}));
+  expect(screen.getByRole('dialog',{name:'Editar ficha'})).toBeTruthy();
+  expect(document.activeElement).toBe(screen.getByRole('button',{name:'Detalhes de Flexão de braços no solo'}));
+  fireEvent.click(screen.getByRole('button',{name:'Ações de Flexão de braços no solo'}));
+  fireEvent.click(screen.getByRole('button',{name:'Ver técnica de Flexão de braços no solo'}));
+  expect(screen.getByRole('dialog',{name:'Flexão de braços no solo'})).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Concluir'}));
+  fireEvent.click(screen.getByRole('button',{name:'Concluir'}));
+  expect(document.activeElement).toBe(edit);
+  expect(localStorage.length).toBe(0);
+ });
+ it('recuperação usa exclusivamente a próxima fase real, inclusive alternativa e volta à calma',()=>{
+  const replacement=GYMPLAN_CHOICES.find(e=>e.id==='gymplan15:dumbbell-bench-press')!;
+  const plan=gymplanPlan('moderate',[GYMPLAN_STANDARD[0],replacement,...GYMPLAN_STANDARD.slice(2)]);
+  const firstRest=plan.findIndex(p=>p.kind==='rest');
+  const {unmount}=render(<GymPlan15Media phase={plan[firstRest]} nextPhase={plan[firstRest+1]} running dark/>);
+  const image=screen.getByAltText('Prévia estática: Supino reto com halteres');
+  expect(image.getAttribute('src')).toBe('/gymplan15-media/dumbbell-bench-press.webp');
+  expect(screen.getByTestId('gymplan-recovery-preview').className).toContain('bg-[#152133]');
+  expect(document.querySelector('video')).toBeNull();
+  fireEvent.error(image);expect(screen.queryByAltText('Prévia estática: Supino reto com halteres')).toBeNull();
+  expect(screen.getByText('Supino reto com halteres')).toBeTruthy();unmount();
+  const lastRest=plan.map(p=>p.kind).lastIndexOf('rest');
+  render(<GymPlan15Media phase={plan[lastRest]} nextPhase={plan[lastRest+1]} running/>);
+  expect(screen.getByAltText('Prévia estática: Rotação torácica em quatro apoios').getAttribute('src')).toBe('/gymplan15-media/quadruped-extension-rotation.webp');
+  expect(document.querySelector('video')).toBeNull();
+ });
+ it('falha no vídeo da prévia mantém imagem do próprio exercício e técnica',()=>{
+  render(<GymPlan15Preview exercise={GYMPLAN_STANDARD[0]}/>);
+  fireEvent.error(screen.getByLabelText('Vídeo: Agachamento goblet'));
+  expect(screen.getByAltText('Referência: Agachamento goblet').getAttribute('src')).toBe('/gymplan15-media/dumbbell-goblet-squat.webp');
+  expect(screen.getByRole('heading',{name:'Como executar'})).toBeTruthy();
+  expect(screen.getByRole('status').textContent).toContain('Vídeo indisponível');
  });
  it('histórico tem seção independente e sem dados fabricados',()=>{
    render(<GymPlan15History/>);
