@@ -222,7 +222,7 @@ const HistoryView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F8FA] pb-32">
+    <div className={`min-h-screen bg-[#F7F8FA] pb-32 ${activeTab==='journey'||activeTab==='charts'?'evolution-screen':''}`}>
       <header className="px-6 pt-12 pb-8">
         <p className="text-[10px] font-black text-slate-600 uppercase tracking-[0.2em] mb-1">Seus resultados</p>
         <div className="flex items-center justify-between gap-4"><h2 className="text-3xl font-bold text-slate-900 tracking-tight">Evolução</h2><button onClick={() => setActiveTab(bodyTab)} className="text-sm font-semibold text-blue-600 px-3 py-2 min-h-11 rounded-xl border border-blue-100 bg-white">Medidas e fotos</button></div>
