@@ -62,7 +62,7 @@ function EnergySetup({level,setLevel,weight,setWeight,height,setHeight,dark,weig
  </section>
 }
 
-const garminVoiceTrack=(phase:ReturnType<typeof garminPlan>[number])=>'/garmin15-audio/natural-v2/'+(phase.kind==='rest'?(phase.round===2?'final-rest':'rest'):'s'+phase.station)+'.mp3';
+const garminVoiceTrack=(phase:ReturnType<typeof garminPlan>[number])=>phase.kind==='work'&&phase.station===2?'/garmin15-audio/legraise-v1/s2-leg-raise.mp3':'/garmin15-audio/natural-v2/'+(phase.kind==='rest'?(phase.round===2?'final-rest':'rest'):'s'+phase.station)+'.mp3';
 const plan=garminPlan();
 const energyPlan=plan.map(({movement,...phase})=>phase);
 const format=(s:number)=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
@@ -80,7 +80,7 @@ function Media({move,running=true,preview=false,compact=false,dark=false}:{move:
  useEffect(()=>{const video=ref.current;if(!video)return; if(running)void video.play().catch(()=>{});else video.pause()},[running,move.name,media?.video]);
  const mediaClass=compact?"h-full w-full object-contain object-center":"max-h-[38dvh] w-full object-contain";
  return <div className={compact?"relative h-full min-h-0 w-full overflow-hidden rounded-[1.45rem] border "+(dark?"border-[#243248] bg-[#0E1A2C]":"border-[#E1E7F0] bg-[#EDF2F8]"):"min-h-32 max-h-[38dvh] overflow-hidden rounded-3xl bg-white/25"}>
-  {media?.video&&!error?<video ref={ref} key={media.video} aria-label={'Demonstração: '+move.name} src={media.video} poster={media.poster} muted loop playsInline autoPlay={running} controls={preview} onError={fail} className={mediaClass}/>:media?.poster&&!error?<img src={media.poster} onError={fail} alt={'Referência de duas posições: '+move.name} className={mediaClass}/>:<div className="grid min-h-32 place-content-center p-5 text-center text-sm"><ImageOff className="mx-auto mb-2"/><strong>Demonstração exata ainda indisponível</strong><span>Use a referência do Garmin.</span></div>}
+  {media?.video&&!error?<video ref={ref} key={media.video} aria-label={'Demonstração: '+move.name} src={media.video} poster={media.poster} muted loop playsInline autoPlay={running} controls={preview} onError={fail} className={mediaClass}/>:media?.poster&&!error?<img src={media.poster} onError={fail} alt={(move.name==='Elevação de pernas deitado'?'Referência visual: ':'Referência de duas posições: ')+move.name} className={mediaClass}/>:<div className="grid min-h-32 place-content-center p-5 text-center text-sm"><ImageOff className="mx-auto mb-2"/><strong>Demonstração exata ainda indisponível</strong><span>Use a referência do Garmin.</span></div>}
   {compact&&!fallbackUsed&&move.media?.generated&&!error&&<span aria-hidden="true" className="absolute left-2 top-2 rounded-full bg-slate-950/90 px-2 py-1 text-[10px] font-bold text-white">{move.media.approximate?'IA · APROXIMADO':'IA · DEMONSTRAÇÃO'}</span>}
  </div>
 }
