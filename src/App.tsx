@@ -1,3 +1,4 @@
+import {dashboardSectionFromPath,dashboardSectionPath} from './features/dashboard/dashboardPreferences';
 import Garmin15 from './features/workout/Garmin15';
 
 import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
@@ -75,7 +76,7 @@ const RouteLoadingFallback: React.FC = () => (
 const getPathFromState = (view: View, params: any) => {
   switch (view) {
     case 'landing': return '/';
-    case 'dashboard': return '/dashboard';
+    case 'dashboard': return dashboardSectionPath(params.dashboardSection||(params.folderId?'muscle':'home'));
     case 'hybrid15': return '/hybrid15';
     case 'hiit15': return '/hiit15';
     case 'funcional15': return '/funcional15';
@@ -101,6 +102,7 @@ const getStateFromUrl = (): NavigationState => {
   if (parts.length === 0) return { view: 'landing', params: {} };
   const view = parts[0] as View;
   const id = parts[1];
+  if(view==='dashboard')return {view,params:{dashboardSection:dashboardSectionFromPath(id)}};
   const validViews: View[] = ['auth', 'onboarding', 'dashboard', 'workout', 'preparation', 'editor', 'history', 'admin', 'profile', 'library', 'dieta', 'hybrid15', 'hiit15', 'funcional15', 'gymplan15', 'garmin15'];
   if (validViews.includes(view)) return { view, params: id ? { id } : {} };
   return { view: 'landing', params: {} };
@@ -538,7 +540,7 @@ const App: React.FC = () => {
           <main className={`flex-1 min-h-0 ${navState.view === 'workout' ? 'overflow-hidden' : 'overflow-y-auto'} no-scrollbar relative z-10 bg-transparent`}>
             <AnimatePresence mode="wait">
               <motion.div
-                key={navState.view + (navState.params.id || '')}
+                key={navState.view + (navState.params.id || '') + (navState.view==='dashboard'?(navState.params.dashboardSection||''):'')}
                 initial={{ opacity: 0, scale: 0.995, y: 10 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.995, y: -10 }}
@@ -557,7 +559,7 @@ const App: React.FC = () => {
                     {navState.view === 'landing' && <LandingPage onStart={() => navigate('auth')} onLogin={() => navigate('auth')} />}
                     {navState.view === 'auth' && <Auth onBack={() => navigate('landing')} />}
                     {navState.view === 'onboarding' && <SmartOnboarding />}
-                    {navState.view === 'dashboard' && ownerId && <Dashboard key={ownerId} ownerId={ownerId} initialFolderId={navState.params?.folderId} />}
+                    {navState.view === 'dashboard' && ownerId && <Dashboard key={ownerId} ownerId={ownerId} initialFolderId={navState.params?.folderId} section={navState.params?.dashboardSection} />}
                     {navState.view === 'workout' && <WorkoutPlayer workoutId={navState.params.id} />}
                     {navState.view === 'hybrid15' && <Hybrid15 key={session?.user?.id || 'no-session'} />}
                     {navState.view === 'hiit15' && <Hiit15 key={session?.user?.id || 'no-session'} />}
