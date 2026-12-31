@@ -1,3 +1,4 @@
+import { readTimedHistory, saveTimedHistory, hasIdentity, isDate, isCount, isStatus, isTextList, isMap, isText } from './timedHistory';
 import { GYMPLAN_VIDEO_BASE, isApprovedGymPlanVideo } from '../../lib/exercises/gymPlanMedia';
 export type HybridWeek = 1 | 2 | 3 | 4;
 export type HybridPhaseKind = 'warmup' | 'work' | 'rest' | 'round-break' | 'cooldown';
@@ -156,17 +157,12 @@ export function hybridRounds(stations: readonly string[]): number {
 }
 type HybridStorage = Pick<Storage, 'getItem' | 'setItem'>;
 const storageKey = (userId: string) => 'kyron:hybrid15:history:v1:' + encodeURIComponent(userId);
+function isHybridSession(v: unknown): v is HybridSession { return hasIdentity(v) && isDate(v.completedAt) && typeof v.week==='number' && [1,2,3,4].includes(v.week) && typeof v.alternative==='boolean' && isStatus(v.status) && isTextList(v.stations) && isCount(v.rounds) && isCount(v.effort) && isMap(v.reps,isCount) && isText(v.notes) && typeof v.discomfort==='boolean' && (v.stationNames===undefined || isMap(v.stationNames,isText)); }
 export function readHybridHistory(storage: HybridStorage, userId: string): HybridSession[] {
   if (!userId) throw new Error('Sessão indisponível.');
-  const raw = storage.getItem(storageKey(userId));
-  if (!raw) return [];
-  const rows: unknown = JSON.parse(raw);
-  if (!Array.isArray(rows)) throw new Error('Histórico local inválido.');
-  return rows as HybridSession[];
+  return readTimedHistory(storage, storageKey(userId), isHybridSession);
 }
 export function saveHybridSession(storage: HybridStorage, userId: string, session: HybridSession) {
-  const previous = readHybridHistory(storage, userId);
-  const next = [session, ...previous.filter(item => item.id !== session.id)];
-  storage.setItem(storageKey(userId), JSON.stringify(next));
-  return next;
+  if (!userId) throw new Error('Sessão indisponível.');
+  return saveTimedHistory(storage, storageKey(userId), session, isHybridSession);
 }

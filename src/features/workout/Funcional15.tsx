@@ -1,3 +1,4 @@
+import { TimedHistoryMetrics } from './TimedHistoryMetrics';
 import {SavedTimedSummary} from './SavedWorkoutSummary';
 import {useGuidedResume,GuidedResumeNotice} from './useGuidedResume';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -193,7 +194,7 @@ export function Funcional15History({gymplan=false}:{gymplan?:boolean}={}) {
     <p className="text-sm text-slate-500">Histórico neste aparelho, separado dos demais programas.</p>
     {failed ? <p role="alert" className="text-sm text-red-700">Não foi possível carregar o histórico local.</p> : records.length ? records.map(item => <details key={item.id} className="rounded-xl border border-slate-200 p-3 text-sm">
       <summary className="font-semibold text-slate-800">{new Date(item.completedAt).toLocaleString('pt-BR')} · {item.status === 'complete' ? 'Completa' : 'Parcial'}</summary>
-      <p className="mt-2 text-slate-600">{(gymplan?GYMPLAN_LEVELS:FUNCIONAL_LEVELS).find(l => l.id === item.level)?.label} · {item.completedStations}/{gymplan?GYMPLAN_WORK_STATIONS:FUNCIONAL_WORK_STATIONS} estações · esforço {item.effort}/10</p><ul className="text-slate-600">{item.names.map((n, i) => <li key={i}>{n}</li>)}</ul>
+      <p className="mt-2 text-slate-600">{(gymplan?GYMPLAN_LEVELS:FUNCIONAL_LEVELS).find(l => l.id === item.level)?.label} · {item.completedStations}/{gymplan?GYMPLAN_WORK_STATIONS:FUNCIONAL_WORK_STATIONS} estações · esforço {item.effort}/10</p><TimedHistoryMetrics record={item}/><ul className="text-slate-600">{item.names.map((n, i) => <li key={i}>{n}</li>)}</ul>
     </details>) : <p className="text-sm text-slate-600">Nenhuma sessão registrada.</p>}
   </section>;
 }

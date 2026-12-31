@@ -1,3 +1,4 @@
+import { readTimedHistory, saveTimedHistory, hasIdentity, isDate, isCount } from './timedHistory';
 import type { HybridPhase } from './hybrid15';
 export type GarminMove = {name:string; instruction:string; cue:string; media?:{video?:string;poster:string;credit:string;approximate?:string;generated?:boolean;fallback?:{video?:string;poster:string;credit:string}}; confirm?:boolean};
 export const GARMIN_MOVES:GarminMove[]=[
@@ -26,14 +27,13 @@ export function garminCue(phase:GarminPhase,remaining:number):{key:string;text:s
  if(remaining<=30)return{key:'30',text:'Metade do tempo. '+phase.movement?.cue};
  return{key:'start',text:phase.name+'. '+phase.instruction};
 }
-export type GarminSession={id:string;date:string;elapsedSeconds:number;completedStations:number;effort:number|null;calories:[number,number]|null;activeSeconds?:number;recoverySeconds?:number};
+export type GarminSession={id:string;date:string;elapsedSeconds:number;completedStations:number;effort:number|null;status?:'complete'|'partial';calories:[number,number]|null;activeSeconds?:number;recoverySeconds?:number};
+function isGarminSession(v: unknown): v is GarminSession { return hasIdentity(v) && isDate(v.date) && isCount(v.elapsedSeconds) && isCount(v.completedStations) && (v.effort===null || isCount(v.effort)); }
 export function readGarminHistory(storage:Pick<Storage,'getItem'>,user:string):GarminSession[]{
- if(!user)return [];
- const data:unknown=JSON.parse(storage.getItem('kyron:garmin15:history:v1:'+encodeURIComponent(user))||'[]');
- if(!Array.isArray(data))throw new Error('Histórico inválido.');
- return data as GarminSession[];
+  if (!user) return [];
+  return readTimedHistory(storage, 'kyron:garmin15:history:v1:'+encodeURIComponent(user), isGarminSession);
 }
 export function saveGarminSession(storage:Pick<Storage,'getItem'|'setItem'>,user:string,s:GarminSession){
- if(!user)throw new Error('Sessão indisponível.');
- storage.setItem('kyron:garmin15:history:v1:'+encodeURIComponent(user),JSON.stringify([s,...readGarminHistory(storage,user).filter(item=>item.id!==s.id)]));
+  if (!user) throw new Error('Sessão indisponível.');
+  return saveTimedHistory(storage, 'kyron:garmin15:history:v1:'+encodeURIComponent(user), s, isGarminSession);
 }

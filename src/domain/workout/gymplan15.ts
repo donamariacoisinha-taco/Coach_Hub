@@ -1,3 +1,4 @@
+import { readTimedHistory, saveTimedHistory, isStationHistory } from './timedHistory';
 import type { FuncionalExercise, FuncionalPhase, FuncionalPreference, FuncionalSession } from './funcional15';
 import type { HiitLevel } from './hiit15';
 
@@ -88,13 +89,12 @@ export function saveGymplanPreference(storage:StoragePort,user:string,pref:Funci
   if(!user)throw new Error('Sessão indisponível.');
   storage.setItem(key(user,'preferences'),JSON.stringify({level:pref.level,stations:gymplanStations(pref.stations)}));
 }
+function isGymplanSession(v: unknown): v is FuncionalSession { return isStationHistory(v); }
 export function readGymplanHistory(storage:StoragePort,user:string):FuncionalSession[]{
-  if(!user)return [];
-  const value:unknown=JSON.parse(storage.getItem(key(user,'history'))||'[]');
-  if(!Array.isArray(value))throw new Error('Histórico inválido.');
-  return value as FuncionalSession[];
+  if (!user) return [];
+  return readTimedHistory(storage, key(user,'history'), isGymplanSession);
 }
 export function saveGymplanSession(storage:StoragePort,user:string,session:FuncionalSession){
-  if(!user)throw new Error('Sessão indisponível.');
-  storage.setItem(key(user,'history'),JSON.stringify([session,...readGymplanHistory(storage,user).filter(row=>row.id!==session.id)]));
+  if (!user) throw new Error('Sessão indisponível.');
+  return saveTimedHistory(storage, key(user,'history'), session, isGymplanSession);
 }

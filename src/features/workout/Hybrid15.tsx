@@ -1,3 +1,4 @@
+import { TimedHistoryMetrics } from './TimedHistoryMetrics';
 import {SavedTimedSummary} from './SavedWorkoutSummary';
 import {useGuidedResume,GuidedResumeNotice} from './useGuidedResume';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -130,7 +131,7 @@ export function Hybrid15History() {
       {records.map(record => <details key={record.id} className="rounded-2xl border border-slate-200 p-3 text-sm">
         <summary className="cursor-pointer font-semibold text-slate-900">{new Date(record.completedAt).toLocaleString('pt-BR')} · Semana {record.week} · {record.status === 'complete' ? 'Completa' : 'Parcial'}</summary>
         <p className="mt-2 text-slate-700">{record.rounds}/2 voltas · {record.stations.length}/10 estações · esforço {record.effort}/10</p>
-        <p className="text-slate-600">Dor/desconforto: {record.discomfort ? 'Sim' : 'Não'}{record.alternative ? ' · Alternativa 35/25' : ''}</p>
+        <TimedHistoryMetrics record={record}/><p className="text-slate-600">Dor/desconforto: {record.discomfort ? 'Sim' : 'Não'}{record.alternative ? ' · Alternativa 35/25' : ''}</p>
         {record.notes && <p className="mt-2 break-words whitespace-pre-wrap text-slate-600">{record.notes}</p>}
         {Object.entries(record.reps).map(([id, count]) => <p key={id} className="text-xs text-slate-600">{record.stationNames?.[id] || hybridPlan(record.week, record.alternative).find(p => p.id === id)?.name || id} ({id.slice(1, 2)}ª volta): {count} rep.</p>)}
       </details>)}
