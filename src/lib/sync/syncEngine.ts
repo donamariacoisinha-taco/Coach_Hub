@@ -1,132 +1,120 @@
 import { offlineQueue, QueueItem } from '../offline/offlineQueue';
+import { authenticatedQueueOwner, ownsQueuedItem } from '../offline/queueIdentity';
 import { workoutApi } from '../api/workoutApi';
+import { authApi } from '../api/authApi';
 import { useAppStore } from '../../app/store/appStore';
-import {
-  bucketOperationalCount,
-  recordOperationalEvent,
-} from '../telemetry/operationalTelemetry';
+import { bucketOperationalCount, recordOperationalEvent } from '../telemetry/operationalTelemetry';
 
-const isDev = typeof import.meta !== 'undefined' ? import.meta.env.DEV : process.env.NODE_ENV === 'development';
-
-export type SyncProcessOptions = {
-  force?: boolean;
-};
+export type SyncProcessOptions = { force?: boolean };
 
 class SyncEngine {
   private isProcessing = false;
   private lastProcessTime = 0;
-  private readonly MIN_INTERVAL = 2000; // 2 seconds between automatic syncs
+  private readonly MIN_INTERVAL = 2000;
   private readonly MAX_RETRIES = 3;
+
+  private async currentOwner(): Promise<string | null> {
+    return authenticatedQueueOwner(await authApi.getSession());
+  }
 
   async processQueue(options: SyncProcessOptions = {}) {
     const now = Date.now();
-    const throttled = !options.force && (now - this.lastProcessTime < this.MIN_INTERVAL);
-    if (this.isProcessing || !navigator.onLine || throttled) {
+    const throttled = !options.force && now - this.lastProcessTime < this.MIN_INTERVAL;
+    if (this.isProcessing || !navigator.onLine || throttled) return;
+
+    // Claim BEFORE the first await (including auth/storage). Always release in the outer finally.
+    this.isProcessing = true;
+    try {
+      // The Web Locks API also serializes sync cycles in two tabs when the browser supports it.
+      // IndexedDB compare-and-set remains mandatory even without Web Locks.
+      if (navigator.locks?.request) {
+        await navigator.locks.request('kyron-offline-sync-v2', { ifAvailable: true }, async lock => {
+          if (lock) await this.processOwnedQueue(options, now);
+        });
+      } else {
+        await this.processOwnedQueue(options, now);
+      }
+    } finally {
+      this.isProcessing = false;
+      useAppStore.getState().setSyncing(false);
+    }
+  }
+
+  private async processOwnedQueue(options: SyncProcessOptions, now: number) {
+    const owner = await this.currentOwner();
+    if (!owner) {
+      useAppStore.getState().setPendingCount(0);
       return;
     }
-
-    const queue = await offlineQueue.getQueue();
+    const queue = (await offlineQueue.getQueue(owner)).filter(item => ownsQueuedItem(item, owner));
+    if (await this.currentOwner() !== owner) return;
     if (queue.length === 0) {
-      const deadLetters = await offlineQueue.getDeadLetters();
-      useAppStore.getState().setPendingCount(deadLetters.length);
+      const deadLetters = await offlineQueue.getDeadLetters(owner);
+      if (await this.currentOwner() === owner) useAppStore.getState().setPendingCount(deadLetters.length);
       return;
     }
 
     const source = options.force ? 'manual' : 'automatic';
-    recordOperationalEvent('sync_cycle_started', {
-      source,
-      countBucket: bucketOperationalCount(queue.length),
-    });
-
-    this.isProcessing = true;
+    recordOperationalEvent('sync_cycle_started', { source, countBucket: bucketOperationalCount(queue.length) });
     this.lastProcessTime = now;
     useAppStore.getState().setSyncing(true);
     useAppStore.getState().setPendingCount(queue.length);
-
-    if (isDev) console.log(`[SyncEngine] START: Processing ${queue.length} items...`);
-
-    let successCount = 0;
-    let failCount = 0;
-
+    let successCount = 0, failCount = 0;
+    let interrupted = false;
     try {
       for (const item of queue) {
-        try {
-          const { success, error, terminal } = await this.processItem(item);
-          if (success) {
-            await offlineQueue.removeFromQueue(item.id);
-            successCount++;
-            if (isDev) console.log(`[SyncEngine] SUCCESS: Item ${item.id} (${item.type})`);
-          } else {
-            failCount++;
-            item.retryCount++;
-            item.lastError = error?.message || String(error || 'Unknown error');
+        // A sign-out or account switch must not send (or penalize) the previous owner's work.
+        if (!navigator.onLine || await this.currentOwner() !== owner) { interrupted = true; break; }
+        const { success, error, terminal } = await this.processItem(item);
+        if (!navigator.onLine || await this.currentOwner() !== owner) { interrupted = true; break; }
 
-            if (terminal || item.retryCount >= this.MAX_RETRIES) {
-              const reason = terminal
-                ? `Terminal sync failure: ${item.lastError}`
-                : `Retry limit reached after ${this.MAX_RETRIES} attempts: ${item.lastError}`;
-              console.error(`[SyncEngine] DEAD_LETTER: Preserving failed item ${item.id}. ${reason}`);
-              await offlineQueue.moveToDeadLetter(item, reason);
-            } else {
-              console.warn(`[SyncEngine] RETRY: Item ${item.id} failed (${item.retryCount}/${this.MAX_RETRIES}). Error: ${item.lastError}`);
-              await offlineQueue.updateItem(item);
-            }
-          }
-        } catch (err: any) {
-          failCount++;
-          item.retryCount++;
-          item.lastError = err?.message || String(err);
-          console.error(`[SyncEngine] CRITICAL ERROR processing item ${item.id}:`, err);
-          if (item.retryCount >= this.MAX_RETRIES) {
-            await offlineQueue.moveToDeadLetter(item, `Critical processing failure: ${item.lastError}`);
-          } else {
-            await offlineQueue.updateItem(item);
-          }
+        // Use the original snapshot as a CAS token, not the mutated retry object or id alone.
+        // A new edit can have replaced this payload while the request was in flight.
+        if (success) {
+          if (await offlineQueue.removeFromQueue(item)) successCount++;
+        } else {
+          const retry = { ...item, retryCount: item.retryCount + 1, lastError: error?.message || String(error || 'Unknown error') };
+          const committed = terminal || retry.retryCount >= this.MAX_RETRIES
+            ? await offlineQueue.moveToDeadLetter(item, retry, terminal
+              ? `Terminal sync failure: ${retry.lastError}`
+              : `Retry limit reached after ${this.MAX_RETRIES} attempts: ${retry.lastError}`)
+            : await offlineQueue.updateItem(item, retry);
+          if (committed) failCount++;
         }
       }
     } finally {
-      const remaining = await offlineQueue.getQueue();
-      const deadLetters = await offlineQueue.getDeadLetters();
-      useAppStore.getState().setPendingCount(remaining.length + deadLetters.length);
-      useAppStore.getState().setSyncing(false);
-      this.isProcessing = false;
-
-      if (failCount > 0) {
-        recordOperationalEvent('sync_cycle_failed', {
-          source,
-          result: successCount > 0 ? 'partial' : 'failure',
-          countBucket: bucketOperationalCount(failCount),
-          healthLevel: deadLetters.length > 0 ? 'attention' : 'pending',
-        });
+      // Storage errors here must not strand either lock or the app's syncing state.
+      // The outer finally releases both even if a read throws.
+      const activeOwner = await this.currentOwner();
+      if (activeOwner !== owner) {
+        const active = await offlineQueue.getSnapshot(activeOwner);
+        if (await this.currentOwner() === activeOwner) useAppStore.getState().setPendingCount(active.queue.length + active.deadLetters.length);
       } else {
-        recordOperationalEvent('sync_cycle_succeeded', {
-          source,
-          result: 'success',
-          countBucket: bucketOperationalCount(successCount),
-          healthLevel: remaining.length + deadLetters.length === 0 ? 'healthy' : 'pending',
-        });
+        const remaining = await offlineQueue.getSnapshot(owner);
+        if (await this.currentOwner() === owner) useAppStore.getState().setPendingCount(remaining.queue.length + remaining.deadLetters.length);
+        if (!interrupted) {
+          if (failCount) recordOperationalEvent('sync_cycle_failed', {
+            source, result: successCount ? 'partial' : 'failure', countBucket: bucketOperationalCount(failCount), healthLevel: remaining.deadLetters.length ? 'attention' : 'pending',
+          });
+          else recordOperationalEvent('sync_cycle_succeeded', {
+            source, result: 'success', countBucket: bucketOperationalCount(successCount), healthLevel: remaining.queue.length + remaining.deadLetters.length === 0 ? 'healthy' : 'pending',
+          });
+        }
       }
-
-      if (isDev) console.log(`[SyncEngine] END: ${successCount} succeeded, ${failCount} failed. ${remaining.length} queued, ${deadLetters.length} dead-lettered.`);
     }
   }
 
   private async processItem(item: QueueItem): Promise<{ success: boolean; error?: any; terminal?: boolean }> {
     try {
-      if (item.type === 'SAVE_SET') {
-        const { error } = await workoutApi.saveSetLog(item.payload);
-        // If error is uniqueness constraint (idempotency), it's a success.
-        if (error && (error as any).code === '23505') return { success: true };
-
-        // Foreign-key violations indicate corrupted ordering or missing parent data.
-        // Preserve them for explicit reconciliation instead of discarding data.
-        if (error && (error as any).code === '23503') {
-          return { success: false, error, terminal: true };
-        }
-
-        return { success: !error, error };
+      if (item.type !== 'SAVE_SET') return { success: false, error: new Error('Tipo de operação offline não reconhecido.'), terminal: true };
+      const { error } = await workoutApi.saveSetLog(item.payload);
+      if (!error) return { success: true };
+      if ((error as any).code === '23505') {
+        // A generic uniqueness conflict is not proof the user's exact series was saved.
+        // Only an exact owned identity + values readback can acknowledge it; otherwise preserve it for retries.
+        if (await this.currentOwner() === item.payload.user_id && await workoutApi.verifySetLog(item.payload)) return { success: true };
       }
-      return { success: true };
+      return { success: false, error, terminal: (error as any).code === '23503' };
     } catch (err) {
       return { success: false, error: err };
     }

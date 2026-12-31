@@ -1,23 +1,14 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAppStore } from '../app/store/appStore';
-import { offlineQueue } from '../lib/offline/offlineQueue';
+import { useSyncStatus } from '../hooks/useSyncStatus';
 import { cacheStore } from '../lib/cache/cacheStore';
 import { Wifi, WifiOff, RefreshCw, Database, Trash2 } from 'lucide-react';
 
 export const DebugOverlay: React.FC = () => {
   const [isVisible, setIsVisible] = useState(false);
-  const { isOnline, isSyncing, pendingSyncCount } = useAppStore();
-  const [queueSize, setQueueSize] = useState(0);
-
-  useEffect(() => {
-    const updateQueue = async () => {
-      const queue = await offlineQueue.getQueue();
-      setQueueSize(queue.length);
-    };
-    const interval = setInterval(updateQueue, 2000);
-    return () => clearInterval(interval);
-  }, []);
+  const { isSyncing } = useAppStore();
+  const { isOnline, pendingCount: queueSize } = useSyncStatus();
 
   if (!isVisible) {
     return (

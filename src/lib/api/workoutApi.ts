@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 import { WorkoutCategory, WorkoutExercise, WorkoutFolder, WorkoutHistory, UserProfile, MuscleGroup, Exercise, SetConfig, normalizeMuscleGroup } from '../../types';
 import { fetchWithRetry } from '../utils';
 import { exerciseApi } from './exerciseApi';
-import { getGuestDashboard, getGuestWorkout, deleteGuestWorkout, updateGuestSessionSet } from '../guest/guestPersistence';
+import { getGuestDashboard, getGuestWorkout, deleteGuestWorkout, updateGuestSessionSet, deleteGuestHistoryEntry } from '../guest/guestPersistence';
 import { authApi, GUEST_USER_ID } from './authApi';
 import { isIncompleteSave, isMissingReplaceRpc, isReplaceRpcMissing, missingInsertColumn, omitUnavailableOptionalFlag, planInsertRetry, planKeptIds, quoteExerciseIds, rememberCapability, withoutColumn } from './workoutExerciseSave';
 import { restSecondsFromLog } from '../../domain/workout/setPersistence';
@@ -574,28 +574,43 @@ export const workoutApi = {
 
   async abandonWorkout(historyId: string) {
     if (!historyId) return;
-    
-    // Primeiro limpamos todas as dependências que podem ter chaves estrangeiras
-    const { offlineQueue } = await import('../offline/offlineQueue');
-    
-    try {
-      await Promise.all([
-        offlineQueue.clearByHistoryId(historyId),
-        supabase.from('workout_sets_log').delete().eq('history_id', historyId),
-        supabase.from('partial_workout_sessions').delete().eq('history_id', historyId)
-      ]);
-
-      // Depois abandonamos o histórico
-      const { error } = await supabase.from('workout_history').delete().eq('id', historyId);
-      if (error) {
-        console.error(`[workoutApi] Failed to delete history record ${historyId}:`, error);
-        // Se falhar a deleção por algum motivo, pelo menos garantimos que completed_at continua nulo
-        // Mas o ideal é que o ON DELETE CASCADE cuide disso se a política permitir
-      }
-    } catch (err) {
-      console.error(`[workoutApi] Error during abandonWorkout for ${historyId}:`, err);
-      throw err;
+    const owner = await authApi.getUser();
+    if (owner?.id === GUEST_USER_ID) {
+      deleteGuestHistoryEntry(historyId);
+      return;
     }
+    if (!owner?.id) throw new Error('Conecte-se à conta desta sessão antes de descartá-la.');
+    const ownerId = owner.id;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('Aguarde a conexão para descartar a sessão com segurança.');
+
+    // Both child relations have ON DELETE CASCADE in the project's schema. A single
+    // parent delete avoids deleting logs first if the history deletion then fails.
+    // RLS is retained; explicit owner filtering also protects administrative sessions.
+    const deleted = await supabase.from('workout_history').delete().eq('id', historyId).eq('user_id', ownerId).select('id');
+    if (deleted.error) throw deleted.error;
+    if (!Array.isArray(deleted.data) || deleted.data.some(row => row.id !== historyId) || deleted.data.length > 1) {
+      throw new Error('Não foi possível confirmar o descarte remoto. Os dados locais continuam preservados.');
+    }
+    // The delete may be idempotent (the previous attempt finished remotely but the
+    // response/local cleanup failed). Verify the absence of the owned parent and both
+    // dependents before discarding the matching local pending/dead-letter records.
+    const [parent, logs, partial] = await Promise.all([
+      supabase.from('workout_history').select('id').eq('id', historyId).eq('user_id', ownerId).limit(1),
+      supabase.from('workout_sets_log').select('id').eq('history_id', historyId).eq('user_id', ownerId).limit(1),
+      supabase.from('partial_workout_sessions').select('history_id').eq('history_id', historyId).eq('user_id', ownerId).limit(1),
+    ]);
+    const confirmationError = parent.error || logs.error || partial.error;
+    if (confirmationError) throw confirmationError;
+    if ([parent, logs, partial].some(result => !Array.isArray(result.data) || result.data.length)) {
+      throw new Error('O descarte ainda não está confirmado no servidor. Os dados locais continuam preservados.');
+    }
+    if ((await authApi.getUser())?.id !== ownerId) throw new Error('A conta mudou. Volte à conta da sessão para confirmar o descarte.');
+    const { offlineQueue } = await import('../offline/offlineQueue');
+    await offlineQueue.clearByHistoryId(historyId, ownerId);
+    partialCache.delete(ownerId);
+    historyCache.delete(ownerId);
+    historyCountCache.delete(ownerId);
+    dashboardReadCache.delete(ownerId);
   },
 
   async clearPartialSession(userId: string) {
@@ -1111,14 +1126,17 @@ export const workoutApi = {
       const existingId = existing.data?.[0]?.id;
       if (existingId) {
         const { created_at: _createdAt, ...updates } = currentPayload;
-        return supabase.from('workout_sets_log').update(updates).eq('id', existingId).eq('user_id', currentPayload.user_id).eq('history_id',currentPayload.history_id);
+        return supabase.from('workout_sets_log').update(updates).eq('id', existingId).eq('user_id', currentPayload.user_id).eq('history_id',currentPayload.history_id).select('id');
       }
-      return supabase.from('workout_sets_log').insert([currentPayload]);
+      return supabase.from('workout_sets_log').insert([currentPayload]).select('id');
     };
 
     while (true) {
       const result = await write();
       if (!result.error) {
+        if (!('data' in result) || !Array.isArray(result.data) || result.data.length !== 1 || !result.data[0]?.id) {
+          return { error: { message: 'A gravação não retornou uma série confirmada.' } };
+        }
         if (currentPayload.exercise_id) lastSetCache.delete(String(currentPayload.exercise_id));
         return { error: null };
       }
@@ -1127,6 +1145,26 @@ export const workoutApi = {
       stripped.add(retry.column);
       currentPayload = withoutColumn([currentPayload], retry.column)[0];
     }
+  },
+
+  /** A uniqueness conflict is idempotent only if the owned logical row and all submitted writable values agree. */
+  async verifySetLog(payload: any): Promise<boolean> {
+    const expected = rowForTable('workout_sets_log', payload);
+    const { user_id, history_id, exercise_id, set_number, client_id } = expected;
+    if (!user_id || !history_id || !exercise_id || !client_id || !Number.isInteger(Number(set_number)) || Number(set_number) < 1) return false;
+    const fields = Object.keys(expected).filter(field => field !== 'id' && field !== 'created_at');
+    const result = await supabase.from('workout_sets_log').select(fields.join(','))
+      .eq('user_id', user_id).eq('history_id', history_id).eq('exercise_id', exercise_id).eq('set_number', set_number).limit(2);
+    if (result.error || result.data?.length !== 1) return false;
+    const row = result.data[0] as unknown as Record<string, unknown>;
+    if (!row || typeof row !== 'object') return false;
+    const numericFields = new Set(['set_number', 'weight_achieved', 'reps_achieved', 'rpe', 'rest_time_actual']);
+    return fields.every(field => {
+      const wanted = expected[field], actual = row[field];
+      if (wanted === null || actual == null) return actual === wanted;
+      if (numericFields.has(field)) return Number.isFinite(Number(wanted)) && Number.isFinite(Number(actual)) && Number(wanted) === Number(actual);
+      return actual === wanted;
+    });
   },
 
   async savePlanExerciseTargets(categoryId: string, rows: { exercise_id: string; sets_json: any[] }[]) {

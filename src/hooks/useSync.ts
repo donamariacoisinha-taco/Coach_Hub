@@ -1,44 +1,30 @@
-
 import { useEffect } from 'react';
 import { syncEngine } from '../lib/sync/syncEngine';
 import { useOfflineStatus } from './useOfflineStatus';
-import { authApi, isGuestSession } from '../lib/api/authApi';
+import { useAuthStore } from '../store/authStore';
+import { authenticatedQueueOwner } from '../lib/offline/queueIdentity';
+import { useAppStore } from '../app/store/appStore';
 
 export function useSync() {
   const { isOnline } = useOfflineStatus();
+  const owner = useAuthStore(state => authenticatedQueueOwner(state.session));
 
   useEffect(() => {
-    const syncIfAuthenticated = async () => {
-      const session = await authApi.getSession();
-      if (!session || isGuestSession(session)) return;
-      await syncEngine.processQueue();
+    // Pending counts from the previous account must not linger after switching accounts.
+    useAppStore.getState().setPendingCount(0);
+  }, [owner]);
+
+  useEffect(() => {
+    if (!owner || !isOnline) return;
+    const sync = () => void syncEngine.processQueue().catch(error => {
+      console.warn('[Sync] Local queue unavailable; retry after storage or connection recovers.', error);
+    });
+    sync();
+    const interval = window.setInterval(sync, 10000);
+    window.addEventListener('focus', sync);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', sync);
     };
-    // Initial sync
-    void syncIfAuthenticated();
-
-    // Periodic sync every 10 seconds
-    const interval = setInterval(() => {
-      void syncIfAuthenticated();
-    }, 10000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
-    if (isOnline) {
-      void (async () => {
-        const session = await authApi.getSession();
-        if (session && !isGuestSession(session)) await syncEngine.processQueue();
-      })();
-    }
-  }, [isOnline]);
-
-  useEffect(() => {
-    const handleFocus = async () => {
-      const session = await authApi.getSession();
-      if (session && !isGuestSession(session)) await syncEngine.processQueue();
-    };
-    window.addEventListener('focus', handleFocus);
-    return () => window.removeEventListener('focus', handleFocus);
-  }, []);
+  }, [owner, isOnline]);
 }

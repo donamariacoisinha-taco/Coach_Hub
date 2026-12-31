@@ -4,14 +4,17 @@ import {
   bucketOperationalCount,
   recordOperationalEvent,
 } from '../telemetry/operationalTelemetry';
+import { ownsQueuedItem, queueOwner, sameQueueRevision, sameSetIdentity } from './queueIdentity';
 
 export interface QueueItem {
-  id: string; // queue item id
+  id: string;
   type: string;
   payload: any;
   timestamp: number;
   retryCount: number;
   lastError?: string;
+  /** Optional for existing IndexedDB rows; each new payload gets a fresh revision. */
+  revision?: string;
 }
 
 export interface DeadLetterItem extends QueueItem {
@@ -28,7 +31,6 @@ const DB_NAME = 'coach_offline_db';
 const STORE_NAME = 'sync_queue';
 const DEAD_LETTER_STORE_NAME = 'sync_dead_letter_queue';
 const DB_VERSION = 2;
-
 type QueueListener = () => void;
 
 const classifySyncFailure = (reason: string): string => {
@@ -40,20 +42,20 @@ const classifySyncFailure = (reason: string): string => {
 };
 
 class OfflineQueue {
-  private db: Promise<IDBPDatabase>;
+  private db: Promise<IDBPDatabase> | null = null;
   private listeners = new Set<QueueListener>();
 
-  constructor() {
-    this.db = openDB(DB_NAME, DB_VERSION, {
-      upgrade(db) {
-        if (!db.objectStoreNames.contains(STORE_NAME)) {
-          db.createObjectStore(STORE_NAME, { keyPath: 'id' });
-        }
-        if (!db.objectStoreNames.contains(DEAD_LETTER_STORE_NAME)) {
-          db.createObjectStore(DEAD_LETTER_STORE_NAME, { keyPath: 'id' });
-        }
-      },
-    });
+  /** Retry opening storage after a transient failure; do not create an unobserved rejected promise. */
+  private getDB(): Promise<IDBPDatabase> {
+    if (!this.db) {
+      this.db = openDB(DB_NAME, DB_VERSION, {
+        upgrade(db) {
+          if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          if (!db.objectStoreNames.contains(DEAD_LETTER_STORE_NAME)) db.createObjectStore(DEAD_LETTER_STORE_NAME, { keyPath: 'id' });
+        },
+      }).catch(error => { this.db = null; throw error; });
+    }
+    return this.db;
   }
 
   subscribe(listener: QueueListener): () => void {
@@ -63,154 +65,157 @@ class OfflineQueue {
 
   private emitChange(): void {
     for (const listener of this.listeners) {
-      try {
-        listener();
-      } catch {
-        // Queue persistence must not fail because a UI subscriber failed.
-      }
+      try { listener(); } catch { /* persistence must not fail due to a UI subscriber */ }
     }
   }
 
   async addToQueue(type: string, payload: any): Promise<string> {
     const id = payload?.client_id || uuidv4();
-    const item: QueueItem = {
-      id,
-      type,
-      payload,
-      timestamp: Date.now(),
-      retryCount: 0,
-    };
-    const db = await this.db;
-    await db.put(STORE_NAME, item);
+    const item: QueueItem = { id, type, payload, timestamp: Date.now(), retryCount: 0, revision: uuidv4() };
+    if (!queueOwner(item)) throw new Error('Não há uma conta válida para guardar esta série offline.');
+    const db = await this.getDB();
+    const tx = db.transaction([STORE_NAME, DEAD_LETTER_STORE_NAME], 'readwrite');
+    const queue = tx.objectStore(STORE_NAME), dead = tx.objectStore(DEAD_LETTER_STORE_NAME);
+    const [existing, failed] = await Promise.all([queue.get(id), dead.get(id)]);
+    if ((existing && !sameSetIdentity(existing, item)) || (failed && !sameSetIdentity(failed, item))) {
+      await tx.done;
+      throw new Error('Identidade offline em conflito; o registro anterior foi preservado.');
+    }
+    const prior = existing || failed;
+    if (prior) item.payload = { ...prior.payload, ...Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== undefined)) };
+    await queue.put(item);
+    // A new revision of this exact series supersedes its previous failed revision.
+    if (failed) await dead.delete(id);
+    await tx.done;
     recordOperationalEvent('sync_queue_added', { source: 'offline-queue' });
     this.emitChange();
     return id;
   }
 
-  async getQueue(): Promise<QueueItem[]> {
-    const db = await this.db;
-    return db.getAll(STORE_NAME);
+  async getQueue(owner: string | null): Promise<QueueItem[]> {
+    if (!owner) return [];
+    const db = await this.getDB();
+    return (await db.getAll(STORE_NAME)).filter(item => ownsQueuedItem(item, owner));
   }
 
-  async getSnapshot(): Promise<OfflineQueueSnapshot> {
-    const db = await this.db;
+  async getSnapshot(owner: string | null): Promise<OfflineQueueSnapshot> {
+    if (!owner) return { queue: [], deadLetters: [] };
+    const db = await this.getDB();
+    const tx = db.transaction([STORE_NAME, DEAD_LETTER_STORE_NAME], 'readonly');
     const [queue, deadLetters] = await Promise.all([
-      db.getAll(STORE_NAME) as Promise<QueueItem[]>,
-      db.getAll(DEAD_LETTER_STORE_NAME) as Promise<DeadLetterItem[]>,
+      tx.objectStore(STORE_NAME).getAll() as Promise<QueueItem[]>,
+      tx.objectStore(DEAD_LETTER_STORE_NAME).getAll() as Promise<DeadLetterItem[]>,
     ]);
-    return { queue, deadLetters };
+    await tx.done;
+    return { queue: queue.filter(item => ownsQueuedItem(item, owner)), deadLetters: deadLetters.filter(item => ownsQueuedItem(item, owner)) };
   }
 
-  async removeFromQueue(id: string): Promise<void> {
-    const db = await this.db;
-    await db.delete(STORE_NAME, id);
-    this.emitChange();
+  /** Compare-and-delete in one IndexedDB write transaction. Never acknowledge a newer payload. */
+  async removeFromQueue(expected: QueueItem): Promise<boolean> {
+    const db = await this.getDB();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const current = await tx.store.get(expected.id);
+    const matches = sameQueueRevision(current, expected);
+    if (matches) await tx.store.delete(expected.id);
+    await tx.done;
+    if (matches) this.emitChange();
+    return matches;
   }
 
-  async clearByHistoryId(historyId: string): Promise<void> {
-    const db = await this.db;
-    const items = await db.getAll(STORE_NAME);
-    const deadLetters = await db.getAll(DEAD_LETTER_STORE_NAME);
-    const toRemove = items.filter(item => item.payload?.history_id === historyId);
-    const deadLettersToRemove = deadLetters.filter(item => item.payload?.history_id === historyId);
-
+  async clearByHistoryId(historyId: string, owner: string): Promise<void> {
+    if (!owner || !historyId) throw new Error('Identidade da sessão offline ausente.');
+    const db = await this.getDB();
     const tx = db.transaction([STORE_NAME, DEAD_LETTER_STORE_NAME], 'readwrite');
-    for (const item of toRemove) {
-      await tx.objectStore(STORE_NAME).delete(item.id);
-    }
-    for (const item of deadLettersToRemove) {
-      await tx.objectStore(DEAD_LETTER_STORE_NAME).delete(item.id);
+    for (const storeName of [STORE_NAME, DEAD_LETTER_STORE_NAME]) {
+      const store = tx.objectStore(storeName);
+      const items = await store.getAll();
+      for (const item of items) {
+        if (ownsQueuedItem(item, owner) && item.payload?.history_id === historyId) await store.delete(item.id);
+      }
     }
     await tx.done;
     this.emitChange();
   }
 
-  async updateItem(item: QueueItem): Promise<void> {
-    const db = await this.db;
-    await db.put(STORE_NAME, item);
-    this.emitChange();
-  }
-
-  async moveToDeadLetter(item: QueueItem, reason: string): Promise<void> {
-    const db = await this.db;
-    const deadLetter: DeadLetterItem = {
-      ...item,
-      failedAt: Date.now(),
-      reason,
-      lastError: reason,
-    };
-    const tx = db.transaction([STORE_NAME, DEAD_LETTER_STORE_NAME], 'readwrite');
-    await tx.objectStore(DEAD_LETTER_STORE_NAME).put(deadLetter);
-    await tx.objectStore(STORE_NAME).delete(item.id);
+  /** A failed in-flight request may update retry metadata only if its original revision still exists. */
+  async updateItem(expected: QueueItem, retry: QueueItem): Promise<boolean> {
+    if (!sameSetIdentity(expected, retry) || expected.id !== retry.id) return false;
+    const db = await this.getDB();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const matches = sameQueueRevision(await tx.store.get(expected.id), expected);
+    if (matches) await tx.store.put({ ...retry, revision: expected.revision || uuidv4() });
     await tx.done;
-    recordOperationalEvent('sync_dead_lettered', {
-      source: 'offline-queue',
-      errorKind: classifySyncFailure(reason),
-    });
-    this.emitChange();
+    if (matches) this.emitChange();
+    return matches;
   }
 
-  async getDeadLetters(): Promise<DeadLetterItem[]> {
-    const db = await this.db;
-    return db.getAll(DEAD_LETTER_STORE_NAME);
-  }
-
-  async retryDeadLetter(id: string): Promise<boolean> {
-    const db = await this.db;
+  async moveToDeadLetter(expected: QueueItem, item: QueueItem, reason: string): Promise<boolean> {
+    if (!sameSetIdentity(expected, item) || expected.id !== item.id) return false;
+    const db = await this.getDB();
     const tx = db.transaction([STORE_NAME, DEAD_LETTER_STORE_NAME], 'readwrite');
-    const deadLetterStore = tx.objectStore(DEAD_LETTER_STORE_NAME);
-    const item = await deadLetterStore.get(id) as DeadLetterItem | undefined;
-    if (!item) {
-      await tx.done;
-      return false;
+    const queue = tx.objectStore(STORE_NAME), dead = tx.objectStore(DEAD_LETTER_STORE_NAME);
+    const [current, existing] = await Promise.all([queue.get(expected.id), dead.get(expected.id)]);
+    const matches = sameQueueRevision(current, expected) && (!existing || sameSetIdentity(existing, expected));
+    if (matches) {
+      await dead.put({ ...item, revision: expected.revision || uuidv4(), failedAt: Date.now(), reason, lastError: reason } satisfies DeadLetterItem);
+      await queue.delete(expected.id);
     }
-
-    const retryItem: QueueItem = {
-      id: item.id,
-      type: item.type,
-      payload: item.payload,
-      timestamp: Date.now(),
-      retryCount: 0,
-    };
-    await tx.objectStore(STORE_NAME).put(retryItem);
-    await deadLetterStore.delete(id);
     await tx.done;
-    recordOperationalEvent('sync_dead_letter_restored', {
-      source: 'offline-queue',
-      countBucket: '1',
-    });
-    this.emitChange();
-    return true;
-  }
-
-  async retryAllDeadLetters(): Promise<number> {
-    const db = await this.db;
-    const tx = db.transaction([STORE_NAME, DEAD_LETTER_STORE_NAME], 'readwrite');
-    const deadLetterStore = tx.objectStore(DEAD_LETTER_STORE_NAME);
-    const items = await deadLetterStore.getAll() as DeadLetterItem[];
-    const queueStore = tx.objectStore(STORE_NAME);
-
-    for (const item of items) {
-      const retryItem: QueueItem = {
-        id: item.id,
-        type: item.type,
-        payload: item.payload,
-        timestamp: Date.now(),
-        retryCount: 0,
-      };
-      await queueStore.put(retryItem);
-      await deadLetterStore.delete(item.id);
-    }
-
-    await tx.done;
-    if (items.length > 0) {
-      recordOperationalEvent('sync_dead_letter_restored', {
-        source: 'offline-queue',
-        countBucket: bucketOperationalCount(items.length),
-      });
+    if (matches) {
+      recordOperationalEvent('sync_dead_lettered', { source: 'offline-queue', errorKind: classifySyncFailure(reason) });
       this.emitChange();
     }
-    return items.length;
+    return matches;
+  }
+
+  async getDeadLetters(owner: string | null): Promise<DeadLetterItem[]> {
+    if (!owner) return [];
+    const db = await this.getDB();
+    return (await db.getAll(DEAD_LETTER_STORE_NAME)).filter(item => ownsQueuedItem(item, owner));
+  }
+
+  async retryDeadLetter(id: string, owner: string | null): Promise<boolean> {
+    if (!owner) return false;
+    const db = await this.getDB();
+    const tx = db.transaction([STORE_NAME, DEAD_LETTER_STORE_NAME], 'readwrite');
+    const dead = tx.objectStore(DEAD_LETTER_STORE_NAME), queue = tx.objectStore(STORE_NAME);
+    const [item, existing] = await Promise.all([dead.get(id), queue.get(id)]);
+    const allowed = Boolean(item && ownsQueuedItem(item, owner) && !existing);
+    if (allowed) {
+      await queue.put(this.retryRevision(item));
+      await dead.delete(id);
+    }
+    await tx.done;
+    if (allowed) {
+      recordOperationalEvent('sync_dead_letter_restored', { source: 'offline-queue', countBucket: '1' });
+      this.emitChange();
+    }
+    return allowed;
+  }
+
+  async retryAllDeadLetters(owner: string | null): Promise<number> {
+    if (!owner) return 0;
+    const db = await this.getDB();
+    const tx = db.transaction([STORE_NAME, DEAD_LETTER_STORE_NAME], 'readwrite');
+    const dead = tx.objectStore(DEAD_LETTER_STORE_NAME), queue = tx.objectStore(STORE_NAME);
+    let restored = 0;
+    for (const item of await dead.getAll() as DeadLetterItem[]) {
+      // Never overwrite a newer or differently-owned queued revision when retrying an old failure.
+      if (!ownsQueuedItem(item, owner) || await queue.get(item.id)) continue;
+      await queue.put(this.retryRevision(item));
+      await dead.delete(item.id);
+      restored++;
+    }
+    await tx.done;
+    if (restored) {
+      recordOperationalEvent('sync_dead_letter_restored', { source: 'offline-queue', countBucket: bucketOperationalCount(restored) });
+      this.emitChange();
+    }
+    return restored;
+  }
+
+  private retryRevision(item: DeadLetterItem): QueueItem {
+    return { id: item.id, type: item.type, payload: item.payload, timestamp: Date.now(), retryCount: 0, revision: uuidv4() };
   }
 }
 
