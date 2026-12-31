@@ -39,6 +39,19 @@ describe('Dashboard atual: aparência sem trocar ações',()=>{
   fireEvent.click(screen.getByRole('button',{name:'Minhas fichas'}));expect(fx.navigate).toHaveBeenLastCalledWith('dashboard',{dashboardSection:'muscle'});
   fireEvent.click(screen.getByRole('button',{name:/Garmin —/}));expect(fx.navigate).toHaveBeenLastCalledWith('garmin15');
  });
+ it.each(['A','B','C'] as const)('style %s puts one metrics/calendar block before today workout without duplicates',style=>{
+  saveDashboardStyle(fx.owner,style);
+  render(<Dashboard ownerId={fx.owner}/>);
+  const metrics=screen.getByRole('region',{name:'Métricas e calendário'});
+  const today=screen.getByRole('region',{name:'Treino de hoje'});
+  expect(metrics.compareDocumentPosition(today)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getAllByRole('region',{name:'Progresso semanal'})).toHaveLength(1);
+  expect(screen.getAllByRole('region',{name:'Meta semanal'})).toHaveLength(1);
+  expect(within(metrics).getByText('Dados insuficientes')).toBeTruthy();
+  expect(within(metrics).getByText('A frequência semanal ainda não está no perfil.')).toBeTruthy();
+  expect(screen.getAllByRole('heading',{name:'Métricas & Calendário'})).toHaveLength(1);
+  if(style==='C')expect(within(metrics).getByRole('button',{name:'Calendário'})).toBeTruthy();
+ });
  it('muscle route preserves folders, editing, starting and creating without fictional records',async()=>{
   saveDashboardStyle(fx.owner,'C');saveDashboardTheme(fx.owner,'dark');
   const r=render(<Dashboard ownerId={fx.owner} section="muscle"/>);
