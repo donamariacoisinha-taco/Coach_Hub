@@ -286,3 +286,22 @@ it('stale finish retry cannot remove a newer draft or touch another workout',()=
  expect(getOrCreateGuestWorkoutSession(a.id).sessionId).toBe(nextA.sessionId);
  expect(getOrCreateGuestWorkoutSession(b.id).sessionId).toBe(sessionB.sessionId);
 });
+
+it('discard then re-enter same ficha creates a fresh identity and can save',async()=>{
+ const w=make();
+ render(<WorkoutPlayer workoutId={w.id}/>);
+ const start=await screen.findByRole('button',{name:'Concluir série'});
+ await waitFor(()=>expect(!(start as HTMLButtonElement).disabled).toBe(true));
+ const discarded=getOrCreateGuestWorkoutSession(w.id).sessionId;
+ fireEvent.click(screen.getByRole('button',{name:'Sair ou encerrar treino'}));
+ fireEvent.click(screen.getByRole('button',{name:'Descartar'}));fireEvent.click(screen.getByRole('button',{name:'Confirmar descarte'}));
+ await waitFor(()=>expect(mocks.navigate).toHaveBeenCalledWith('dashboard'));
+ cleanup();
+ await openOneSet(w);
+ expect(getOrCreateGuestWorkoutSession(w.id).sessionId).not.toBe(discarded);
+ fireEvent.click(screen.getByRole('button',{name:'Finalizar sessão parcial'}));
+ await screen.findByRole('heading',{name:'Treino registrado'});
+ fireEvent.click(screen.getByRole('button',{name:'Confirmar escolha'}));
+ expect(getGuestDashboard().history).toHaveLength(1);
+ expect(getGuestDashboard().history[0].guest_session_id).not.toBe(discarded);
+},20000);

@@ -3455,6 +3455,9 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
         } else {
           localStorage.removeItem(`workout_continuity_state_${currentHistoryId}`);
           localStorage.removeItem(`guest_workout_session_${workoutId}`);
+          // A later entry into the same ficha needs a fresh sessionId, not
+          // the discarded draft cached by useSmartQuery.
+          cacheStore.clear(`workout_init_${workoutId}`);
           resetWorkout();
           navigate('dashboard');
         }
