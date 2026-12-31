@@ -249,7 +249,7 @@ export const SetCard = ({
           ...(isCompleted && !isCurrent ? [{label:'Voltar para esta série',run:()=>rollbackToSet(idx)}] : []),
         ]}/>
       )}
-      <div className={`grid w-full grid-cols-[minmax(0,1fr)_clamp(84px,30%,124px)] items-center gap-1.5 sm:gap-4 ${onOpenHistory || onOpenNote || (isCompleted && !isCurrent) ? 'pr-10 sm:pr-9' : ''}`}>
+      <div className={`grid w-full grid-cols-1 min-[430px]:grid-cols-[minmax(0,1fr)_160px] items-center gap-1.5 sm:gap-4 ${onOpenHistory || onOpenNote || (isCompleted && !isCurrent) ? 'pr-10 sm:pr-9' : ''}`}>
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-5">
           <div className="flex shrink-0 flex-col items-center">
           <motion.div 
@@ -258,10 +258,10 @@ export const SetCard = ({
             transition={isCompleted ? { type: "keyframes", ease: "easeOut", duration: 0.3 } : { type: "spring", stiffness: 450, damping: 15 }}
             className={`size-[26px] rounded-full flex items-center justify-center text-xs font-black transition-all sm:size-8 ${
               isCompleted 
-                ? "bg-emerald-500 text-white shadow-[0_0_15px_rgba(16,185,129,0.35)]" 
+                ? "bg-emerald-500 text-slate-950 shadow-[0_0_15px_rgba(16,185,129,0.35)]"
                 : isCurrent 
-                  ? "bg-[#7BA7FF] text-white shadow-md shadow-[#7BA7FF]/15 ring-2 ring-[#7BA7FF]/30" 
-                  : "bg-slate-200 text-slate-400"
+                  ? "bg-[#7BA7FF] text-slate-950 shadow-md shadow-[#7BA7FF]/15 ring-2 ring-[#7BA7FF]/30"
+                  : "bg-slate-200 text-slate-600"
             }`}
           >
             {isCompleted ? <Check size={16} strokeWidth={4} /> : idx + 1}
@@ -284,8 +284,8 @@ export const SetCard = ({
                   onKeyDown={(e) => handleKeyDown(e, commitWeight)}
                   whileFocus={{ scale: 1.15, color: "#7BA7FF" }}
                   aria-label={`Carga da série ${idx + 1}, em kg`}
-                  className={`h-10 w-full min-w-0 bg-transparent border-none px-0.5 text-center text-lg font-black tabular-nums focus:ring-0 sm:text-xl transition-colors ${
-                    isCurrent ? (focusMode ? "text-white" : "text-slate-900") : (focusMode ? "text-slate-500" : "text-slate-400")
+                  className={`h-11 w-full min-w-0 bg-transparent border-none px-0.5 text-center text-lg font-black tabular-nums focus:ring-0 sm:text-xl transition-colors ${
+                    isCurrent ? (focusMode ? "text-white" : "text-slate-900") : (focusMode ? "text-slate-300" : "text-slate-600")
                   }`}
                   onFocus={(e) => {
                     e.target.select();
@@ -312,8 +312,8 @@ export const SetCard = ({
                   onKeyDown={(e) => handleKeyDown(e, commitReps)}
                   whileFocus={{ scale: 1.15, color: "#7BA7FF" }}
                   aria-label={`Repetições da série ${idx + 1}`}
-                  className={`h-10 w-full min-w-0 bg-transparent border-none px-0.5 text-center text-lg font-black tabular-nums focus:ring-0 sm:text-xl transition-colors ${
-                    isCurrent ? (focusMode ? "text-white" : "text-slate-900") : (focusMode ? "text-slate-500" : "text-slate-400")
+                  className={`h-11 w-full min-w-0 bg-transparent border-none px-0.5 text-center text-lg font-black tabular-nums focus:ring-0 sm:text-xl transition-colors ${
+                    isCurrent ? (focusMode ? "text-white" : "text-slate-900") : (focusMode ? "text-slate-300" : "text-slate-600")
                   }`}
                   onFocus={(e) => {
                     e.target.select();
@@ -331,7 +331,7 @@ export const SetCard = ({
 
         </div>
 
-        <div data-series-effort className={`flex min-w-0 select-none flex-col items-center rounded-[14px] px-1 py-1.5 transition-colors sm:px-1.5 ${
+        <div data-series-effort className={`flex min-w-0 w-full max-w-[192px] select-none flex-col items-center rounded-[14px] px-1 py-1.5 transition-colors sm:px-1.5 ${
           focusMode 
             ? "bg-slate-900/60 backdrop-blur-md border border-slate-800/80" 
             : "bg-white/65 backdrop-blur-md border border-slate-200/50 shadow-sm"
@@ -356,12 +356,12 @@ export const SetCard = ({
                       }}
                       aria-label={`RPE ${v}${isSelected ? ' (selecionado)' : ''}`}
                       aria-pressed={isSelected}
-                      className={`flex min-h-7 min-w-0 items-center justify-center rounded-lg text-xs font-bold transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 ${
+                      className={`flex min-h-11 min-w-11 items-center justify-center rounded-lg text-xs font-bold transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 ${
                         isSelected 
-                          ? `${activeBg} text-white shadow-sm`
+                          ? `${activeBg} text-slate-950 shadow-sm`
                           : focusMode 
-                            ? "text-slate-500 hover:bg-slate-800/40 hover:text-slate-300" 
-                            : "text-slate-400 bg-slate-50/60 hover:bg-slate-100 hover:text-slate-600"
+                            ? "text-slate-300 hover:bg-slate-800/40 hover:text-white"
+                            : "text-slate-600 bg-slate-50/60 hover:bg-slate-100 hover:text-slate-900"
                       }`}
                     >
                       {v}
@@ -652,7 +652,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
 
   const getDockHeight = () => {
     if (activeDockMode === 'minimized') return '96px';
-    if (activeDockMode === 'compact') return '215px';
+    if (activeDockMode === 'compact') return 'auto';
     return '74vh';
   };
 
@@ -4065,7 +4065,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
         {!isAdvanced && (
           <div className={`shrink-0 transition-all duration-500 overflow-hidden ${isResting ? 'h-0' : 'h-auto border-b border-slate-50 bg-[#F8FAFC]'}`}>
             <div className="px-4 py-1.5 flex items-center justify-center gap-2">
-              <p className="text-[8px] font-[1000] text-slate-400 uppercase tracking-[0.2em]">
+              <p className="text-[8px] font-[1000] text-slate-600 uppercase tracking-[0.2em]">
                 {isBeginner ? "Modo Iniciante • Guiado" : "Modo Intermediário • Adaptativo"}
               </p>
             </div>
@@ -4108,9 +4108,9 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                     <TrendingUp size={12} className="stroke-[2.5]" />
                   </div>
                   <div className="flex flex-col text-left justify-center">
-                    <span className="text-[6px] font-[1000] text-slate-400 uppercase tracking-widest leading-none mb-0.5 animate-pulse">VOLUME</span>
+                    <span className="text-[6px] font-[1000] text-slate-600 uppercase tracking-widest leading-none mb-0.5 animate-pulse">VOLUME</span>
                     <span className="text-[11px] font-black tabular-nums text-slate-800 leading-none">
-                      {liveTelemetry.volume}<span className="text-[8px] font-extrabold text-slate-400 ml-0.5">kg</span>
+                      {liveTelemetry.volume}<span className="text-[8px] font-extrabold text-slate-600 ml-0.5">kg</span>
                     </span>
                   </div>
                 </div>
@@ -4132,18 +4132,18 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
 
               <div className="flex gap-2 items-center">
                 <div className="flex flex-col items-end text-right shrink-0 select-none" aria-label={`Série ${currentSet} de ${activeSetsData.length}`}>
-                  <p className="text-[7.5px] font-black text-slate-400 uppercase tracking-widest leading-none mb-0.5">Série</p>
-                  <p className="text-xs font-black tabular-nums text-slate-800 leading-none">{currentSet}<span className="text-[9px] text-slate-400 font-bold">/{activeSetsData.length}</span></p>
+                  <p className="text-[7.5px] font-black text-slate-600 uppercase tracking-widest leading-none mb-0.5">Série</p>
+                  <p className="text-xs font-black tabular-nums text-slate-800 leading-none">{currentSet}<span className="text-[9px] text-slate-600 font-bold">/{activeSetsData.length}</span></p>
                 </div>
                 
                 <div className="flex items-center gap-3">
                   <div className="flex flex-col items-end text-right shrink-0 select-none">
                      <p className="text-[7.5px] font-black text-[#7BA7FF] uppercase tracking-widest leading-none mb-0.5 animate-pulse">Treino</p>
-                     <p className="text-xs font-black tabular-nums text-slate-800 leading-none">{currentIndex + 1}<span className="text-[9px] text-slate-400 font-bold">/{exercises.length}</span></p>
+                     <p className="text-xs font-black tabular-nums text-slate-800 leading-none">{currentIndex + 1}<span className="text-[9px] text-slate-600 font-bold">/{exercises.length}</span></p>
                   </div>
 
                   <div className="flex flex-col items-end text-right shrink-0 select-none border-l border-slate-100 pl-3">
-                     <p className="text-[7.5px] font-black text-slate-400 uppercase tracking-widest leading-none mb-0.5">Tempo</p>
+                     <p className="text-[7.5px] font-black text-slate-600 uppercase tracking-widest leading-none mb-0.5">Tempo</p>
                      <p className="text-xs font-black tabular-nums text-slate-800 leading-none">{formatTime(workoutDuration)}</p>
                   </div>
                 </div>
@@ -4240,7 +4240,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-start gap-2">
                         <div className="flex flex-col min-w-0 flex-1">
-                          <span className="text-[9px] font-black text-[#7BA7FF] uppercase tracking-widest leading-none mb-1">
+                          <span className={`text-[9px] font-black uppercase tracking-widest leading-none mb-1 ${focusMode ? "text-blue-300" : "text-blue-700"}`}>
                             EX {currentIndex + 1} DE {exercises.length}
                           </span>
                           <h1 className="text-sm font-bold leading-tight truncate">
@@ -4249,11 +4249,11 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                         </div>
 
                       </div>
-                      <p className="text-[9px] text-slate-400 font-medium uppercase tracking-wider mt-1 line-clamp-1">
+                      <p className="text-[9px] text-slate-600 font-medium uppercase tracking-wider mt-1 line-clamp-1">
                         {currentEx?.muscle_group} • {getProtocolExerciseEquipment(currentEx) || 'Equipamento não informado'}
                       </p>
                       {!isAdvanced && (
-                        <p className={`text-[10px] line-clamp-1 mt-0.5 ${focusMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                        <p className={`text-[10px] line-clamp-1 mt-0.5 ${focusMode ? 'text-slate-300' : 'text-slate-600'}`}>
                           Amplitude completa.
                         </p>
                       )}
@@ -4373,7 +4373,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                 {/* BOTÃO ADICIONAR SÉRIE (ERGO) */}
                 <button 
                   onClick={handleAddSet}
-                  className="w-full py-4 border-2 border-dashed border-slate-200 rounded-2xl text-[10px] font-black text-slate-400 uppercase tracking-widest hover:border-[#7BA7FF]/30 hover:text-[#7BA7FF] transition-all flex items-center justify-center gap-2 mt-4 hover:bg-[#7BA7FF]/5 h-[56px]"
+                  className="w-full py-4 border-2 border-dashed border-slate-200 rounded-2xl text-[10px] font-black text-slate-600 uppercase tracking-widest hover:border-[#7BA7FF]/30 hover:text-[#7BA7FF] transition-all flex items-center justify-center gap-2 mt-4 hover:bg-[#7BA7FF]/5 h-[56px]"
                 >
                   <Plus size={14} /> Adicionar Série
                 </button>
@@ -4410,7 +4410,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                       <div className="flex-1 min-w-0">
                         <p className="text-[11px] font-black text-slate-900 truncate uppercase tracking-tighter">{nextEx.exercise_name}</p>
                         <div className="flex items-center gap-2 mt-0.5">
-                           <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
+                           <span className="text-[9px] font-bold text-slate-600 uppercase tracking-widest">
                             {(() => {
                               const line = previewExerciseLine(
                                 nextEx,
@@ -4422,7 +4422,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                             })()}
                            </span>
                            <div className="w-1 h-1 rounded-full bg-slate-200" />
-                           <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
+                           <span className="text-[9px] font-bold text-slate-600 uppercase tracking-widest">
                             {planSetCount(nextEx, nextEx.sets || 0)} séries
                            </span>
                         </div>
@@ -4451,7 +4451,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                       </p>
                       <button
                         onClick={() => setHintDismissed(true)}
-                        className="text-slate-300 hover:text-slate-500 transition-colors p-1 -m-1 flex-shrink-0"
+                        className="text-slate-600 hover:text-slate-900 transition-colors min-w-11 min-h-11 grid place-items-center flex-shrink-0"
                         aria-label="Dispensar dica"
                       >
                         <X size={14} />
@@ -4472,7 +4472,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                       if ('vibrate' in navigator) navigator.vibrate(10);
                     }
                   }}
-                  className="text-[10px] font-black uppercase text-slate-400 hover:text-slate-900 bg-white/70 backdrop-blur-xl border border-white/40 px-4 py-2 rounded-full tracking-[0.2em] transition-all duration-200 active:scale-95 flex items-center gap-2 disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="text-[10px] font-black uppercase text-slate-600 hover:text-slate-900 bg-white/70 backdrop-blur-xl border border-white/40 px-4 py-2 min-h-11 rounded-full tracking-[0.2em] transition-all duration-200 active:scale-95 flex items-center gap-2 disabled:opacity-30 disabled:cursor-not-allowed"
                 >
                   <ChevronLeft size={14} strokeWidth={4} /> Anterior
                 </button>
@@ -4484,7 +4484,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                       if ('vibrate' in navigator) navigator.vibrate(10);
                     }
                   }}
-                  className="text-[10px] font-black uppercase text-slate-400 hover:text-slate-900 bg-white/70 backdrop-blur-xl border border-white/40 px-4 py-2 rounded-full tracking-[0.2em] transition-all duration-200 active:scale-95 flex items-center gap-2 disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="text-[10px] font-black uppercase text-slate-600 hover:text-slate-900 bg-white/70 backdrop-blur-xl border border-white/40 px-4 py-2 min-h-11 rounded-full tracking-[0.2em] transition-all duration-200 active:scale-95 flex items-center gap-2 disabled:opacity-30 disabled:cursor-not-allowed"
                 >
                   Próximo <ChevronRight size={14} strokeWidth={4} />
                 </button>
@@ -4505,18 +4505,19 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
               onDragEnd={handleDragEnd}
               style={{
                 height: getDockHeight(),
+                maxHeight: activeDockMode === 'compact' ? '75dvh' : undefined,
               }}
               animate={{ 
                 y: (isFooterVisible || isResting || isInputFocused) ? 0 : '100%',
                 opacity: (isFooterVisible || isResting || isInputFocused) ? 1 : 0,
               }}
               transition={{ type: "spring", stiffness: 350, damping: 30 }}
-              className={`fixed bottom-0 left-0 right-0 z-50 ${activeDockMode === 'expanded' ? 'bg-white/95 backdrop-blur-3xl' : 'bg-white/85 backdrop-blur-xl'} shadow-[0_-12px_45px_rgba(15,23,42,0.12)] border-t border-white/50 px-5 pt-2 pb-8 max-w-md mx-auto rounded-t-[2.2rem] transition-colors duration-300 ${
+              className={`fixed bottom-0 left-0 right-0 z-50 ${activeDockMode === 'expanded' ? 'bg-white/95 backdrop-blur-3xl' : 'bg-white/85 backdrop-blur-xl overflow-y-auto'} shadow-[0_-12px_45px_rgba(15,23,42,0.12)] border-t border-white/50 px-5 pt-2 pb-8 max-w-md mx-auto rounded-t-[2.2rem] transition-colors duration-300 ${
                 isResting && timeLeft <= 5 && timeLeft > 0 ? 'ring-2 ring-[#7BA7FF]/30' : ''
               }`}
             >
               {/* Apple style drag handle block */}
-              <div 
+              <button type="button" aria-label="Alterar tamanho dos controles do treino"
                 onClick={() => {
                   playSensoryTone?.('click');
                   playHapticFeedback?.('light');
@@ -4528,10 +4529,10 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                     return next;
                   });
                 }}
-                className="w-full py-1.5 flex items-center justify-center cursor-pointer group shrink-0"
+                className="w-full min-h-11 flex items-center justify-center cursor-pointer group shrink-0 focus-visible:outline-2 focus-visible:outline-blue-600"
               >
-                <div className="w-12 h-1.5 rounded-full bg-slate-300 group-hover:bg-slate-400 group-active:scale-x-110 transition-all shadow-inner" />
-              </div>
+                <span className="w-12 h-1.5 rounded-full bg-slate-300 group-hover:bg-slate-400 group-active:scale-x-110 transition-all shadow-inner" aria-hidden="true" />
+              </button>
 
               {!isDockInsightVisible && hasActiveDockInsight && activeDockMode !== 'expanded' && (
                 <button
@@ -4558,13 +4559,13 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                       <button
                         onClick={dismissDockInsight}
                         aria-label="Dispensar orientação"
-                        className="pointer-events-auto absolute right-1.5 top-1.5 text-slate-400 hover:text-slate-200 transition-colors p-1"
+                        className="pointer-events-auto absolute right-1.5 top-1.5 text-slate-500 hover:text-slate-200 transition-colors min-w-11 min-h-11 grid place-items-center"
                       >
                         <X size={11} />
                       </button>
 
                       {suggestion && (
-                         <div className="flex items-center gap-1.5 text-[#7BA7FF] font-bold text-[9px] uppercase tracking-wider">
+                         <div className="flex items-center gap-1.5 text-blue-700 font-bold text-[9px] uppercase tracking-wider">
                            <Target size={10} /> {suggestion}
                          </div>
                       )}
@@ -4613,9 +4614,9 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                         )}
                       </div>
                       <div className="flex-1 min-w-0 text-left">
-                        <p className="text-[9.5px] font-[1000] uppercase text-[#7BA7FF] tracking-wide leading-none mb-0.5">A SEGUIR</p>
+                        <p className="text-[9.5px] font-[1000] uppercase text-blue-700 tracking-wide leading-none mb-0.5">A SEGUIR</p>
                         <p className="text-[11px] font-black text-slate-800 truncate leading-tight">{exercises[currentIndex + 1].exercise_name}</p>
-                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wide">{exercises[currentIndex + 1].sets || exercises[currentIndex + 1].sets_json?.length || 3} Séries • {exercises[currentIndex + 1].muscle_group}</p>
+                        <p className="text-[9px] font-bold text-slate-600 uppercase tracking-wide">{exercises[currentIndex + 1].sets || exercises[currentIndex + 1].sets_json?.length || 3} Séries • {exercises[currentIndex + 1].muscle_group}</p>
                       </div>
                     </div>
                   )}
@@ -4643,7 +4644,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                           if (pendingSetToComplete !== null) advanceWorkout(pendingSetToComplete);
                         } : handlePrimarySetAction}
                         disabled={!historyId || saving || isTransitioning || undoBusy}
-                        className="flex-1 h-11 bg-[#7BA7FF] hover:bg-[#6b97ee] hover:scale-[1.01] active:scale-[0.96] text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-100 flex items-center justify-center gap-2 shadow-md shadow-[#7BA7FF]/20"
+                        className="flex-1 h-11 bg-blue-700 hover:bg-blue-800 hover:scale-[1.01] active:scale-[0.96] text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-100 flex items-center justify-center gap-2 shadow-md shadow-[#7BA7FF]/20"
                       >
                         {saving ? (
                           <Loader2 className="w-4 h-4 animate-spin" />
@@ -4674,7 +4675,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                       }}
                     >
                       <span className="text-[9.5px] font-black uppercase tracking-[0.2em] text-slate-400 font-sans">DESCANSO</span>
-                      <span className={`text-xs font-black tracking-tight font-mono ${isResting ? 'text-[#7BA7FF] animate-pulse' : 'text-slate-400'}`}>
+                      <span className={`text-xs font-black tracking-tight font-mono ${isResting ? 'text-blue-700 animate-pulse' : 'text-slate-600'}`}>
                         {formatTime(Math.max(0, timeLeft))}
                       </span>
                     </div>
@@ -4698,9 +4699,9 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                         )}
                       </div>
                       <div className="flex-1 min-w-0 text-left">
-                        <p className="text-[9.5px] font-black uppercase text-[#7BA7FF] tracking-wide leading-none mb-0.5">A SEGUIR</p>
+                        <p className="text-[9.5px] font-black uppercase text-blue-700 tracking-wide leading-none mb-0.5">A SEGUIR</p>
                         <p className="text-xs font-black text-slate-800 truncate leading-tight">{exercises[currentIndex + 1].exercise_name}</p>
-                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wide">{exercises[currentIndex + 1].sets || exercises[currentIndex + 1].sets_json?.length || 3} Séries • {exercises[currentIndex + 1].muscle_group}</p>
+                        <p className="text-[9px] font-bold text-slate-600 uppercase tracking-wide">{exercises[currentIndex + 1].sets || exercises[currentIndex + 1].sets_json?.length || 3} Séries • {exercises[currentIndex + 1].muscle_group}</p>
                       </div>
                     </div>
                   )}
@@ -4709,21 +4710,21 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                   <div className="flex items-center justify-between bg-slate-50 border border-slate-100 rounded-xl p-1 shadow-sm">
                     <button 
                       aria-label="Reduzir descanso em 10 segundos" onClick={() => handleAdjustTimer(-10)}
-                      className="w-12 h-8 bg-white hover:bg-slate-50 text-slate-400 font-extrabold text-[9px] tracking-widest rounded-lg border border-slate-100 shadow-sm active:scale-95 transition-all flex items-center justify-center"
+                      className="w-12 h-11 bg-white hover:bg-slate-50 text-slate-600 font-extrabold text-[9px] tracking-widest rounded-lg border border-slate-100 shadow-sm active:scale-95 transition-all flex items-center justify-center"
                     >
                       -10S
                     </button>
 
                     <div className="flex flex-col items-center">
-                      <span className={`text-xl font-black tracking-tight font-mono leading-none ${isResting ? 'text-[#7BA7FF]' : 'text-slate-500'}`}>
+                      <span className={`text-xl font-black tracking-tight font-mono leading-none ${isResting ? 'text-blue-700' : 'text-slate-600'}`}>
                         {formatTime(Math.max(0, timeLeft))}
                       </span>
-                      <span className="text-[9px] font-[1000] text-slate-400 uppercase tracking-[0.15em] mt-0.5">DESCANSO</span>
+                      <span className="text-[9px] font-[1000] text-slate-600 uppercase tracking-[0.15em] mt-0.5">DESCANSO</span>
                     </div>
 
                     <button 
                       aria-label="Aumentar descanso em 10 segundos" onClick={() => handleAdjustTimer(10)}
-                      className="w-12 h-8 bg-white hover:bg-slate-50 text-slate-400 font-extrabold text-[9px] tracking-widest rounded-lg border border-slate-100 shadow-sm active:scale-95 transition-all flex items-center justify-center"
+                      className="w-12 h-11 bg-white hover:bg-slate-50 text-slate-600 font-extrabold text-[9px] tracking-widest rounded-lg border border-slate-100 shadow-sm active:scale-95 transition-all flex items-center justify-center"
                     >
                       +10S
                     </button>
@@ -4732,22 +4733,22 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                   {/* 2. PESO | REPS | RPE quick adjusting rows */}
                   {quickAdjustData && <>
                   {isResting && quickAdjustIndex !== null && <p className="text-center text-xs font-semibold text-slate-600">Ajustar próxima série · {quickAdjustIndex + 1}</p>}
-                  <div className="grid grid-cols-3 gap-2 items-center text-center">
+                  <div className="grid grid-cols-2 gap-2 items-center text-center">
                     {/* PESO */}
                     <div className="flex flex-col items-center">
-                      <span className="text-[9px] font-black uppercase tracking-[0.1em] text-slate-400 mb-0.5">Peso</span>
-                      <div className="flex items-center gap-1 bg-slate-50/80 py-0.5 px-1 rounded-xl border border-slate-100">
+                      <span className="text-[9px] font-black uppercase tracking-[0.1em] text-slate-600 mb-0.5">Peso</span>
+                      <div className="flex items-center gap-0.5 bg-slate-50/80 py-0.5 rounded-xl border border-slate-100">
                         <button 
                           onClick={() => {
                             const currentVal = quickAdjustData?.weight || 0;
                             changeQuickSet('weight', Math.max(0, currentVal - 2));
                           }}
                           aria-label="Diminuir peso em 2 kg"
-                          className="w-8 h-8 rounded-lg bg-white border border-slate-100 shadow-sm font-black text-slate-600 flex items-center justify-center hover:bg-slate-50 active:scale-90 active:bg-slate-100 transition-all"
+                          className="w-11 h-11 shrink-0 rounded-lg bg-white border border-slate-100 shadow-sm font-black text-slate-600 flex items-center justify-center hover:bg-slate-50 active:scale-90 active:bg-slate-100 transition-all"
                         >
                           -
                         </button>
-                        <span className="w-10 text-xs font-black text-slate-700 tracking-tight font-mono text-center">
+                        <span className="w-7 text-xs font-black text-slate-700 tracking-tight font-mono text-center">
                           {quickAdjustData?.weight || 0}k
                         </span>
                         <button 
@@ -4756,7 +4757,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                             changeQuickSet('weight', currentVal + 2);
                           }}
                           aria-label="Aumentar peso em 2 kg"
-                          className="w-8 h-8 rounded-lg bg-white border border-slate-100 shadow-sm font-black text-slate-600 flex items-center justify-center hover:bg-slate-50 active:scale-90 active:bg-slate-100 transition-all"
+                          className="w-11 h-11 shrink-0 rounded-lg bg-white border border-slate-100 shadow-sm font-black text-slate-600 flex items-center justify-center hover:bg-slate-50 active:scale-90 active:bg-slate-100 transition-all"
                         >
                           +
                         </button>
@@ -4765,19 +4766,19 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
 
                     {/* REPS */}
                     <div className="flex flex-col items-center">
-                      <span className="text-[9px] font-black uppercase tracking-[0.1em] text-slate-400 mb-0.5">Reps</span>
-                      <div className="flex items-center gap-1 bg-slate-50/80 py-0.5 px-1 rounded-xl border border-slate-100">
+                      <span className="text-[9px] font-black uppercase tracking-[0.1em] text-slate-600 mb-0.5">Reps</span>
+                      <div className="flex items-center gap-0.5 bg-slate-50/80 py-0.5 rounded-xl border border-slate-100">
                         <button 
                           onClick={() => {
                             const currentVal = quickAdjustData?.reps || 10;
                             changeQuickSet('reps', Math.max(1, currentVal - 1));
                           }}
                           aria-label="Diminuir uma repetição"
-                          className="w-8 h-8 rounded-lg bg-white border border-slate-100 shadow-sm font-black text-slate-600 flex items-center justify-center hover:bg-slate-50 active:scale-90 active:bg-slate-100 transition-all"
+                          className="w-11 h-11 shrink-0 rounded-lg bg-white border border-slate-100 shadow-sm font-black text-slate-600 flex items-center justify-center hover:bg-slate-50 active:scale-90 active:bg-slate-100 transition-all"
                         >
                           -
                         </button>
-                        <span className="w-8 text-xs font-black text-slate-700 tracking-tight font-mono text-center">
+                        <span className="w-7 text-xs font-black text-slate-700 tracking-tight font-mono text-center">
                           {quickAdjustData?.reps || 10}
                         </span>
                         <button 
@@ -4786,7 +4787,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                             changeQuickSet('reps', currentVal + 1);
                           }}
                           aria-label="Aumentar uma repetição"
-                          className="w-8 h-8 rounded-lg bg-white border border-slate-100 shadow-sm font-black text-slate-600 flex items-center justify-center hover:bg-slate-50 active:scale-90 active:bg-slate-100 transition-all"
+                          className="w-11 h-11 shrink-0 rounded-lg bg-white border border-slate-100 shadow-sm font-black text-slate-600 flex items-center justify-center hover:bg-slate-50 active:scale-90 active:bg-slate-100 transition-all"
                         >
                           +
                         </button>
@@ -4794,8 +4795,8 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                     </div>
 
                     {/* RPE */}
-                    <div className="flex flex-col items-center">
-                      <span className="text-[9px] font-black uppercase tracking-[0.1em] text-slate-400 mb-0.5">Esforço RPE</span>
+                    <div className="col-span-2 flex flex-col items-center">
+                      <span className="text-[9px] font-black uppercase tracking-[0.1em] text-slate-600 mb-0.5">Esforço RPE</span>
                       <div className="flex gap-0.5 bg-slate-50 p-0.5 rounded-xl border border-slate-100">
                         {[8, 9, 10].map(rpeVal => {
                           const active = (quickAdjustData?.rpe || 8) === rpeVal;
@@ -4809,10 +4810,10 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                               }}
                               aria-label={`RPE ${rpeVal}${active ? ' (selecionado)' : ''}`}
                               aria-pressed={active}
-                              className={`w-6 h-6 rounded-md text-[9px] font-black leading-none transition-all ${
+                              className={`w-11 h-11 rounded-md text-xs font-black leading-none transition-all ${
                                 active 
-                                  ? "bg-[#7BA7FF] text-white shadow-sm" 
-                                  : "text-slate-400 hover:text-slate-600"
+                                  ? "bg-blue-700 text-white shadow-sm"
+                                  : "text-slate-600 hover:text-slate-900"
                               }`}
                             >
                               {rpeVal}
@@ -4840,7 +4841,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                         if (pendingSetToComplete !== null) advanceWorkout(pendingSetToComplete);
                       } : handlePrimarySetAction}
                       disabled={!historyId || saving || isTransitioning || undoBusy}
-                      className="flex-1 h-11 bg-[#7BA7FF] hover:bg-[#6b97ee] text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-md shadow-[#7BA7FF]/25"
+                      className="flex-1 h-11 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-md shadow-[#7BA7FF]/25"
                     >
                       {saving ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -4885,21 +4886,22 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                       <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{isResting ? "AJUSTE DA PRÓXIMA SÉRIE" : "AJUSTE DA SÉRIE ATUAL"}</span>
                       <span className="text-[10px] font-bold text-slate-500 font-mono">Série {(quickAdjustIndex ?? 0) + 1}/{activeSetsData.length}</span>
                     </div>
-                    <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="grid grid-cols-2 gap-2 text-center">
                       {/* PESO */}
                       <div className="flex flex-col items-center">
                         <span className="text-[8px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1">Peso</span>
-                        <div className="flex items-center gap-1 bg-white py-0.5 px-1 rounded-xl border border-slate-100 shadow-sm">
+                        <div className="flex items-center gap-0.5 bg-white py-0.5 rounded-xl border border-slate-100 shadow-sm">
                           <button 
                             onClick={() => {
                               const currentVal = quickAdjustData?.weight || 0;
                               changeQuickSet('weight', Math.max(0, currentVal - 2));
                             }}
-                            className="w-7 h-7 rounded-lg bg-slate-50 border border-slate-100 font-bold text-slate-500 flex items-center justify-center hover:bg-slate-100"
+                            aria-label="Diminuir peso"
+                            className="w-11 h-11 rounded-lg bg-slate-50 border border-slate-100 font-bold text-slate-500 flex items-center justify-center hover:bg-slate-100"
                           >
                             -
                           </button>
-                          <span className="w-12 text-xs font-black text-slate-700 tracking-tight font-mono text-center">
+                          <span className="w-7 text-xs font-black text-slate-700 tracking-tight font-mono text-center">
                             {quickAdjustData?.weight || 0}kg
                           </span>
                           <button 
@@ -4907,7 +4909,8 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                               const currentVal = quickAdjustData?.weight || 0;
                               changeQuickSet('weight', currentVal + 2);
                             }}
-                            className="w-7 h-7 rounded-lg bg-slate-50 border border-slate-100 font-bold text-slate-500 flex items-center justify-center hover:bg-slate-100"
+                            aria-label="Aumentar peso"
+                            className="w-11 h-11 rounded-lg bg-slate-50 border border-slate-100 font-bold text-slate-500 flex items-center justify-center hover:bg-slate-100"
                           >
                             +
                           </button>
@@ -4917,17 +4920,18 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                       {/* REPS */}
                       <div className="flex flex-col items-center">
                         <span className="text-[8px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1">Reps</span>
-                        <div className="flex items-center gap-1 bg-white py-0.5 px-1 rounded-xl border border-slate-100 shadow-sm">
+                        <div className="flex items-center gap-0.5 bg-white py-0.5 rounded-xl border border-slate-100 shadow-sm">
                           <button 
                             onClick={() => {
                               const currentVal = quickAdjustData?.reps || 10;
                               changeQuickSet('reps', Math.max(1, currentVal - 1));
                             }}
-                            className="w-7 h-7 rounded-lg bg-slate-50 border border-slate-100 font-bold text-slate-400 flex items-center justify-center hover:bg-slate-100"
+                            aria-label="Diminuir repetições"
+                            className="w-11 h-11 rounded-lg bg-slate-50 border border-slate-100 font-bold text-slate-400 flex items-center justify-center hover:bg-slate-100"
                           >
                             -
                           </button>
-                          <span className="w-8 text-xs font-black text-slate-700 tracking-tight font-mono text-center">
+                          <span className="w-7 text-xs font-black text-slate-700 tracking-tight font-mono text-center">
                             {quickAdjustData?.reps || 10}
                           </span>
                           <button 
@@ -4935,7 +4939,8 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                               const currentVal = quickAdjustData?.reps || 10;
                               changeQuickSet('reps', currentVal + 1);
                             }}
-                            className="w-7 h-7 rounded-lg bg-slate-50 border border-slate-100 font-bold text-slate-400 flex items-center justify-center hover:bg-slate-100"
+                            aria-label="Aumentar repetições"
+                            className="w-11 h-11 rounded-lg bg-slate-50 border border-slate-100 font-bold text-slate-400 flex items-center justify-center hover:bg-slate-100"
                           >
                             +
                           </button>
@@ -4943,7 +4948,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                       </div>
 
                       {/* RPE */}
-                      <div className="flex flex-col items-center">
+                      <div className="col-span-2 flex flex-col items-center">
                         <span className="text-[8px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1">Esforço RPE</span>
                         <div className="flex gap-0.5 bg-white p-0.5 rounded-xl border border-slate-100 shadow-sm">
                           {[8, 9, 10].map(rpeVal => {
@@ -4956,10 +4961,11 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                                   playSensoryTone?.('click');
                                   playHapticFeedback?.('light');
                                 }}
-                                className={`w-7 h-7 rounded-lg text-xs font-black leading-none transition-all ${
+                                aria-label={`RPE ${rpeVal}`} aria-pressed={active}
+                                className={`w-11 h-11 rounded-lg text-xs font-black leading-none transition-all ${
                                   active 
-                                    ? "bg-[#7BA7FF] text-white shadow-sm" 
-                                    : "text-slate-400 hover:text-slate-600 hover:bg-slate-50"
+                                    ? "bg-blue-700 text-white shadow-sm"
+                                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
                                 }`}
                               >
                                 {rpeVal}
@@ -4976,13 +4982,13 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                   <div className="flex items-center justify-between bg-white border border-slate-100 rounded-2xl p-2 shadow-sm">
                     <button 
                       aria-label="Reduzir descanso em 10 segundos" onClick={() => handleAdjustTimer(-10)}
-                      className="w-12 h-9 bg-slate-50 hover:bg-slate-100 text-slate-400 rounded-xl flex items-center justify-center active:scale-95 transition-all font-black text-[9px] tracking-widest shadow-sm border border-slate-100"
+                      className="w-12 h-11 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-xl flex items-center justify-center active:scale-95 transition-all font-black text-[9px] tracking-widest shadow-sm border border-slate-100"
                     >
                       -10S
                     </button>
 
                     <div className="flex flex-col items-center">
-                      <span className={`text-2xl font-black font-mono leading-none tracking-tighter ${isResting ? 'text-[#7BA7FF]' : 'text-slate-700'}`}>
+                      <span className={`text-2xl font-black font-mono leading-none tracking-tighter ${isResting ? 'text-blue-700' : 'text-slate-700'}`}>
                         {formatTime(Math.max(0, timeLeft))}
                       </span>
                       <span className="text-[9px] font-[1000] text-slate-400/85 uppercase tracking-wide mt-0.5">DESCANSO ADAPTATIVO</span>
@@ -4990,7 +4996,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
 
                     <button 
                       aria-label="Aumentar descanso em 10 segundos" onClick={() => handleAdjustTimer(10)}
-                      className="w-12 h-9 bg-slate-50 hover:bg-slate-100 text-slate-400 rounded-xl flex items-center justify-center active:scale-95 transition-all font-black text-[9px] tracking-widest shadow-sm border border-slate-100"
+                      className="w-12 h-11 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-xl flex items-center justify-center active:scale-95 transition-all font-black text-[9px] tracking-widest shadow-sm border border-slate-100"
                     >
                       +10S
                     </button>
@@ -5003,7 +5009,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                       if (pendingSetToComplete !== null) advanceWorkout(pendingSetToComplete);
                     } : handlePrimarySetAction}
                     disabled={!historyId || saving || isTransitioning || undoBusy}
-                    className="w-full h-12 bg-[#7BA7FF] hover:bg-[#6b97ee] text-white rounded-xl text-xs font-[1000] uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#7BA7FF]/25 shrink-0"
+                    className="w-full h-12 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-[1000] uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#7BA7FF]/25 shrink-0"
                   >
                     {saving ? (
                       <Loader2 className="w-5 h-5 animate-spin" />
@@ -5024,7 +5030,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                         <List size={14} className="text-slate-400" />
                         <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-500">Mudar Fila ou Reordenar</h4>
                       </div>
-                      <span className="text-[9px] font-bold text-slate-400 uppercase font-mono">{exercises.length} no total</span>
+                      <span className="text-[9px] font-bold text-slate-600 uppercase font-mono">{exercises.length} no total</span>
                     </div>
 
                     <div className="space-y-2">
@@ -5425,7 +5431,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                       <div className="space-y-3">
                         <div className="flex items-center gap-2 px-1">
                           <CheckCircle2 size={12} className="text-emerald-500" strokeWidth={3} />
-                          <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Exercícios anteriores</h4>
+                          <h4 className="text-[10px] font-bold text-slate-600 uppercase tracking-[0.2em]">Exercícios anteriores</h4>
                         </div>
                         <div className="divide-y divide-slate-100">
                           {exercises.map((ex, idx) => {
@@ -5440,7 +5446,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                                     {idx + 1}
                                   </span>
                                   <div className="min-w-0">
-                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">{ex.muscle_group || 'Geral'}</p>
+                                    <p className="text-[10px] font-bold text-slate-600 uppercase tracking-[0.2em]">{ex.muscle_group || 'Geral'}</p>
                                     <span className="font-medium text-sm text-slate-500 block leading-snug break-words mt-0.5">{ex.exercise_name}</span>
                                   </div>
                                 </div>
@@ -5471,7 +5477,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                                 {currentIndex + 1}
                               </span>
                               <div className="min-w-0 flex-1">
-                                <p className="text-[10px] uppercase tracking-wide text-slate-400 font-medium leading-none mb-1">
+                                <p className="text-[10px] uppercase tracking-wide text-slate-600 font-medium leading-none mb-1">
                                   {(exercises[currentIndex]?.muscle_group || 'Geral').toUpperCase()}
                                 </p>
                                 <span className="font-semibold text-sm text-slate-900 block leading-snug break-words">{exercises[currentIndex]?.exercise_name}</span>
@@ -5564,7 +5570,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                     {/* 3. FUTURE/UPCOMING BLOCK */}
                     {exercises.filter((_, idx) => idx > currentIndex).length > 0 && (
                       <div className="space-y-3">
-                        <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] px-1">Próximos exercícios</h4>
+                        <h4 className="text-[10px] font-bold text-slate-600 uppercase tracking-[0.2em] px-1">Próximos exercícios</h4>
                         <div className="divide-y divide-slate-100">
                           {exercises.map((ex, idx) => {
                             if (idx <= currentIndex) return null;
@@ -5584,7 +5590,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                                       {idx + 1}
                                     </span>
                                     <div className="min-w-0 flex-1">
-                                      <span className="text-[10px] uppercase tracking-wide text-slate-400 font-medium leading-none block mb-1">
+                                      <span className="text-[10px] uppercase tracking-wide text-slate-600 font-medium leading-none block mb-1">
                                         {(ex.muscle_group || 'Geral').toUpperCase()}
                                       </span>
                                       <span className="text-sm font-semibold text-slate-900 block leading-snug break-words">{ex.exercise_name}</span>
@@ -5927,7 +5933,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
 
               <button
                 onClick={handleUndoDeleteSet}
-                className="bg-[#7BA7FF] hover:bg-[#6b97ee] text-white px-4 py-2 rounded-xl text-[10px] font-[1000] uppercase tracking-wider transition active:scale-95 duration-100 shadow-lg shadow-[#7BA7FF]/20"
+                className="bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-xl text-[10px] font-[1000] uppercase tracking-wider transition active:scale-95 duration-100 shadow-lg shadow-[#7BA7FF]/20"
               >
                 Desfazer
               </button>

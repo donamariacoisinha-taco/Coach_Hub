@@ -231,8 +231,8 @@ const HistoryView: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F7F8FA] pb-32">
       <header className="px-6 pt-12 pb-8">
-        <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-1">Seus resultados</p>
-        <div className="flex items-center justify-between gap-4"><h2 className="text-3xl font-bold text-slate-900 tracking-tight">Evolução</h2><button onClick={() => setActiveTab(bodyTab)} className="text-sm font-semibold text-blue-600 px-3 py-2 rounded-xl border border-blue-100 bg-white">Medidas e fotos</button></div>
+        <p className="text-[10px] font-black text-slate-600 uppercase tracking-[0.2em] mb-1">Seus resultados</p>
+        <div className="flex items-center justify-between gap-4"><h2 className="text-3xl font-bold text-slate-900 tracking-tight">Evolução</h2><button onClick={() => setActiveTab(bodyTab)} className="text-sm font-semibold text-blue-600 px-3 py-2 min-h-11 rounded-xl border border-blue-100 bg-white">Medidas e fotos</button></div>
         
         <div className="flex gap-6 mt-6 overflow-x-auto no-scrollbar border-b border-slate-100">
           {[
@@ -245,7 +245,7 @@ const HistoryView: React.FC = () => {
               key={tab.id}
               aria-pressed={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id as TabType)}
-              className={`text-sm font-semibold pb-3 pt-2 border-b-2 transition-all whitespace-nowrap ${activeTab === tab.id ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400'}`}
+              className={`text-sm font-semibold min-h-11 pb-3 pt-2 border-b-2 transition-all whitespace-nowrap ${activeTab === tab.id ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-600'}`}
             >
               {tab.label}
             </button>
@@ -285,8 +285,8 @@ const HistoryView: React.FC = () => {
                       className={`flex justify-between items-center py-8 active:bg-slate-50 transition-colors cursor-pointer ${idx !== (historyState.data || []).length - 1 ? 'border-b border-slate-100' : ''}`}
                     >
                        <div className="flex-1 min-w-0">
-                          <h4 className="text-xl font-black text-slate-900 uppercase tracking-tighter truncate pr-4">{item.category_name}</h4>
-                          <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] mt-1.5">
+                          <h4><button type="button" className="block min-h-11 max-w-full text-left text-xl font-black text-slate-900 uppercase tracking-tighter truncate pr-4 focus-visible:outline-2 focus-visible:outline-blue-600" aria-expanded={selectedWorkout===item.id} onClick={e=>{e.stopPropagation();selectedWorkout===item.id?setSelectedWorkout(null):void fetchWorkoutDetails(item)}}>{item.category_name}</button></h4>
+                          <p className="text-[9px] font-black text-slate-600 uppercase tracking-[0.2em] mt-1.5">
                             {new Date(item.completed_at!).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })} • {item.duration_minutes || '--'} min
                           </p>
                           {(() => {
@@ -374,10 +374,10 @@ const HistoryView: React.FC = () => {
                                       const values = editValues[key] || { weight: '', reps: '', rpe: '' };
                                       return (
                                         <div key={sIdx} className="space-y-1.5 bg-slate-50 border border-slate-100 rounded-2xl p-3">
-                                          <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Série {set.set_number}</span>
+                                          <span className="text-[9px] font-black text-slate-600 uppercase tracking-widest block">Série {set.set_number}</span>
                                           <div className="grid grid-cols-3 gap-1.5 pt-1">
                                             <div>
-                                              <label className="text-[7.5px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">Kg</label>
+                                              <label className="text-[7.5px] font-black text-slate-600 uppercase tracking-widest block mb-0.5">Kg</label>
                                               <input
                                                 type="number"
                                                 inputMode="decimal"
@@ -387,7 +387,7 @@ const HistoryView: React.FC = () => {
                                               />
                                             </div>
                                             <div>
-                                              <label className="text-[7.5px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">Reps</label>
+                                              <label className="text-[7.5px] font-black text-slate-600 uppercase tracking-widest block mb-0.5">Reps</label>
                                               <input
                                                 type="number"
                                                 inputMode="numeric"
@@ -397,7 +397,7 @@ const HistoryView: React.FC = () => {
                                               />
                                             </div>
                                             <div>
-                                              <label className="text-[7.5px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">RPE</label>
+                                              <label className="text-[7.5px] font-black text-slate-600 uppercase tracking-widest block mb-0.5">RPE</label>
                                               <input
                                                 type="number"
                                                 inputMode="decimal"

@@ -278,7 +278,7 @@ const SortablePrepExerciseCard: React.FC<SortablePrepExerciseCardProps> = ({
           </div>
 
           {/* Metadata: subtle separation without heavy badges */}
-          <div className="flex flex-row flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-xs text-slate-500 font-semibold">
+          <div className="flex flex-row flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-xs text-slate-600 font-semibold">
             <span className="whitespace-nowrap">{setsCount} {setsCount === 1 ? 'série' : 'séries'}</span>
             <span className="text-slate-300 font-normal">•</span>
             <span className="whitespace-nowrap">{repsPattern} reps</span>
@@ -1087,7 +1087,8 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
           <div className="flex items-center justify-between">
             <button
               onClick={goBack}
-              className="w-10 h-10 rounded-xl bg-white border border-slate-100 flex items-center justify-center text-slate-600 hover:text-slate-900 shadow-sm active:scale-95 transition-all"
+              aria-label="Voltar"
+              className="w-11 h-11 rounded-xl bg-white border border-slate-100 flex items-center justify-center text-slate-600 hover:text-slate-900 shadow-sm active:scale-95 transition-all"
             >
               <ChevronLeft size={20} />
             </button>
@@ -1100,7 +1101,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
 
             <button
               onClick={() => navigate('editor', { id: workoutId })}
-              className="w-10 h-10 rounded-xl bg-white border border-slate-100 flex items-center justify-center text-slate-600 hover:text-slate-900 shadow-sm active:scale-95 transition-all"
+              className="w-11 h-11 rounded-xl bg-white border border-slate-100 flex items-center justify-center text-slate-600 hover:text-slate-900 shadow-sm active:scale-95 transition-all"
               title="Editar ficha"
               aria-label="Editar ficha"
             >
@@ -1110,13 +1111,13 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
 
           {/* Premium Hero Section */}
           <div className="space-y-1 pt-1">
-            <span className="text-[10px] font-black tracking-widest text-[#7BA7FF]/90 uppercase">
+            <span className="text-[10px] font-black tracking-widest text-blue-700 uppercase">
               {category?.name || 'Protocolo de Alta Performance'}
             </span>
             <h1 className="text-3xl font-bold tracking-tight text-[#0F172A] leading-tight">
               {workoutName}
             </h1>
-            <p className="text-xs font-medium text-slate-400 leading-relaxed">
+            <p className="text-xs font-medium text-slate-600 leading-relaxed">
               Confira exercícios, séries, repetições, cargas e descansos planejados para esta sessão.
             </p>
           </div>
@@ -1124,15 +1125,15 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
           {/* Minimal Editorial Metrics Strip */}
           <div className="bg-white border border-slate-100 rounded-2xl p-4 flex items-center justify-around text-center shadow-[0_4px_16px_rgba(15,23,42,0.015)] divide-x divide-slate-100">
             <div className="flex-1">
-              <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tempo Est.</span>
+              <span className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider">Tempo Est.</span>
               <span className="text-sm font-bold text-slate-800 font-mono mt-0.5 block">{estimatedWorkoutMinutes} Min</span>
             </div>
             <div className="flex-1">
-              <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Séries previstas</span>
+              <span className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider">Séries previstas</span>
               <span className="text-sm font-bold text-slate-800 font-mono mt-0.5 block">{totalSetsCount} Séries</span>
             </div>
             <div className="flex-1" title="Sem dados suficientes para uma estimativa de calorias.">
-              <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Est. Gasto</span>
+              <span className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider">Est. Gasto</span>
               <output className="text-sm font-bold text-slate-800 font-mono mt-0.5 block" aria-label="Estimativa de calorias indisponível">— kcal</output>
             </div>
           </div>
@@ -1143,10 +1144,10 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
         {/* Exercises List utilizing dnd-kit */}
         <div className="mt-6 space-y-4">
           <div className="flex items-center justify-between px-1">
-            <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+            <h3 className="text-[10px] font-black text-slate-600 uppercase tracking-widest">
               Exercícios da Sessão ({exercises.length})
             </h3>
-            <span className="text-[8.5px] font-extrabold text-slate-400 uppercase tracking-widest bg-slate-100/80 py-1 px-2.5 rounded-full">
+            <span className="text-[8.5px] font-extrabold text-slate-600 uppercase tracking-widest bg-slate-100/80 py-1 px-2.5 rounded-full">
               {inProgress?'Treino em andamento':'Ordem só desta sessão'}
             </span>
           </div>
@@ -1156,7 +1157,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
               <Dumbbell size={32} className="text-slate-300 mx-auto" />
               <div className="space-y-1">
                 <h4 className="font-extrabold text-sm text-slate-800 uppercase">Lista Vazia</h4>
-                <p className="text-xs font-semibold text-slate-400">Insira exercícios para iniciar hoje.</p>
+                <p className="text-xs font-semibold text-slate-600">Insira exercícios para iniciar hoje.</p>
               </div>
               <button 
                 onClick={() => handleOpenReplace(0)}
@@ -1286,15 +1287,15 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
         {exercises.length > 0 && (
           <div className="mt-8 bg-white/70 backdrop-blur-xl border border-slate-100 rounded-2xl p-5 shadow-[0_8px_30px_rgba(15,23,42,0.02)] text-center space-y-2.5">
             <div className="space-y-0.5">
-              <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest">
+              <h2 className="text-xs font-black text-slate-600 uppercase tracking-widest">
                 {workoutName}
               </h2>
-              <p className="text-[11.5px] font-medium text-slate-500">
+              <p className="text-[11.5px] font-medium text-slate-600">
                 {totalExercises} {totalExercises === 1 ? 'exercício' : 'exercícios'} &bull; ~{estimatedWorkoutMinutes} min &bull; {uniqueMuscleGroups.length > 0 ? uniqueMuscleGroups.join(', ') : 'Treino'}
               </p>
             </div>
             <div className="h-px bg-slate-100/60 w-8 mx-auto" />
-            <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
+            <p className="text-[10px] text-slate-600 font-semibold uppercase tracking-wider">
               Reordenar os exercícios afeta somente esta sessão.
             </p>
           </div>
@@ -1302,11 +1303,11 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
           {/* Rubi Intelligence Editorial Block */}
           {exercises.length > 0 && (
             <div className="mt-6 bg-[#7BA7FF]/5 border-l-2 border-[#7BA7FF]/60 rounded-r-xl p-3.5 space-y-1">
-              <div className="flex items-center gap-1.5 text-[#7BA7FF]">
+              <div className="flex items-center gap-1.5 text-blue-700">
                 <Zap size={11} className="fill-current" />
                 <span className="text-[9px] font-black uppercase tracking-wider">Rubi Intelligence</span>
               </div>
-              <p className="text-[11px] font-medium text-slate-500 leading-relaxed">
+              <p className="text-[11px] font-medium text-slate-600 leading-relaxed">
                 {totalExercises} {totalExercises === 1 ? 'exercício' : 'exercícios'} e {totalSetsCount} {totalSetsCount === 1 ? 'série prevista' : 'séries previstas'}. {uniqueMuscleGroups.length > 0 ? 'Grupos musculares: ' + uniqueMuscleGroups.join(', ') + '.' : ''} Ajuste a ordem para esta sessão antes de iniciar.
               </p>
             </div>
@@ -1323,7 +1324,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
           <button
             onClick={handleStartWorkout}
             disabled={exercises.length === 0}
-            className="flex-1 h-[60px] bg-gradient-to-r from-[#7BA7FF] to-[#4D85FF] hover:opacity-95 disabled:bg-slate-200 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 text-white rounded-full font-black uppercase text-xs tracking-[0.25em] active:scale-[0.98] transition-all shadow-[0_8px_30px_rgba(123,167,255,0.35)] disabled:shadow-none flex items-center justify-center gap-3"
+            className="flex-1 h-[60px] bg-gradient-to-r from-[#7BA7FF] to-[#4D85FF] hover:opacity-95 disabled:bg-slate-200 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-600 text-white rounded-full font-black uppercase text-xs tracking-[0.25em] active:scale-[0.98] transition-all shadow-[0_8px_30px_rgba(123,167,255,0.35)] disabled:shadow-none flex items-center justify-center gap-3"
           >
             <Play size={14} fill="currentColor" strokeWidth={0} />
             INICIAR PROTOCOLO
@@ -1365,7 +1366,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
                 <div className="flex items-center justify-between bg-slate-50 p-4 border border-slate-100 rounded-2xl">
                   <div className="flex flex-col">
                     <span className="text-sm font-extrabold text-slate-800 uppercase text-left">Quantidade de Séries</span>
-                    <span className="text-[9px] font-bold text-slate-400 mt-1 uppercase text-left">Sets para executar</span>
+                    <span className="text-[9px] font-bold text-slate-600 mt-1 uppercase text-left">Sets para executar</span>
                   </div>
                   <div className="flex items-center gap-3 bg-white border border-slate-200 rounded-2xl p-1.5 shadow-sm">
                     <button
@@ -1388,7 +1389,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
                 <div className="flex items-center justify-between bg-slate-50 p-4 border border-slate-100 rounded-2xl">
                   <div className="flex flex-col">
                     <span className="text-sm font-extrabold text-slate-800 uppercase text-left">Repetições</span>
-                    <span className="text-[9px] font-bold text-slate-400 mt-1 uppercase text-left">Meta por série</span>
+                    <span className="text-[9px] font-bold text-slate-600 mt-1 uppercase text-left">Meta por série</span>
                   </div>
                   <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-2xl px-3.5 py-1.5 shadow-sm">
                     <input
@@ -1398,7 +1399,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
                       className="w-14 text-center font-black text-slate-800 bg-transparent border-none focus:outline-none focus:ring-0 p-0 text-base"
                       placeholder="e.g. 10"
                     />
-                    <span className="text-[10px] font-black text-slate-400 uppercase">reps</span>
+                    <span className="text-[10px] font-black text-slate-600 uppercase">reps</span>
                   </div>
                 </div>
 
@@ -1406,7 +1407,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
                 <div className="flex items-center justify-between bg-slate-50 p-4 border border-slate-100 rounded-2xl">
                   <div className="flex flex-col">
                     <span className="text-sm font-extrabold text-slate-800 uppercase text-left">Carga Target</span>
-                    <span className="text-[9px] font-bold text-slate-400 mt-1 uppercase text-left">Peso hoje em kg</span>
+                    <span className="text-[9px] font-bold text-slate-600 mt-1 uppercase text-left">Peso hoje em kg</span>
                   </div>
                   <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-2xl px-3.5 py-1.5 shadow-sm">
                     <input
@@ -1416,7 +1417,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
                       className="w-14 text-center font-black text-slate-800 bg-transparent border-none focus:outline-none focus:ring-0 p-0 text-base"
                       placeholder="0"
                     />
-                    <span className="text-[10px] font-black text-slate-400 uppercase">kg</span>
+                    <span className="text-[10px] font-black text-slate-600 uppercase">kg</span>
                   </div>
                 </div>
 
@@ -1424,7 +1425,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
                 <div className="flex items-center justify-between bg-slate-50 p-4 border border-slate-100 rounded-2xl">
                   <div className="flex flex-col">
                     <span className="text-sm font-extrabold text-slate-800 uppercase text-left">Tempo de Descanso</span>
-                    <span className="text-[9px] font-bold text-slate-400 mt-1 uppercase text-left">Intervalo pós-série</span>
+                    <span className="text-[9px] font-bold text-slate-600 mt-1 uppercase text-left">Intervalo pós-série</span>
                   </div>
                   <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-2xl px-3.5 py-1.5 shadow-sm">
                     <input
@@ -1434,7 +1435,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
                       className="w-14 text-center font-black text-slate-800 bg-transparent border-none focus:outline-none focus:ring-0 p-0 text-base"
                       placeholder="60"
                     />
-                    <span className="text-[10px] font-black text-slate-400 uppercase">s</span>
+                    <span className="text-[10px] font-black text-slate-600 uppercase">s</span>
                   </div>
                 </div>
               </div>
@@ -1478,7 +1479,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
             setAddAfterIndex(null);
             setShowExerciseSelector(true);
           }}
-          className="fixed right-6 bottom-32 z-40 w-14 h-14 bg-white/70 backdrop-blur-md border border-slate-200/60 rounded-full flex items-center justify-center text-[#7BA7FF] hover:text-[#4D85FF] hover:bg-white shadow-[0_8px_24px_rgba(15,23,42,0.08)] active:scale-95 transition-all"
+          className="fixed right-6 bottom-32 z-40 w-14 h-14 bg-white/70 backdrop-blur-md border border-slate-200/60 rounded-full flex items-center justify-center text-blue-700 hover:text-[#4D85FF] hover:bg-white shadow-[0_8px_24px_rgba(15,23,42,0.08)] active:scale-95 transition-all"
           title="Adicionar exercício rapidamente"
         >
           <Plus size={24} strokeWidth={2.5} />
