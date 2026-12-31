@@ -69,6 +69,7 @@ vi.mock('../lib/api/authApi', async () => {
 vi.mock('../lib/api/workoutApi', () => ({
   workoutApi: {
     getWorkoutHistory: vi.fn().mockResolvedValue([fixtures.parcialCorporal, fixtures.completaComCarga]),
+    getEvolutionLogs: vi.fn().mockResolvedValue([]),
     getWorkoutDetails: vi.fn((id: string) => Promise.resolve(fixtures.logsPorSessao[id] || [])),
     getExerciseList: vi.fn().mockResolvedValue([]),
     getWorkoutLogsSimple: vi.fn().mockResolvedValue([]),
@@ -104,14 +105,14 @@ describe('histórico do convidado separa tipos de sessão', () => {
     // "Peso corporal" aparece duas vezes: no selo da sessão e no peso da série.
     const marcas = await screen.findAllByText('Peso corporal');
     expect(marcas.length).toBeGreaterThanOrEqual(2);
-    await waitFor(() => expect(screen.getByText(/Volume: Peso corporal/)).toBeTruthy());
-    expect(screen.getByText(/RPE médio: 7\.0/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Volume:').parentElement?.textContent?.includes('Peso corporal')).toBeTruthy());
+    expect(screen.getByText('RPE médio:').parentElement?.textContent?.includes('7.0')).toBeTruthy();
   });
 
   it('identifica sessão com carga mensurável', async () => {
     await openSession('Treino A');
     expect(await screen.findByText('Com carga')).toBeTruthy();
-    await waitFor(() => expect(screen.getByText(/Volume: 400 kg/)).toBeTruthy());
-    expect(screen.getByText(/RPE médio: 8\.0/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Volume:').parentElement?.textContent?.includes('400 kg')).toBeTruthy());
+    expect(screen.getByText('RPE médio:').parentElement?.textContent?.includes('8.0')).toBeTruthy();
   });
 });
