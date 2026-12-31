@@ -9,7 +9,7 @@ vi.mock('../../store/authStore',()=>({useAuthStore:(s:(v:any)=>unknown)=>s({sess
 vi.mock('../../store/userStore',()=>({useUserStore:(s:(v:any)=>unknown)=>s({profile:null})}));
 import Garmin15 from './Garmin15';
 describe('Garmin: animação ilustrativa do salto lateral',()=>{
- beforeEach(()=>{localStorage.clear();vi.useFakeTimers();vi.spyOn(HTMLMediaElement.prototype,'play').mockImplementation(mocks.play);vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(mocks.pause)});
+ beforeEach(()=>{localStorage.clear();vi.useFakeTimers();vi.spyOn(HTMLMediaElement.prototype,'play').mockImplementation(mocks.play);vi.spyOn(HTMLMediaElement.prototype,'load').mockImplementation(()=>{});vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(mocks.pause)});
  afterEach(()=>{cleanup();vi.useRealTimers();vi.restoreAllMocks()});
  it('mantém a animação aprovada em ambas as voltas, silenciada, com poster, fallback original, tempo e voz',()=>{
   render(<Garmin15/>);
