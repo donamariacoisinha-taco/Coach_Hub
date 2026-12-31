@@ -14,6 +14,7 @@ import {
 } from '../exercises/exerciseFilters';
 import { isMissingRelationError, isRelationMissing, markRelationMissing, shareInflight } from './missingRelation';
 import { fetchExerciseCatalogPages } from './exerciseCatalogPagination';
+import { favoriteRevision, invalidateExerciseLibraryFavorites } from '../exercises/libraryCache';
 
 const CACHE_KEY = 'rubi_exercises_offline_cache';
 
@@ -155,7 +156,7 @@ let exerciseCatalogInflight: Promise<Exercise[]> | null = null;
 let exerciseCatalogCached: { at: number; data: Exercise[] } | null = null;
 let muscleGroupInflight: Promise<MuscleGroup[]> | null = null;
 let muscleGroupCache: { at: number; data: MuscleGroup[] } | null = null;
-const favoriteInflight = new Map<string, Promise<string[]>>();
+const favoriteInflight = new Map<string, { revision: number; request: Promise<string[]> }>();
 const favoriteCache = new Map<string, { at: number; data: string[] }>();
 
 export const exerciseApi = {
@@ -252,20 +253,28 @@ export const exerciseApi = {
     if (userId === GUEST_USER_ID) return getGuestFavoriteExerciseIds();
     const hit = favoriteCache.get(userId);
     if (hit && Date.now() - hit.at < 15000) return hit.data;
+    const revision = favoriteRevision(userId);
     const pending = favoriteInflight.get(userId);
-    if (pending) return pending;
-    const request = this.loadFavorites(userId).finally(() => favoriteInflight.delete(userId));
-    favoriteInflight.set(userId, request);
+    if (pending?.revision === revision) return pending.request;
+    const request = this.loadFavorites(userId, revision).then((favorites) => {
+      // Ignore results of a read that began before a saved favorite edit.
+      return revision === favoriteRevision(userId) ? favorites : this.getFavorites(userId);
+    }).finally(() => {
+      if (favoriteInflight.get(userId)?.request === request) favoriteInflight.delete(userId);
+    });
+    favoriteInflight.set(userId, { revision, request });
     return request;
   },
 
-  async loadFavorites(userId: string) {
+  async loadFavorites(userId: string, revision = favoriteRevision(userId)) {
     try {
       const { data, error } = await supabase.from('user_favorite_exercises').select('exercise_id').eq('user_id', userId);
       if (error) throw error;
       const favList = (data || []).map(f => f.exercise_id);
-      localStorage.setItem(`rubi_favorites_cache_${userId}`, JSON.stringify(favList));
-      favoriteCache.set(userId, { at: Date.now(), data: favList });
+      if (revision === favoriteRevision(userId)) {
+        try { localStorage.setItem(`rubi_favorites_cache_${userId}`, JSON.stringify(favList)); } catch { /* offline cache optional */ }
+        favoriteCache.set(userId, { at: Date.now(), data: favList });
+      }
       return favList;
     } catch (err) {
       console.warn('[ExerciseApi] Failed to fetch favorites from Supabase, returning cache or empty list.', err);
@@ -280,18 +289,29 @@ export const exerciseApi = {
   },
 
   async toggleFavorite(userId: string, exerciseId: string, isFavorite: boolean) {
-    favoriteCache.delete(userId);
     if (userId === GUEST_USER_ID) {
       toggleGuestFavoriteExercise(exerciseId, isFavorite);
-      return;
-    }
-    if (isFavorite) {
-      const { error } = await supabase.from('user_favorite_exercises').delete().eq('user_id', userId).eq('exercise_id', exerciseId);
-      if (error) throw error;
     } else {
-      const { error } = await supabase.from('user_favorite_exercises').insert([{ user_id: userId, exercise_id: exerciseId }]);
-      if (error) throw error;
+      if (isFavorite) {
+        const { error } = await supabase.from('user_favorite_exercises').delete().eq('user_id', userId).eq('exercise_id', exerciseId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from('user_favorite_exercises').insert([{ user_id: userId, exercise_id: exerciseId }]);
+        if (error) throw error;
+      }
+      // Preserve a known offline favorite snapshot after the committed change.
+      try {
+        const key = `rubi_favorites_cache_${userId}`;
+        const snapshot = JSON.parse(localStorage.getItem(key) || 'null');
+        if (Array.isArray(snapshot)) {
+          const favorites = new Set<string>(snapshot);
+          if (isFavorite) favorites.delete(exerciseId); else favorites.add(exerciseId);
+          localStorage.setItem(key, JSON.stringify([...favorites]));
+        }
+      } catch { /* cache is optional */ }
     }
+    favoriteCache.delete(userId);
+    invalidateExerciseLibraryFavorites(userId);
   },
 
   async isAdmin(userId: string) {

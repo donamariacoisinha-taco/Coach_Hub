@@ -3,8 +3,9 @@ import React from 'react';
 import { Exercise } from '../types';
 import { motion } from 'motion/react';
 import { useExercisePreview } from '../context/ExercisePreviewContext';
-import { Replace, Info, Heart, Check, Play } from 'lucide-react';
-import { isApprovedGymPlanVideo, approvedGymPlanLocalMedia } from '../lib/exercises/gymPlanMedia';
+import { Replace, Info, Heart, Check, Play, Dumbbell } from 'lucide-react';
+import { isApprovedGymPlanVideo } from '../lib/exercises/gymPlanMedia';
+import { useCatalogExerciseMedia } from '../lib/exercises/catalogMedia';
 
 interface ExerciseListItemProps {
   exercise: Exercise;
@@ -25,9 +26,7 @@ export const ExerciseListItem: React.FC<ExerciseListItemProps> = ({
 }) => {
   const { openExercisePreview } = useExercisePreview();
   const approvedGymPlan = isApprovedGymPlanVideo(exercise.video_url);
-  const local = approvedGymPlanLocalMedia(exercise.video_url);
-  const realImage = exercise.image_url || exercise.static_frame_url || local?.poster;
-  const genericImage = 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=100&h=100&auto=format&fit=crop';
+  const media = useCatalogExerciseMedia(exercise);
 
   return (
     <motion.div
@@ -40,20 +39,20 @@ export const ExerciseListItem: React.FC<ExerciseListItemProps> = ({
         isSelected ? 'bg-slate-50' : ''
       }`}
     >
-      <button type="button" aria-label={'Ver demonstração: ' + exercise.name}
+      <button type="button" disabled={!media.available} aria-label={(media.available ? 'Ver demonstração: ' : 'Demonstração indisponível: ') + exercise.name}
         onClick={(e) => {
           e.stopPropagation();
           openExercisePreview(
             exercise.name || "",
-            realImage || (approvedGymPlan ? '' : genericImage),
-            exercise.muscle_group || "", exercise.video_url
+            media.image,
+            exercise.muscle_group || "", media.video
           );
         }}
         className="relative w-[84px] h-14 bg-slate-50 rounded-xl overflow-hidden flex items-center justify-center p-2 shrink-0 hover:scale-[1.05] active:scale-95 transition-all cursor-zoom-in z-10"
       >
-        {!realImage && approvedGymPlan
-          ? <Play aria-hidden="true" className="size-6 text-blue-700" />
-          : <img src={realImage || genericImage} alt="" className="w-full h-full object-contain mix-blend-multiply" referrerPolicy="no-referrer" />}
+        {media.image ? <img src={media.image} alt="" className="w-full h-full object-contain mix-blend-multiply" referrerPolicy="no-referrer" loading="lazy" decoding="async" onError={media.onImageError} />
+          : media.video ? <Play aria-hidden="true" className="size-6 text-blue-700" />
+          : <span className="text-slate-500 flex flex-col items-center gap-0.5"><Dumbbell aria-hidden="true" className="size-5" /><span className="text-[8px] leading-none font-semibold">Sem mídia</span></span>}
         {isFavorite && (
           <div className="absolute top-1 right-1 text-amber-500">
             <Heart size={10} fill="currentColor" />
@@ -63,7 +62,7 @@ export const ExerciseListItem: React.FC<ExerciseListItemProps> = ({
       
       <div className="flex-1 min-w-0">
         <h4 className="text-[15px] font-bold text-slate-900 leading-tight line-clamp-2">
-          {exercise.name}
+          <button type="button" aria-label={`Selecionar ${exercise.name}`} onClick={e=>{ e.stopPropagation(); if ('vibrate' in navigator) navigator.vibrate(10); onSelect(exercise); }} className="text-left rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">{exercise.name}</button>
         </h4>
         <div className="flex items-center gap-2 mt-1">
           <span className="text-[9px] font-black text-blue-600 uppercase tracking-widest">

@@ -13,6 +13,8 @@ import { authApi, isGuestSession } from './lib/api/authApi';
 import { workoutApi } from './lib/api/workoutApi';
 import { profileApi } from './lib/api/profileApi';
 import { exerciseApi } from './lib/api/exerciseApi';
+import { exerciseLibraryCacheKey } from './lib/exercises/libraryCache';
+import { loadExerciseLibrary as loadScopedExerciseLibrary } from './lib/exercises/loadExerciseLibrary';
 import { usePrefetch } from './hooks/usePrefetch';
 import { imagePrefetcher } from './lib/utils/imagePrefetcher';
 import { cacheStore } from './lib/cache/cacheStore';
@@ -442,18 +444,10 @@ const App: React.FC = () => {
                     showLabel={true}
                     isActive={navState.view === 'library'}
                     onClick={() => navigate('library')}
-                    onMouseEnter={() => prefetch('exercise_library', async () => {
-                      void loadExerciseLibrary();
-                      const user = await authApi.getUser();
-                      if (!user) return null;
-                      const [exercises, muscleGroups, favorites, isAdminUser] = await Promise.all([
-                        exerciseApi.getExercises(),
-                        exerciseApi.getMuscleGroups(),
-                        exerciseApi.getFavorites(user.id),
-                        exerciseApi.isAdmin(user.id)
-                      ]);
-                      return { exercises, muscleGroups, favorites: new Set(favorites), isAdmin: isAdminUser };
-                    })}
+                    onMouseEnter={() => session?.user?.id && prefetch(exerciseLibraryCacheKey(session.user.id), async () => {
+                        void loadExerciseLibrary();
+                        return loadScopedExerciseLibrary(session.user.id);
+                      })}
                   />
                   
                   <NavItem 
@@ -546,7 +540,7 @@ const App: React.FC = () => {
                     {navState.view === 'preparation' && <WorkoutPreparation workoutId={navState.params.id} />}
                     {navState.view === 'editor' && <WorkoutEditor workoutId={navState.params.id} />}
                     {navState.view === 'history' && <HistoryView />}
-                    {navState.view === 'library' && <ExerciseLibrary />}
+                    {navState.view === 'library' && session?.user?.id && <ExerciseLibrary key={session.user.id} ownerId={session.user.id} />}
                     {navState.view === 'dieta' && <MinhaDieta />}
                     {navState.view === 'profile' && <ProfileViewV2 />}
                     {navState.view === 'admin' && (
@@ -584,17 +578,9 @@ const App: React.FC = () => {
                         const sess = await authApi.getSession();
                         return sess?.user ? workoutApi.getDashboardData(sess.user.id) : null;
                       });
-                      if (item.id === 'library') prefetch('exercise_library', async () => {
+                      if (item.id === 'library') session?.user?.id && prefetch(exerciseLibraryCacheKey(session.user.id), async () => {
                         void loadExerciseLibrary();
-                        const user = await authApi.getUser();
-                        if (!user) return null;
-                        const [exercises, muscleGroups, favorites, isAdminUser] = await Promise.all([
-                          exerciseApi.getExercises(),
-                          exerciseApi.getMuscleGroups(),
-                          exerciseApi.getFavorites(user.id),
-                          exerciseApi.isAdmin(user.id)
-                        ]);
-                        return { exercises, muscleGroups, favorites: new Set(favorites), isAdmin: isAdminUser };
+                        return loadScopedExerciseLibrary(session.user.id);
                       });
                       if (item.id === 'history') prefetch('history_data', async () => {
                         void loadHistory();
