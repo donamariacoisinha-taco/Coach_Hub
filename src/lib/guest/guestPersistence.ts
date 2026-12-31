@@ -283,20 +283,20 @@ export const createGuestFolder = (name: string) => {
 };
 
 /** Cria uma ficha nova no armazenamento local do convidado (Editor de Treino → "Criar Nova"). */
-export const createGuestWorkout = (payload: {
+type GuestWorkoutPayload = {
   name: string;
   description?: string;
   folder_id?: string | null;
   exercises: any[];
-}) => {
-  const dashboard = getGuestDashboard();
+};
+const buildGuestWorkout = (dashboard: GuestDashboard, payload: GuestWorkoutPayload, fixedId?: string) => {
   const folderId = resolveGuestFolderId(dashboard, payload.folder_id);
   const now = Date.now();
   // Sufixo aleatório evita colisão de id quando várias fichas de um mesmo
   // protocolo são criadas em sequência rápida (mesmo milissegundo).
-  const id = `guest-workout-${now}-${Math.random().toString(36).slice(2, 8)}`;
+  const id = fixedId || `guest-workout-${now}-${Math.random().toString(36).slice(2, 8)}`;
   const exercises = (payload.exercises || []).map((exercise: any, index: number) => normalizeGuestExerciseSets({
-    id: exercise.id || `guest-exercise-${now}-${index}`,
+    id: exercise.id || (fixedId?`guest-exercise-${fixedId}-${index}`:`guest-exercise-${now}-${index}`),
     category_id: id,
     exercise_id: exercise.exercise_id || `guest-catalog-${index}`,
     exercise_name_snapshot: exercise.exercise_name || exercise.exercise_name_snapshot,
@@ -319,6 +319,12 @@ export const createGuestWorkout = (payload: {
     exercises_count: exercises.length,
     exercises,
   };
+  return workout;
+};
+
+export const createGuestWorkout = (payload: GuestWorkoutPayload) => {
+  const dashboard = getGuestDashboard();
+  const workout = buildGuestWorkout(dashboard, payload);
   dashboard.workouts = [workout, ...dashboard.workouts];
   persistGuestDashboard(dashboard);
   return workout;
@@ -352,14 +358,44 @@ export const deleteGuestWorkout = (workoutId: string) => {
   persistGuestDashboard(dashboard);
 };
 
+const newGuestSessionId = () => typeof globalThis.crypto?.randomUUID === 'function'
+  ? globalThis.crypto.randomUUID()
+  : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+const guestDraftKey = (workoutId: string) => `guest_workout_session_${workoutId}`;
+const guestDraftCleanupKeys = (workoutId: string) => [
+  `workout_continuity_state_guest-history-${workoutId}`,
+  `workout_session_temp_${workoutId}`,
+  `workout_rest_start_${workoutId}`,
+  `workout_rest_time_left_${workoutId}`,
+  `kyron:finish-choice:guest-history-${workoutId}`,
+];
+
 export const getOrCreateGuestWorkoutSession = (workoutId: string) => {
-  const key = `guest_workout_session_${workoutId}`;
+  const key = guestDraftKey(workoutId);
   const existing = readJson<any>(key);
-  if (existing) return existing;
+  if (existing) {
+    if (!existing.sessionId) {
+      // Migrate an active legacy draft once; historyId remains the continuity key.
+      existing.sessionId = newGuestSessionId();
+      localStorage.setItem(key, JSON.stringify(existing));
+    }
+    if (!getGuestDashboard().history.some(row => row.guest_session_id === existing.sessionId && row.workout_id === workoutId)) {
+      return existing;
+    }
+    // A successful primary commit may have survived an interrupted cleanup.
+    // Never resume its completed sets as a new session.
+    guestDraftCleanupKeys(workoutId).forEach(key => localStorage.removeItem(key));
+    localStorage.removeItem(key);
+  }
+  const priorStart=getGuestDashboard().history.filter(row=>row.workout_id===workoutId).reduce((latest,row)=>Math.max(latest,Number(row.guest_session_started_at)||0),0);
   const session = {
     historyId: `guest-history-${workoutId}`,
+    sessionId: newGuestSessionId(),
     workoutId,
-    startTime: Date.now(),
+    // A persisted player snapshot from the previous session must not match a
+    // newly created session, even if two starts occur in the same millisecond.
+    startTime: Math.max(Date.now(),priorStart+1),
     currentIndex: 0,
     currentSet: 1,
   };
@@ -604,9 +640,103 @@ export const claimGuestStorageMigrationNoticeDisplay = (notice: GuestStorageMigr
   return true;
 };
 
+export type GuestFinalizationPlan = {
+  exercises: any[];
+  diffs: string[];
+  comparison?: {current:number;previous:number;pct:number};
+};
+type GuestFinishChoice = 'data'|'new'|'update';
+export type GuestPendingFinalization = GuestFinalizationPlan & {
+  sessionId:string;
+  historyId:string;
+  volume:number;
+  logs:any[];
+  partial:boolean;
+  durationMinutes:number;
+};
+
+/** Primary dashboard contains both the history and the choice transaction.
+ * A cache write or interrupted cleanup is not grounds to repeat a committed operation. */
+const commitGuestFinalizationDashboard = (dashboard:GuestDashboard, verify:(stored:GuestDashboard)=>boolean) => {
+  const json=JSON.stringify(dashboard);
+  try {
+    localStorage.setItem(GUEST_DASHBOARD_KEY,json);
+  } catch(error) {
+    const stored=readJson<GuestDashboard>(GUEST_DASHBOARD_KEY);
+    if(!stored||!verify(stored))throw error;
+  }
+  const stored=readJson<GuestDashboard>(GUEST_DASHBOARD_KEY);
+  if(!stored||!verify(stored))throw new Error('Não foi possível confirmar a gravação local. Tente novamente.');
+  try { localStorage.setItem(`rubi_dashboard_cache_${GUEST_USER_ID}`, JSON.stringify(stored)); } catch { /* secondary cache is not the source of truth */ }
+  return stored;
+};
+
+const cleanupCommittedGuestDraft = (workoutId:string,sessionId:string) => {
+  const session=readJson<any>(guestDraftKey(workoutId));
+  if(!session||session.sessionId!==sessionId)return;
+  // Retain the session marker until all auxiliary keys have cleared: a future
+  // start can recognize and clear a committed draft if the app is interrupted.
+  try {
+    guestDraftCleanupKeys(workoutId).forEach(key=>localStorage.removeItem(key));
+    localStorage.removeItem(guestDraftKey(workoutId));
+  } catch { /* committed history is still authoritative */ }
+};
+
+export const getGuestFinalization = (workoutId:string,sessionId:string) =>
+  getGuestDashboard().history.find(row=>row.workout_id===workoutId&&row.guest_session_id===sessionId);
+
+export const getPendingGuestFinalization = (workoutId:string):GuestPendingFinalization|null => {
+  const row=getGuestDashboard().history.find(entry=>entry.workout_id===workoutId&&entry.guest_session_id&&entry.pending_guest_finalization);
+  if(!row)return null;
+  const plan=row.pending_guest_finalization;
+  if(!Array.isArray(plan.exercises)||!Array.isArray(plan.diffs)||!Array.isArray(row.workout_sets_logs))return null;
+  return {exercises:plan.exercises,diffs:plan.diffs,comparison:plan.comparison,sessionId:row.guest_session_id,historyId:row.id,volume:Number(row.total_volume)||0,logs:row.workout_sets_logs,partial:!!row.partial,durationMinutes:Number(row.duration_minutes)||1};
+};
+
+export const resolveGuestFinalization = (workoutId:string,sessionId:string,destination:GuestFinishChoice,newName=''):GuestFinishChoice => {
+  const dashboard=getGuestDashboard();
+  const entry=dashboard.history.find(row=>row.workout_id===workoutId&&row.guest_session_id===sessionId);
+  if(!entry)throw new Error('Treino registrado não encontrado neste dispositivo.');
+  if(entry.guest_template_choice) return entry.guest_template_choice;
+  const pending=entry.pending_guest_finalization;
+  if(!pending||!Array.isArray(pending.exercises))throw new Error('Escolha de ficha indisponível.');
+  const index=dashboard.workouts.findIndex(row=>row.id===workoutId&&row.user_id===GUEST_USER_ID);
+  if(destination==='update'){
+    if(index<0)throw new Error('Ficha local não encontrada. Mantenha apenas no histórico ou crie uma nova.');
+    if(JSON.stringify(dashboard.workouts[index].exercises)!==pending.originalPlan)
+      throw new Error('A ficha original foi alterada após o registro. Mantenha apenas no histórico ou crie uma nova.');
+    if(!pending.exercises.length)throw new Error('A ficha precisa de pelo menos um exercício.');
+    const rows=pending.exercises.map((exercise:any,order:number)=>({...exercise,sort_order:order+1,category_id:workoutId}));
+    dashboard.workouts[index]={...dashboard.workouts[index],exercises:rows,exercises_count:rows.length};
+  }else if(destination==='new'){
+    const name=newName.trim();
+    if(!name||name.length>100)throw new Error('Informe o nome da nova ficha.');
+    if(!pending.exercises.length)throw new Error('A nova ficha precisa de um exercício.');
+    const cloneId=`guest-workout-final-${sessionId}`;
+    if(dashboard.workouts.some(row=>row.id===cloneId))throw new Error('Já existe uma ficha para esta sessão.');
+    const copy=buildGuestWorkout(dashboard,{name,folder_id:dashboard.workouts[index]?.folder_id,exercises:pending.exercises.map(({id,...exercise}:any)=>exercise)},cloneId);
+    dashboard.workouts=[copy,...dashboard.workouts];
+    entry.guest_template_workout_id=copy.id;
+  }else if(destination!=='data')throw new Error('Escolha inválida.');
+  entry.guest_template_choice=destination;
+  delete entry.pending_guest_finalization;
+  commitGuestFinalizationDashboard(dashboard,stored=>stored.history.some(row=>row.workout_id===workoutId&&row.guest_session_id===sessionId&&row.guest_template_choice===destination&&!row.pending_guest_finalization)
+    &&(destination!=='new'||stored.workouts.some(row=>row.id===entry.guest_template_workout_id)));
+  cleanupCommittedGuestDraft(workoutId,sessionId);
+  return destination;
+};
+
 export const finishGuestWorkout = (workoutId: string, result: Record<string, any>) => {
   const dashboard = getGuestDashboard();
   const workout = dashboard.workouts.find((item: any) => item.id === workoutId);
+  if(!workout||workout.user_id!==GUEST_USER_ID)throw new Error('Ficha local não encontrada.');
+  const {guestSessionId:requestedSessionId,pendingChoice,...record}=result;
+  const existingDraft=readJson<any>(guestDraftKey(workoutId));
+  const sessionId=requestedSessionId||(existingDraft?.sessionId??(existingDraft?getOrCreateGuestWorkoutSession(workoutId).sessionId:newGuestSessionId()));
+  const committed=dashboard.history.find(row=>row.workout_id===workoutId&&row.guest_session_id===sessionId);
+  if(committed){cleanupCommittedGuestDraft(workoutId,sessionId);return dashboard;}
+  if(requestedSessionId&&existingDraft?.sessionId!==sessionId)throw new Error('Sessão local não corresponde à sessão ativa.');
+  if(pendingChoice&&(!Array.isArray(pendingChoice.exercises)||!Array.isArray(pendingChoice.diffs)))throw new Error('Escolha de ficha inválida.');
   const performance = result.performance || {};
   const workoutSetsLogs = Object.entries(performance).flatMap(([exerciseIndex, sets]: [string, any]) =>
     (sets || []).map((set: any, setIndex: number) => ({
@@ -628,8 +758,11 @@ export const finishGuestWorkout = (workoutId: string, result: Record<string, any
     ? Math.max(1, Math.round(Number(result.duration_seconds) / 60))
     : Math.max(1, Math.round(Number(result.duration_minutes) || 0));
   dashboard.history = [{
-    ...result,
-    id: `guest-completed-${Date.now()}`,
+    ...record,
+    id: `guest-completed-${sessionId}`,
+    guest_session_id: sessionId,
+    guest_session_started_at: Number(existingDraft?.startTime)||Date.now(),
+    ...(pendingChoice?{pending_guest_finalization:{...pendingChoice,originalPlan:JSON.stringify(workout.exercises)}}:{}),
     workout_id: workoutId,
     category_id: workoutId,
     workout_name: workout?.name || 'Treino local',
@@ -639,10 +772,9 @@ export const finishGuestWorkout = (workoutId: string, result: Record<string, any
     workout_sets_logs: workoutSetsLogs,
   }, ...(dashboard.history || [])];
   dashboard.stats = { ...dashboard.stats, sessions: (dashboard.stats?.sessions || 0) + 1 };
-  localStorage.setItem(GUEST_DASHBOARD_KEY, JSON.stringify(dashboard));
-  localStorage.setItem(`rubi_dashboard_cache_${GUEST_USER_ID}`, JSON.stringify(dashboard));
-  localStorage.removeItem(`guest_workout_session_${workoutId}`);
-  return dashboard;
+  const stored=commitGuestFinalizationDashboard(dashboard,confirmed=>confirmed.history.some(row=>row.workout_id===workoutId&&row.guest_session_id===sessionId));
+  cleanupCommittedGuestDraft(workoutId,sessionId);
+  return stored;
 };
 
 /**
