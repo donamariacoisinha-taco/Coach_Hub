@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fixtures = vi.hoisted(() => ({
@@ -40,6 +40,7 @@ vi.mock('../lib/api/exerciseApi', () => ({
     getMuscleGroups: vi.fn().mockResolvedValue([]),
     getFavorites: vi.fn().mockResolvedValue([]),
     isAdmin: vi.fn().mockResolvedValue(false),
+    toggleFavorite: vi.fn().mockResolvedValue(undefined),
   },
 }));
 
@@ -47,12 +48,21 @@ import ExerciseLibrary from './ExerciseLibrary';
 import { ExercisePreviewProvider, useExercisePreview } from '../context/ExercisePreviewContext';
 import { geminiService } from '../services/geminiService';
 import { exerciseApi } from '../lib/api/exerciseApi';
+import { authApi } from '../lib/api/authApi';
+import { loadExerciseLibrary } from '../lib/exercises/loadExerciseLibrary';
 import { cacheStore } from '../lib/cache/cacheStore';
 
 const renderLibrary = () => render(<ExerciseLibrary />);
 
 describe('Biblioteca de Exercícios: imagem ausente e busca sem resultado', () => {
-  beforeEach(() => cacheStore.clear());
+  beforeEach(() => {
+    cacheStore.clear();
+    vi.clearAllMocks();
+    vi.mocked(authApi.getUser).mockResolvedValue({ id: 'user-1' } as any);
+    vi.mocked(exerciseApi.getFavorites).mockResolvedValue([]);
+    vi.mocked(exerciseApi.isAdmin).mockResolvedValue(false);
+    vi.mocked(geminiService.callAI).mockReset().mockRejectedValue(new Error('sem sessão'));
+  });
   afterEach(cleanup);
 
   it('mostra um ícone neutro (não uma foto genérica) quando o exercício não tem imagem', async () => {
@@ -106,5 +116,78 @@ describe('Biblioteca de Exercícios: imagem ausente e busca sem resultado', () =
 
     const nomes = screen.getAllByRole('heading', { level: 4 }).map((el) => el.textContent);
     expect(nomes[0]).toBe('Agachamento livre');
+  });
+
+  it('mantém favorito confirmado ao sair e voltar, inclusive com cache ainda válido', async () => {
+    renderLibrary();
+    const favorite = await screen.findByRole('button', { name: 'Favorito: Agachamento livre' });
+    expect(favorite.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(favorite);
+    await waitFor(() => expect(favorite.getAttribute('aria-pressed')).toBe('true'));
+    cleanup();
+    renderLibrary();
+    const restored = await screen.findByRole('button', { name: 'Favorito: Agachamento livre' });
+    expect(restored.getAttribute('aria-pressed')).toBe('true');
+    expect(exerciseApi.toggleFavorite).toHaveBeenCalledWith('user-1', fixtures.favoritado.id, false);
+    expect(screen.getAllByRole('heading', { level: 4 })[0].textContent).toBe(fixtures.favoritado.name);
+  });
+
+  it('não compartilha favoritos ou o estado de administrador entre contas', async () => {
+    const inactive = { id: 'qa-inativo', name: 'Inativo QA', muscle_group: 'Peito', is_active: false };
+    vi.mocked(exerciseApi.getExercises).mockResolvedValueOnce([fixtures.comFoto, fixtures.favoritado, inactive] as any)
+      .mockResolvedValueOnce([fixtures.comFoto, fixtures.favoritado, inactive] as any);
+    vi.mocked(exerciseApi.getFavorites).mockResolvedValueOnce([fixtures.favoritado.id]);
+    vi.mocked(exerciseApi.isAdmin).mockResolvedValueOnce(true);
+    const { rerender, container } = render(<ExerciseLibrary ownerId="user-1" />);
+    await screen.findByText(fixtures.favoritado.name);
+    expect(container.querySelector('svg.lucide-settings')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Favorito: Agachamento livre' }).getAttribute('aria-pressed')).toBe('true');
+    vi.mocked(authApi.getUser).mockResolvedValue({ id: 'guest-user-id' } as any);
+    rerender(<ExerciseLibrary ownerId="guest-user-id" />);
+    expect(container.querySelector('svg.lucide-settings')).toBeNull();
+    await screen.findByText(fixtures.comFoto.name);
+    expect(screen.getByRole('button', { name: 'Favorito: Agachamento livre' }).getAttribute('aria-pressed')).toBe('false');
+    expect(screen.queryByText(inactive.name)).toBeNull();
+    expect(exerciseApi.getFavorites).toHaveBeenLastCalledWith('guest-user-id');
+  });
+
+  it('aborta uma carga de catálogo antiga quando o proprietário muda durante a espera', async () => {
+    let deliver!: (rows: any) => void;
+    vi.mocked(exerciseApi.getExercises).mockImplementationOnce(() => new Promise(resolve => { deliver = resolve; }));
+    const request = loadExerciseLibrary('user-1');
+    await waitFor(() => expect(deliver).toBeTypeOf('function'));
+    vi.mocked(authApi.getUser).mockResolvedValue({ id: 'guest-user-id' } as any);
+    deliver([fixtures.comFoto]);
+    await expect(request).rejects.toThrow('A sessão mudou');
+  });
+
+  it('ignora uma dica biomecânica tardia do exercício anterior', async () => {
+    let completeA!: (value: any) => void;
+    let completeB!: (value: any) => void;
+    vi.mocked(geminiService.callAI)
+      .mockImplementationOnce(() => new Promise(resolve => { completeA = resolve; }))
+      .mockImplementationOnce(() => new Promise(resolve => { completeB = resolve; }));
+    renderLibrary();
+    await screen.findByText(fixtures.comFoto.name);
+    fireEvent.click(screen.getByText(fixtures.comFoto.name));
+    await waitFor(() => expect(completeA).toBeTypeOf('function'));
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar detalhes do exercício' }));
+    fireEvent.click(screen.getByText(fixtures.favoritado.name));
+    await waitFor(() => expect(completeB).toBeTypeOf('function'));
+    await act(async () => completeB({ text: 'Dica correta B' }));
+    expect(await screen.findByText(/Dica correta B/)).toBeTruthy();
+    await act(async () => completeA({ text: 'Dica incorreta A' }));
+    expect(screen.queryByText(/Dica incorreta A/)).toBeNull();
+    expect(screen.getByText(/Dica correta B/)).toBeTruthy();
+  });
+
+  it('troca miniatura quebrada por mensagem honesta sem foto genérica', async () => {
+    const { container } = renderLibrary();
+    await screen.findByText(fixtures.comFoto.name);
+    const card = screen.getByText(fixtures.comFoto.name).closest('.relative') as HTMLElement;
+    fireEvent.error(card.querySelector('img')!);
+    expect(card.querySelector('img')).toBeNull();
+    expect(card.textContent).toContain('Demonstração indisponível');
+    expect(container.querySelector('img[src*="unsplash.com"]')).toBeNull();
   });
 });

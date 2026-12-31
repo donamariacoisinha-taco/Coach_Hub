@@ -42,7 +42,7 @@ function MediaPreview({ name, image, video }: PreviewProps) {
       src={video!} poster={hasImage ? image : undefined} muted loop playsInline controls autoPlay preload="metadata" tabIndex={0}
       onError={() => setVideoFailed(true)}
       className="max-h-[55vh] min-h-0 w-full object-contain rounded-2xl"
-    /> : hasImage ? <img src={image} alt={name} className="min-h-0 max-h-[55vh] w-full object-contain rounded-2xl" referrerPolicy="no-referrer" onError={() => setImageFailed(true)}/> : <p role="status" className="text-sm text-white">Demonstração indisponível.</p>}
+    /> : hasImage ? <img src={image} alt={name} className="min-h-0 max-h-[55vh] w-full object-contain rounded-2xl" referrerPolicy="no-referrer" onError={() => setImageFailed(true)}/> : <p role="status" className="text-sm text-inherit">{kind === 'youtube' ? 'Demonstração disponível no YouTube.' : 'Demonstração indisponível.'}</p>}
     {isGymPlanVideo(video) && <p className="text-xs text-inherit text-center opacity-80">Demonstração por IA · Gym Plan (CC0)</p>}
     {ownGym && <div className="text-xs text-inherit text-center opacity-80">
       <p>Animação 3D · <a href={ownGym.catalogUrl} target="_blank" rel="noopener noreferrer" className="underline">{ownGym.creator}</a> · <a href={ownGym.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline">{ownGym.license}</a></p>

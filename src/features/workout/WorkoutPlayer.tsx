@@ -67,8 +67,9 @@ import { fetchWithRetry } from "../../lib/utils";
 import { athleteMemoryEngine, playSensoryTone, playHapticFeedback } from "../../services/athleteMemoryEngine";
 import { claimGuestStorageMigrationNoticeDisplay, consumeGuestStorageMigrationNotice, finishGuestWorkout, getGuestDashboard, getGuestWorkout, getOrCreateGuestWorkoutSession, migrateGuestStorage, readGuestWorkoutTemp, saveGuestWorkoutTemp, validateGuestWorkoutSession, getGuestFinalization, getPendingGuestFinalization, resolveGuestFinalization, type GuestPendingFinalization } from "../../lib/guest/guestPersistence";
 import { ExerciseSelectorRow } from "./ExerciseSelectorRow";
+import { resolveCatalogExerciseMedia } from "../../lib/exercises/catalogMedia";
 import { filterExerciseSelectorCandidates, remapIndexedExerciseState, replaceOrSwapExercise, exercisePresentationSnapshot, resolveExercisePresentation } from "./exerciseSelector";
-import { EMPTY_REPLACEMENT_FILTERS, filterReplacementCandidates } from "../../lib/exercises/replacementFilters";
+import { EMPTY_REPLACEMENT_FILTERS, filterReplacementCandidates, resolveReplacementOriginal } from "../../lib/exercises/replacementFilters";
 import { useReplacementFilters } from "../../hooks/useReplacementFilters";
 import { ReplacementRefinements } from "../../components/ReplacementRefinements";
 import { shouldCloseSheetFromDrag } from "../../lib/ui/sheetGestures";
@@ -1221,8 +1222,9 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
     catch (error) { showError(error); }
     finally { selectorBusyRef.current = false; setSelectorBusy(false); }
   }, []);
-  const previewCatalogueExercise = useCallback((exercise: any) => {
-    openExercisePreview(exercise.name || '', exercise.image_url || '', exercise.muscle_group || '', exercise.video_url);
+  const previewCatalogueExercise = useCallback((exercise: any, selectedMedia?: { image: string; video?: string }) => {
+    const media = selectedMedia || resolveCatalogExerciseMedia(exercise);
+    openExercisePreview(exercise.name || '', media.image, exercise.muscle_group || '', media.video);
   }, [openExercisePreview]);
 
   const removedExecution = useRef<any[]>([]);
@@ -1647,8 +1649,12 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
   }, [allAvailableExercises, searchQuery, selectedMuscleGroup, exerciseSelectorMode, favoritesList, replacementOriginal, replacement.filters]);
 
   const selectorFilterGroups = useMemo(
-    () => sortExerciseFilterGroupsAlphabetically(buildExerciseFilterGroups(allAvailableExercises)),
-    [allAvailableExercises],
+    () => {
+      const original = exerciseSelectorMode === 'replace' ? resolveReplacementOriginal(replacementOriginal, allAvailableExercises) : undefined;
+      const originalId = original?.exercise_id || original?.id;
+      return sortExerciseFilterGroupsAlphabetically(buildExerciseFilterGroups(allAvailableExercises.filter(ex => !originalId || ex.id !== originalId)));
+    },
+    [allAvailableExercises, exerciseSelectorMode, replacementOriginal],
   );
   const activeSelectorFilterGroup = useMemo(() => (
     selectorFilterGroups.find((group) => (
@@ -5342,6 +5348,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
                         {activeSelectorFilterGroup.subgroups.map((subgroup) => (
                           <button
                             key={subgroup.name}
+                            title="Total de alternativas nesta subcategoria antes da busca e dos demais filtros"
                             onClick={() => {
                               setSelectedMuscleGroup(subgroup.name);
                               playHapticFeedback('light');

@@ -26,7 +26,7 @@ it.each(['new','classic'])('ordena os dois filtros de substituição no player %
  const groupRow=screen.getByRole('button',{name:'Tudo'}).parentElement!;
  expect(within(groupRow).getAllByRole('button').map(b => b.textContent)).toEqual(['Tudo','Costas','Peito','Pernas']);
  const chest = screen.getByLabelText('Subcategorias de Peito');
- expect(within(chest).getAllByRole('button').map(b => b.textContent)).toEqual(['Peitoral médio · 1','Peitoral superior · 1']);
+ expect(within(chest).getAllByRole('button').map(b => b.textContent)).toEqual(['Peitoral superior · 1']);
  fireEvent.click(within(groupRow).getByRole('button',{name:'Costas'}));
  const back=await screen.findByLabelText('Subcategorias de Costas');
  expect(within(back).getAllByRole('button').map(b => b.textContent)).toEqual(['Costas geral · 2','Dorsais · 1']);

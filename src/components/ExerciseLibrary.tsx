@@ -1,19 +1,20 @@
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Exercise } from '../types';
 import { authApi } from '../lib/api/authApi';
 import { exerciseApi } from '../lib/api/exerciseApi';
-import { workoutApi } from '../lib/api/workoutApi';
 import { geminiService } from '../services/geminiService';
 import { AI_TIP_TIMEOUT_MS, raceWithTimeout } from '../lib/aiTipTimeout';
 import { useNavigation } from '../navigation/navigation';
-import ExerciseMediaPreview, { exerciseVideoKind } from './ExerciseMediaPreview';
+import ExerciseMediaPreview from './ExerciseMediaPreview';
 import { useExercisePreview } from '../context/ExercisePreviewContext';
 import { ExerciseProgress } from './ExerciseProgress';
 import { ScreenState } from './ui/ScreenState';
 import { ExerciseSkeleton } from './ui/Skeleton';
 import { useSmartQuery } from '../hooks/useSmartQuery';
-import { usePrefetch } from '../hooks/usePrefetch';
+import { exerciseLibraryCacheKey, type ExerciseLibraryData } from '../lib/exercises/libraryCache';
+import { loadExerciseLibrary, requireExerciseLibraryOwner } from '../lib/exercises/loadExerciseLibrary';
+import { useCatalogExerciseMedia } from '../lib/exercises/catalogMedia';
 import { Search, MoreVertical, Info, History, TrendingUp, X, ChevronRight, Heart, Settings, Sparkles, Dumbbell, Play, Shield, Star, BarChart3 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ekeService } from '../domain/eke/ekeService';
@@ -27,13 +28,46 @@ import {
   normalizeExerciseFilterText,
 } from '../lib/exercises/exerciseFilters';
 
-const ExerciseLibrary: React.FC = () => {
-  const { navigate } = useNavigation();
+function LibraryCardMedia({ exercise }: { exercise: Exercise }) {
+  const media = useCatalogExerciseMedia(exercise);
   const { openExercisePreview } = useExercisePreview();
-  const prefetch = usePrefetch();
-  const [favoriteExerciseIds, setFavoriteExerciseIds] = useState<Set<string>>(new Set());
-  const [isAdmin, setIsAdmin] = useState(false);
-  
+  return <div className="w-[84px] h-14 bg-slate-50/50 border border-slate-100 rounded-2xl overflow-hidden flex items-center justify-center p-1 shrink-0 shadow-inner z-10">
+    {media.available ? <button type="button"
+      aria-label={media.image ? `Ver demonstração de ${exercise.name}` : `Assistir demonstração de ${exercise.name}`}
+      className="w-full h-full min-h-11 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 flex items-center justify-center cursor-zoom-in"
+      onClick={e => { e.stopPropagation(); openExercisePreview(exercise.name, media.image, exercise.muscle_group, media.video); }}>
+      {media.image ? <img src={media.image} alt="" className="w-full h-full object-contain" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={media.onImageError} />
+        : <Play size={22} className="text-blue-700" aria-hidden="true" />}
+    </button> : <div title="Demonstração indisponível" className="text-slate-500 text-center">
+      <Dumbbell size={20} aria-hidden="true" className="mx-auto" /><span className="block text-[8px] leading-none font-semibold mt-0.5">Sem mídia</span><span className="sr-only">Demonstração indisponível</span>
+    </div>}
+  </div>;
+}
+function LibraryDetailMedia({ exercise }: { exercise: Exercise; key?: string }) {
+  const { openExercisePreview } = useExercisePreview();
+  const media = useCatalogExerciseMedia(exercise);
+  return <div className="w-full aspect-[3/2] bg-[#F7F8FA] rounded-[2.5rem] overflow-hidden flex items-center justify-center p-6 text-slate-600">
+    {media.video ? <ExerciseMediaPreview name={exercise.name} image={media.image} video={media.video} />
+      : media.image ? <button type="button" aria-label={`Ver demonstração de ${exercise.name}`} className="w-full h-full cursor-zoom-in"
+          onClick={() => openExercisePreview(exercise.name, media.image, exercise.muscle_group)}>
+          <img src={media.image} alt={exercise.name} className="w-full h-full object-contain" referrerPolicy="no-referrer" onError={media.onImageError} />
+        </button>
+      : <p role="status" className="text-sm font-semibold text-slate-600">Demonstração indisponível.</p>}
+  </div>;
+}
+
+const OwnedExerciseLibrary: React.FC<{ ownerId: string }> = ({ ownerId }) => {
+  const { navigate } = useNavigation();
+  const cacheKey = exerciseLibraryCacheKey(ownerId);
+  const activeRef = useRef(true);
+  const favoriteBusyRef = useRef(new Set<string>());
+  const [favoriteBusy, setFavoriteBusy] = useState(new Set<string>());
+  const [favoriteError, setFavoriteError] = useState('');
+  const tipGeneration = useRef(0);
+  useEffect(() => {
+    activeRef.current = true;
+    return () => { activeRef.current = false; tipGeneration.current += 1; };
+  }, []);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMuscle, setSelectedMuscle] = useState('Todos');
   const [selectedSide, setSelectedSide] = useState<'all' | 'front' | 'back'>('all');
@@ -43,80 +77,75 @@ const ExerciseLibrary: React.FC = () => {
   const [aiTip, setAiTip] = useState<string | null>(null);
   const [loadingAi, setLoadingAi] = useState(false);
 
-  const libraryQuery = useSmartQuery('exercise_library', async () => {
-    const user = await authApi.getUser();
-    if (!user) throw new Error("Usuário não autenticado");
-
-    const [exercises, muscleGroups, favorites, isAdminUser] = await Promise.all([
-      exerciseApi.getExercises(),
-      exerciseApi.getMuscleGroups(),
-      exerciseApi.getFavorites(user.id),
-      exerciseApi.isAdmin(user.id)
-    ]);
-
-    return {
-      exercises,
-      muscleGroups,
-      favorites: new Set(favorites),
-      isAdmin: isAdminUser
-    };
-  }, {
-    revalidateOnFocus: true,
-    refreshInterval: 300000 // 5 minutes
+  const libraryQuery = useSmartQuery(cacheKey, () => loadExerciseLibrary(ownerId), {
+    revalidateOnFocus: true, refreshInterval: 300000,
   });
-
-  const { data, status, isFetching, refresh } = libraryQuery;
+  const { data, status, isFetching, refresh, mutate } = libraryQuery;
+  const latestData = useRef<ExerciseLibraryData | null>(data);
+  latestData.current = data;
   const exercises = data?.exercises || [];
-  const muscleGroups = data?.muscleGroups || [];
+  const favoriteExerciseIds = data?.favorites || new Set<string>();
+  const isAdmin = data?.isAdmin === true;
   const hasActiveFilter = searchQuery.trim().length > 0 || selectedMuscle !== 'Todos' || selectedSide !== 'all';
-
-  useEffect(() => {
-    if (data) {
-      setFavoriteExerciseIds(data.favorites);
-      setIsAdmin(data.isAdmin);
-    }
-  }, [data]);
 
   const toggleFavorite = async (e: React.MouseEvent, exerciseId: string) => {
     e.stopPropagation();
-    const user = await authApi.getUser();
-    if (!user) return;
-    const isFav = favoriteExerciseIds.has(exerciseId);
+    if (favoriteBusyRef.current.has(exerciseId)) return;
+    favoriteBusyRef.current.add(exerciseId);
+    setFavoriteBusy(new Set(favoriteBusyRef.current));
+    setFavoriteError('');
+    const isFav = latestData.current?.favorites.has(exerciseId) === true;
     try {
-      await exerciseApi.toggleFavorite(user.id, exerciseId, isFav);
-      if (isFav) {
-        setFavoriteExerciseIds(prev => { const next = new Set(prev); next.delete(exerciseId); return next; });
-      } else {
-        setFavoriteExerciseIds(prev => new Set(prev).add(exerciseId));
-      }
+      await requireExerciseLibraryOwner(ownerId);
+      await exerciseApi.toggleFavorite(ownerId, exerciseId, isFav);
+      await requireExerciseLibraryOwner(ownerId);
+      if (!activeRef.current || !latestData.current) return;
+      const favorites = new Set(latestData.current.favorites);
+      if (isFav) favorites.delete(exerciseId); else favorites.add(exerciseId);
+      const updated = { ...latestData.current, favorites };
+      latestData.current = updated;
+      mutate(updated);
       if ('vibrate' in navigator) navigator.vibrate(5);
-    } catch (err) { console.error(err); }
+    } catch (error) {
+      if (activeRef.current) setFavoriteError('Não foi possível alterar o favorito. Tente novamente.');
+      console.warn('[ExerciseLibrary] Favorite unavailable:', error);
+    } finally {
+      favoriteBusyRef.current.delete(exerciseId);
+      if (activeRef.current) setFavoriteBusy(new Set(favoriteBusyRef.current));
+    }
   };
 
-  const fetchAiTip = async (exName: string) => {
+  const fetchAiTip = async (ex: Exercise) => {
+    const request = ++tipGeneration.current;
+    const stillCurrent = () => activeRef.current && tipGeneration.current === request;
     setLoadingAi(true);
     setAiTip(null);
     try {
+      await requireExerciseLibraryOwner(ownerId);
+      if (!stillCurrent()) return;
       const result = await raceWithTimeout(geminiService.callAI({
-        prompt: `Dê uma dica biomecânica avançada (curta) para o exercício: ${exName}.`
+        prompt: `Dê uma dica biomecânica avançada (curta) para o exercício: ${ex.name}.`
       }), AI_TIP_TIMEOUT_MS);
-      setAiTip(result.text || "Foque na técnica.");
-    } catch (err) { 
-      console.warn("[AI] Tip error:", err);
-      setAiTip("Foque na execução controlada. A dica automática não chegou a tempo."); 
+      await requireExerciseLibraryOwner(ownerId);
+      if (stillCurrent()) setAiTip(result.text || "Foque na técnica.");
+    } catch (error) {
+      if (stillCurrent()) setAiTip("Foque na execução controlada. A dica automática não chegou a tempo.");
+    } finally {
+      if (stillCurrent()) setLoadingAi(false);
     }
-    finally { setLoadingAi(false); }
   };
 
   const handleOpenDetail = (ex: Exercise) => {
     setSelectedExercise(ex);
-    fetchAiTip(ex.name);
+    setShowEkeExplanation(false);
+    void fetchAiTip(ex);
   };
-
-  const handlePrefetchProgress = (id: string) => {
-    prefetch(`exercise_progress_${id}`, async () => {
-      return exerciseApi.getExerciseProgress(id);
-    });
+  const closeDetail = () => {
+    tipGeneration.current += 1;
+    setSelectedExercise(null);
+    setLoadingAi(false);
+    setAiTip(null);
+    setShowEkeExplanation(false);
   };
 
   const filteredExercises = useMemo(() => {
@@ -221,6 +250,7 @@ const ExerciseLibrary: React.FC = () => {
         </div>
 
         <div className="space-y-1">
+          {favoriteError && <p role="alert" className="text-sm text-rose-700">{favoriteError}</p>}
           <ScreenState
             status={status === 'success' && filteredExercises.length === 0 ? 'empty' : status}
             isFetching={isFetching}
@@ -244,47 +274,13 @@ const ExerciseLibrary: React.FC = () => {
               <div key={ex.id} className="relative">
                 <div 
                   onClick={() => handleOpenDetail(ex)}
-                  onMouseEnter={() => handlePrefetchProgress(ex.id)}
                   className={`bg-white hover:bg-slate-50/50 active:bg-slate-100/50 transition-all cursor-pointer p-4 rounded-3xl border border-slate-100 mb-3 shadow-[0_4px_16px_rgba(15,23,42,0.015)] flex items-center justify-between ${!ex.is_active ? 'opacity-40' : ''}`}
                 >
                   <div className="flex items-center gap-4 flex-1 min-w-0">
-                    <div
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (!ex.image_url && !ex.static_frame_url && !exerciseVideoKind(ex.video_url)) return;
-                        openExercisePreview(
-                          ex.name || "",
-                          ex.image_url || ex.static_frame_url || "",
-                          ex.muscle_group || "", ex.video_url
-                        );
-                      }}
-                      className={`w-[84px] h-14 bg-slate-50/50 border border-slate-100 rounded-2xl overflow-hidden flex items-center justify-center p-2 shrink-0 shadow-inner transition-all z-10 ${(ex.image_url || ex.static_frame_url) ? 'cursor-zoom-in hover:scale-[1.05] active:scale-95' : ''}`}
-                    >
-                      {(ex.image_url || ex.static_frame_url) ? (
-                        <img
-                          src={ex.image_url || ex.static_frame_url}
-                          className="w-full h-full object-contain"
-                          referrerPolicy="no-referrer"
-                        />
-                      ) : exerciseVideoKind(ex.video_url) ? (
-                        <button
-                          type="button"
-                          aria-label={`Assistir demonstração de ${ex.name}`}
-                          className="w-full min-h-11 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 active:scale-95 flex items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openExercisePreview(ex.name || "", "", ex.muscle_group || "", ex.video_url);
-                          }}
-                        >
-                          <Play size={22} fill="currentColor" aria-hidden="true" />
-                        </button>
-                      ) : (
-                        <Dumbbell size={20} className="text-slate-300" />
-                      )}
-                    </div>
+                    <LibraryCardMedia exercise={ex} />
                     <div className="flex-1 min-w-0 pr-2">
                       <div className="flex items-center flex-wrap gap-1.5 mb-1">
-                        <h4 className="text-sm font-bold text-slate-900 uppercase tracking-tight truncate leading-tight">{ex.name}</h4>
+                        <h4 className="text-sm font-bold text-slate-900 uppercase tracking-tight truncate leading-tight"><button type="button" aria-label={`Detalhes de ${ex.name}`} onClick={e => { e.stopPropagation(); handleOpenDetail(ex); }} className="text-left rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">{ex.name}</button></h4>
                         {ex.quality_status === 'premium' && (
                           <div className="flex items-center gap-0.5 px-1.5 py-0.5 bg-blue-50 border border-blue-100/30 rounded text-[6.5px] font-[1000] text-blue-600 uppercase tracking-widest shrink-0">
                             <Shield size={6} fill="currentColor" /> Premium
@@ -301,8 +297,9 @@ const ExerciseLibrary: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2 grow-0 shrink-0">
                     <button 
+                      type="button" aria-label={`Favorito: ${ex.name}`} aria-pressed={favoriteExerciseIds.has(ex.id)} disabled={favoriteBusy.has(ex.id)}
                       onClick={(e) => toggleFavorite(e, ex.id)} 
-                      className={`w-10 h-10 rounded-2xl bg-slate-50 border border-slate-100 hover:bg-slate-100 flex items-center justify-center transition-all active:scale-90 ${favoriteExerciseIds.has(ex.id) ? 'text-amber-500 bg-amber-50/30' : 'text-slate-300'}`}
+                      className={`w-11 h-11 rounded-2xl bg-slate-50 border border-slate-100 hover:bg-slate-100 flex items-center justify-center transition-all active:scale-90 ${favoriteExerciseIds.has(ex.id) ? 'text-amber-500 bg-amber-50/30' : 'text-slate-300'}`}
                     >
                       <Heart size={14} fill={favoriteExerciseIds.has(ex.id) ? "currentColor" : "none"} />
                     </button>
@@ -347,36 +344,13 @@ const ExerciseLibrary: React.FC = () => {
                 </div>
                 <p className="text-[10px] font-black text-blue-600 uppercase tracking-[0.2em] mt-1.5">{selectedExercise.muscle_group}</p>
               </div>
-              <button onClick={() => setSelectedExercise(null)} className="w-12 h-12 flex items-center justify-center text-slate-300 active:text-slate-900 transition-colors">
+              <button onClick={closeDetail} aria-label="Fechar detalhes do exercício" className="w-12 h-12 flex items-center justify-center text-slate-300 active:text-slate-900 transition-colors">
                 <X size={24} />
               </button>
             </header>
 
             <div className="flex-1 overflow-y-auto p-6 space-y-12 no-scrollbar pb-32">
-              <div
-                onClick={() => {
-                  if (!selectedExercise.image_url && !selectedExercise.static_frame_url && !exerciseVideoKind(selectedExercise.video_url)) return;
-                  openExercisePreview(
-                    selectedExercise.name || "",
-                    selectedExercise.image_url || selectedExercise.static_frame_url || "",
-                    selectedExercise.muscle_group || "", selectedExercise.video_url
-                  );
-                }}
-                className={`w-full aspect-[3/2] bg-[#F7F8FA] rounded-[2.5rem] overflow-hidden flex items-center justify-center p-6 transition-all ${(selectedExercise.image_url || selectedExercise.static_frame_url) ? 'cursor-zoom-in hover:scale-[1.01] active:scale-98' : ''}`}
-              >
-                {exerciseVideoKind(selectedExercise.video_url) ? <div className="w-full h-full" onClick={e => e.stopPropagation()}><ExerciseMediaPreview key={selectedExercise.id} name={selectedExercise.name} image={selectedExercise.image_url || selectedExercise.static_frame_url} video={selectedExercise.video_url}/></div> : (selectedExercise.image_url || selectedExercise.static_frame_url) ? (
-                  <img
-                    src={selectedExercise.image_url || selectedExercise.static_frame_url}
-                    className="w-full h-full object-contain"
-                    referrerPolicy="no-referrer"
-                  />
-                ) : (
-                  <div className="flex flex-col items-center gap-3 text-slate-300">
-                    <Dumbbell size={48} />
-                    <p className="text-[10px] font-black uppercase tracking-[0.2em]">Sem imagem disponível</p>
-                  </div>
-                )}
-              </div>
+              <LibraryDetailMedia key={selectedExercise.id} exercise={selectedExercise} />
 
               <div className="space-y-12">
                 <div>
@@ -409,7 +383,7 @@ const ExerciseLibrary: React.FC = () => {
 
             <footer className="px-6 py-10 border-t border-slate-50 bg-white pb-safe">
               <button 
-                onClick={() => setSelectedExercise(null)}
+                onClick={closeDetail}
                 className="w-full py-6 bg-slate-900 rounded-3xl font-black text-white uppercase text-xs tracking-[0.3em] shadow-2xl shadow-slate-900/20 active:scale-95 transition-all"
               >Fechar</button>
             </footer>
@@ -429,6 +403,26 @@ const ExerciseLibrary: React.FC = () => {
       />
     </div>
   );
+};
+
+// App supplies the authenticated session identity. The fallback supports
+// isolated renderers without a navigation session; never render cached data
+// until a user has been resolved.
+const ExerciseLibrary: React.FC<{ ownerId?: string | null }> = ({ ownerId }) => {
+  const [resolvedOwner, setResolvedOwner] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    if (ownerId !== undefined) return;
+    let cancelled = false;
+    authApi.getUser().then(user => {
+      if (!cancelled && user?.id) setResolvedOwner(user.id);
+      else if (!cancelled) setError(true);
+    }).catch(() => { if (!cancelled) setError(true); });
+    return () => { cancelled = true; };
+  }, [ownerId]);
+  const owner = ownerId === undefined ? resolvedOwner : ownerId;
+  if (!owner) return error ? <p role="alert">Sessão indisponível. Entre novamente.</p> : <p role="status">Carregando exercícios…</p>;
+  return <OwnedExerciseLibrary key={owner} ownerId={owner} />;
 };
 
 export default ExerciseLibrary;

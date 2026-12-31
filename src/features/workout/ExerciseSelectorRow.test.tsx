@@ -46,3 +46,19 @@ it('põe os favoritos à frente sem trazer de volta exercícios excluídos pelos
   expect(sortReplacementCandidates(results, ['z', 'x']).map(row => row.id)).toEqual(['z', exercise.id, 'b']);
   expect(rows.map(row => row.id)).toEqual(['z', 'x', exercise.id, 'b']);
 });
+
+it('permite abrir mídia válida de vídeo, frame ou miniatura, mesmo sem image_url', () => {
+  const onPreview=vi.fn();
+  const props={favorite:false,busy:false,onPreview,onSelect:vi.fn()};
+  const {rerender}=render(<ExerciseSelectorRow {...props} exercise={{...exercise,video_url:'https://example.invalid/video.mp4'}}/>);
+  const preview=()=>screen.getByRole('button',{name:'Ver demonstração de Apoio inclinado'});
+  fireEvent.click(preview());
+  expect(onPreview).toHaveBeenLastCalledWith(expect.objectContaining({id:exercise.id}),{image:'',video:'https://example.invalid/video.mp4'});
+  for(const field of ['static_frame_url','thumbnail_url']) {
+    rerender(<ExerciseSelectorRow {...props} exercise={{...exercise,[field]:'https://example.invalid/frame.webp'}}/>);
+    fireEvent.click(preview());
+    expect(onPreview).toHaveBeenLastCalledWith(expect.objectContaining({id:exercise.id}),{image:'https://example.invalid/frame.webp',video:undefined});
+  }
+  rerender(<ExerciseSelectorRow {...props} exercise={exercise}/>);
+  expect((screen.getByRole('button',{name:'Demonstração indisponível: Apoio inclinado'}) as HTMLButtonElement).disabled).toBe(true);
+});
