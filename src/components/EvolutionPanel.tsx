@@ -10,14 +10,15 @@ const labels: Record<EvolutionMetric, string> = { load: 'Carga máxima', reps: '
 const units: Record<EvolutionMetric, string> = { load: 'kg', reps: 'reps', estimatedMax: 'kg', volume: 'kg·reps' };
 const card = 'rounded-2xl bg-white border border-slate-200 p-5';
 const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-export function EvolutionPanel({ history, revision, mode, onExercise, onSession }: {
-  history: WorkoutHistory[]; revision: number; mode: 'summary' | 'exercises'; onExercise: () => void; onSession?: (id: string) => void;
+export function EvolutionPanel({ history, revision, mode, onExercise, onSession, initialExerciseId }: {
+  history: WorkoutHistory[]; revision: number; mode: 'summary' | 'exercises'; onExercise: () => void; onSession?: (id: string) => void; initialExerciseId?: string;
 }) {
   const [logs, setLogs] = useState<EvolutionLog[]>([]);
   const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
   const [retry, setRetry] = useState(0);
   const [period, setPeriod] = useState<EvolutionPeriod>(30);
-  const [selected, setSelected] = useState('');
+  const [selected, setSelected] = useState(initialExerciseId || '');
+  useEffect(()=>{if(initialExerciseId)setSelected(initialExerciseId);},[initialExerciseId]);
   const [search, setSearch] = useState('');
   const [metric, setMetric] = useState<EvolutionMetric>('load');
   useEffect(() => {

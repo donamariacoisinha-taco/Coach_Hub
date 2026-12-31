@@ -9,9 +9,6 @@ import { authApi } from '../lib/api/authApi';
 import { workoutApi } from '../lib/api/workoutApi';
 import {
   SessionSummary,
-  formatSessionVolume,
-  formatSetWeight,
-  sessionDataBadge,
   sessionStatusBadge,
   summarizeSession,
 } from '../domain/workout/sessionSummary';
@@ -19,6 +16,8 @@ import ProgressPhotos from './ProgressPhotos';
 import BioReport from './BioReport';
 import ShareCard from './ShareCard';
 import { EvolutionPanel } from './EvolutionPanel';
+import { HistorySessionDetail } from './HistorySessionDetail';
+import type { HistoryDetailLog } from '../domain/workout/historySessionDetail';
 import { 
   MoreVertical,
   Share2,
@@ -70,6 +69,8 @@ const HistoryView: React.FC = () => {
   const [selectedWorkout, setSelectedWorkout] = useState<string | null>(null);
   const [workoutLogs, setWorkoutLogs] = useState<any[]>([]);
   const [workoutSummary, setWorkoutSummary] = useState<SessionSummary | null>(null);
+  const [pastLogs, setPastLogs] = useState<HistoryDetailLog[] | null>(null);
+  const [evolutionExercise, setEvolutionExercise] = useState<string | undefined>();
   const detailsRequest = useRef(0);
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [shareData, setShareData] = useState<any | null>(null);
@@ -107,14 +108,17 @@ const HistoryView: React.FC = () => {
     setLoadingDetails(true);
     setSelectedWorkout(historyId);
     setWorkoutSummary(null);
+    setPastLogs(null);
+    // This is the existing user-scoped Evolution source. Failure leaves comparisons unavailable.
+    Promise.resolve().then(() => workoutApi.getEvolutionLogs(historyState.data || [])).then(rows => { if(request===detailsRequest.current) setPastLogs(rows); }).catch(() => {});
     try {
       const data = await workoutApi.getWorkoutDetails(historyId);
       if (request !== detailsRequest.current) return;
       const logs = data || [];
       const grouped = logs.reduce((acc: any, curr: any) => {
-        const exName = curr.exercises?.name || curr.exercise_name_snapshot || 'Exercício Indisponível';
-        if (!acc[exName]) acc[exName] = [];
-        acc[exName].push(curr);
+        const key = curr.exercise_id || curr.exercise_name_snapshot || curr.exercises?.name || 'Exercício Indisponível';
+        if (!acc[key]) acc[key] = [];
+        acc[key].push(curr);
         return acc;
       }, {});
       setWorkoutLogs(Object.entries(grouped));
@@ -254,7 +258,7 @@ const HistoryView: React.FC = () => {
           <ScreenState status={historyState.status} skeleton={<WorkoutSkeleton />} onRetry={fetchHistory}
             emptyState={<div className="p-6 bg-white rounded-2xl border border-slate-200"><h3 className="font-semibold">Sua evolução começa com seus registros</h3><p className="text-sm text-slate-500 mt-2">Registre um treino para acompanhar seus resultados aqui.</p><button className="mt-4 text-blue-600 font-semibold" onClick={() => navigate('dashboard')}>Ir para meus treinos</button></div>}>
             <EvolutionPanel history={historyState.data || []} revision={evolutionRevision}
-              mode={activeTab === 'journey' ? 'summary' : 'exercises'}
+              mode={activeTab === 'journey' ? 'summary' : 'exercises'} initialExerciseId={evolutionExercise}
               onExercise={() => setActiveTab('charts')} onSession={id => { setActiveTab('sessions'); const entry = historyState.data?.find(h => h.id === id); if (entry) fetchWorkoutDetails(entry); }} />
           </ScreenState>
         ) : activeTab === 'visual' || activeTab === 'bio' ? (
@@ -359,48 +363,13 @@ const HistoryView: React.FC = () => {
                            </div>
                          ) : (
                           <>
-                            {workoutSummary && (() => {
-                              const badge = sessionDataBadge(workoutSummary);
-                              const tone = badge.tone === 'measurable'
-                                ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
-                                : badge.tone === 'bodyweight'
-                                  ? 'text-indigo-700 bg-indigo-50 border-indigo-200'
-                                  : 'text-slate-500 bg-slate-50 border-slate-200 border-dashed';
-                              return (
-                                <div className={`rounded-2xl border p-4 space-y-2 ${tone}`}>
-                                  <p className="text-[13px] font-black tracking-tight">{badge.label}</p>
-                                  <p className="text-[12px] font-semibold leading-relaxed opacity-90">{badge.description}</p>
-                                  <div className="flex flex-wrap gap-x-6 gap-y-1 pt-1 text-[12px] font-bold">
-                                    <span>Volume: {formatSessionVolume(workoutSummary)}</span>
-                                    <span>RPE médio: {workoutSummary.avgRpe === null ? '—' : workoutSummary.avgRpe.toFixed(1)}</span>
-                                    <span>Séries: {workoutSummary.setCount || '—'}</span>
-                                  </div>
-                                </div>
-                              );
-                            })()}
+                            {workoutSummary && editingHistoryId !== item.id && <HistorySessionDetail entry={item} logs={workoutLogs.flatMap(([, sets])=>sets)} history={historyState.data || []} pastLogs={pastLogs} onExercise={id=>{setEvolutionExercise(id);setActiveTab('charts');}} />}
 
-                            {workoutLogs.length === 0 && !loadingDetails && (
-                              <p className="text-[12px] font-bold text-slate-400 text-center py-4">
-                                Nenhuma série registrada nesta sessão.
-                              </p>
-                            )}
-
-                            {workoutLogs.map(([exName, sets]: [string, any[]]) => (
-                              <div key={exName} className="space-y-6">
-                                 <h5 className="text-[10px] font-black text-slate-900 uppercase tracking-[0.2em]">{exName}</h5>
-                                 <div className={editingHistoryId === item.id ? "grid grid-cols-2 gap-4" : "grid grid-cols-3 gap-6"}>
+                            {editingHistoryId === item.id && workoutLogs.map(([exId, sets]: [string, any[]]) => (
+                              <div key={exId} className="space-y-6">
+                                 <h5 className="text-[10px] font-black text-slate-900 uppercase tracking-[0.2em]">{sets[0]?.exercises?.name || sets[0]?.exercise_name_snapshot || 'Exercício indisponível'}</h5>
+                                 <div className="grid grid-cols-2 gap-4">
                                     {sets.map((set, sIdx) => {
-                                      if (editingHistoryId !== item.id) {
-                                        return (
-                                          <div key={sIdx} className="space-y-1">
-                                             <p className="text-[15px] font-black text-slate-900 tracking-tight tabular-nums">{formatSetWeight(set)}</p>
-                                             <p className="text-[11px] font-black text-blue-600 uppercase tracking-wider">{set.reps_achieved} reps</p>
-                                             {Number(set.rpe) > 0 && (
-                                               <p className="text-[11px] font-bold text-slate-400">RPE {Number(set.rpe).toFixed(1)}</p>
-                                             )}
-                                          </div>
-                                        );
-                                      }
                                       const key = `${set.exercise_id}__${set.set_number}`;
                                       const values = editValues[key] || { weight: '', reps: '', rpe: '' };
                                       return (
