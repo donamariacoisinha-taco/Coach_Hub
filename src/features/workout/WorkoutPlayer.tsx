@@ -65,7 +65,7 @@ import { cacheStore } from "../../lib/cache/cacheStore";
 import { calculateStreak } from "../../domain/streak/streakEngine";
 import { fetchWithRetry } from "../../lib/utils";
 import { athleteMemoryEngine, playSensoryTone, playHapticFeedback } from "../../services/athleteMemoryEngine";
-import { createGuestWorkout, claimGuestStorageMigrationNoticeDisplay, consumeGuestStorageMigrationNotice, finishGuestWorkout, getGuestDashboard, getGuestWorkout, getOrCreateGuestWorkoutSession, migrateGuestStorage, readGuestWorkoutTemp, saveGuestWorkoutTemp, updateGuestWorkoutExercises, validateGuestWorkoutSession } from "../../lib/guest/guestPersistence";
+import { claimGuestStorageMigrationNoticeDisplay, consumeGuestStorageMigrationNotice, finishGuestWorkout, getGuestDashboard, getGuestWorkout, getOrCreateGuestWorkoutSession, migrateGuestStorage, readGuestWorkoutTemp, saveGuestWorkoutTemp, validateGuestWorkoutSession, getGuestFinalization, getPendingGuestFinalization, resolveGuestFinalization, type GuestPendingFinalization } from "../../lib/guest/guestPersistence";
 import { ExerciseSelectorRow } from "./ExerciseSelectorRow";
 import { filterExerciseSelectorCandidates, remapIndexedExerciseState, replaceOrSwapExercise, exercisePresentationSnapshot, resolveExercisePresentation } from "./exerciseSelector";
 import { EMPTY_REPLACEMENT_FILTERS, filterReplacementCandidates } from "../../lib/exercises/replacementFilters";
@@ -482,7 +482,37 @@ const PlayerSkeleton = () => (
   </div>
 );
 
+/** Recover the saved decision before mounting a player or allocating another
+ * guest session. No active draft is restored after its history was committed. */
 export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
+  const pending = useMemo(() => workoutId.startsWith('guest-workout-') ? getPendingGuestFinalization(workoutId) : null,[workoutId]);
+  return pending ? <RecoveredGuestFinalization workoutId={workoutId} pending={pending}/> : <ActiveWorkoutPlayer workoutId={workoutId}/>;
+}
+
+function RecoveredGuestFinalization({workoutId,pending}:{workoutId:string;pending:GuestPendingFinalization}){
+  const {navigate}=useNavigation();
+  const {showError,showSuccess}=useErrorHandler();
+  const [choice,setChoice]=useState<'data'|'new'|'update'>('data');
+  const [name,setName]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [resolved,setResolved]=useState(false);
+  const locked=useRef(false);
+  const leave=()=>{useWorkoutStore.getState().resetWorkout();navigate('dashboard')};
+  const confirm=()=>{
+    if(locked.current)return;
+    locked.current=true;setBusy(true);
+    try{
+      const destination=resolveGuestFinalization(workoutId,pending.sessionId,choice,name);
+      cacheStore.clearPrefix('workout_init_');cacheStore.clearPrefix('dashboard_');cacheStore.clear('guest_dashboard_data');
+      setResolved(true);
+      showSuccess(destination==='new'?'Nova ficha criada. A original foi preservada.':destination==='update'?'Alterações mantidas no plano local.':'Histórico salvo. A ficha continua igual.');
+    }catch(error){locked.current=false;showError(error)}finally{setBusy(false)}
+  };
+  if(resolved)return <VictoryScreen historyId={'guest-history-'+workoutId} duration={pending.durationMinutes} exercisesCount={new Set(pending.logs.map(log=>log.exercise_id)).size} knownVolume={pending.volume} savedLogs={pending.logs} partial={pending.partial} onDone={leave} onReturn={leave}/>;
+  return <SavedWorkoutScreen dark={false} volume={pending.volume} comparison={pending.comparison} diffs={pending.diffs} choice={choice} onChoice={setChoice} newName={name} onName={setName} busy={busy} onConfirm={confirm}/>;
+}
+
+function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
   const isGuestWorkout = workoutId.startsWith('guest-workout-');
   const sessionClosedRef = useRef(false);
   const setIdsRef = useRef(createSetIdentityStore());
@@ -813,6 +843,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   const [naturalFinishPending,setNaturalFinishPending]=useState(false);
   const finishDecisionAt=useRef<number|null>(null);
   const [finalSavedLogs,setFinalSavedLogs]=useState<SavedSetLog[]|undefined>();
+  const [guestPendingFinish,setGuestPendingFinish]=useState<GuestPendingFinalization|null>(null);
+  const guestChoiceLock=useRef(false);
   const [showEvolutionModal, setShowEvolutionModal] = useState(false);
   const [reviewRows,setReviewRows]=useState<ReviewRow[]|null>(null);
   const [finalChoice,setFinalChoice]=useState<"data"|"new"|"update">("data");
@@ -2356,6 +2388,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       // to match it. The confirmed workout+history identifies this active list.
       const hasActiveSession=currentStore.currentWorkoutId===workoutId
         && currentStore.historyId===identity.historyId
+        && (!isGuestWorkout||currentStore.startTime===playerQuery.data.startTime)
         && validRecoveryRows(currentStore.exercises,workoutId)
         && !(playerQuery.data as any).recoveryReset;
       const snapshot=verifiedRecoverySnapshot(record,identity)?record:null;
@@ -3386,18 +3419,34 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
           for(const row of completedRows)if(row.exerciseIndex!==undefined){
             (localPerformance[row.exerciseIndex]??=[]).push({...row.source,weight:row.weight,reps:row.reps,rpe:row.rpe,set_number:row.setNumber,rest_time_actual:row.restActual});
           }
-          const savedDashboard=finishGuestWorkout(workoutId, {
+          const sessionId=(playerQuery.data as any)?.sessionId;
+          if(!sessionId)throw new Error('Sessão local sem identidade. Reabra o treino antes de registrar.');
+          const finalExercises=resolveFinalExercises();
+          const plan=prepOrderOnlyRef.current?preserveTemplateOrder(finalExercises,originalExercises.map(ex=>ex.id)):finalExercises;
+          finishGuestWorkout(workoutId, {
+            guestSessionId:sessionId,
+            pendingChoice: {
+              exercises:plan,
+              diffs:[...computeSessionExerciseDiff(originalExercises,plan).diffs,...finalSessionOnlyRemoved.current.map(row=>`${row.exercise_name_snapshot||row.exercise_name||'Exercício'}: removido só do treino de hoje`)],
+              comparison:finalComparison,
+            },
             duration_seconds: Math.max(0, Math.round((endedAt - (currentStartTime || endedAt)) / 1000)),
             exercises,
             removedExecution: removedExecution.current,
             performance: localPerformance,
             partial: forcePartial || !incompleteSummary.complete,
           });
-          setFinalSavedLogs((savedDashboard.history?.[0]?.workout_sets_logs||[]).map((log:any)=>({...log,exercise_name:log.exercise_name||exercises.find(ex=>ex.exercise_id===log.exercise_id)?.exercise_name})));
+          const committed=getGuestFinalization(workoutId,sessionId);
+          if(!committed)throw new Error('Treino local não confirmado.');
+          const pending=getPendingGuestFinalization(workoutId);
+          setGuestPendingFinish(pending);
+          setFinalSavedLogs((committed.workout_sets_logs||[]).map((log:any)=>({...log,exercise_name:log.exercise_name||exercises.find(ex=>ex.exercise_id===log.exercise_id)?.exercise_name})));
+          cacheStore.clear(`workout_init_${workoutId}`);
+          cacheStore.clear('guest_dashboard_data');
           setFinalWasPartial(forcePartial || !incompleteSummary.complete);
           setWorkoutDuration(finalDuration);
           setFinalDurationMinutes(finalDuration);
-          if (exercises.length) {setFinalChoice("data");setShowEvolutionModal(true)}
+          if (pending) {setFinalChoice("data");setShowEvolutionModal(true)}
           else {
             setIsWorkoutComplete(true);
             setIsFinished(true);
@@ -3406,12 +3455,18 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         } else {
           localStorage.removeItem(`workout_continuity_state_${currentHistoryId}`);
           localStorage.removeItem(`guest_workout_session_${workoutId}`);
+          // A later entry into the same ficha needs a fresh sessionId, not
+          // the discarded draft cached by useSmartQuery.
+          cacheStore.clear(`workout_init_${workoutId}`);
           resetWorkout();
           navigate('dashboard');
         }
-        localStorage.removeItem(`workout_continuity_state_${currentHistoryId}`);
-        localStorage.removeItem(`workout_rest_start_${workoutId}`);
-        localStorage.removeItem(`workout_rest_time_left_${workoutId}`);
+        // The guest commit helper removes only its own draft after primary
+        // readback; a cache/cleanup failure does not invalidate saved history.
+        if(!isSuccess){
+          localStorage.removeItem(`workout_rest_start_${workoutId}`);
+          localStorage.removeItem(`workout_rest_time_left_${workoutId}`);
+        }
         resolved=true;
         return;
       }
@@ -3507,7 +3562,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       showError(err);
     } finally {
       setFinishing(false);
-      if(resolved){try{localStorage.removeItem(`workout_session_temp_${workoutId}`)}catch{/* storage unavailable */}setShowExitModal(false);setNaturalFinishPending(false);finishDecisionAt.current=null;try{localStorage.removeItem('kyron:finish-choice:'+currentHistoryId)}catch{/* storage unavailable */}}
+      if(resolved){if(!isGuestWorkout||!isSuccess){try{localStorage.removeItem(`workout_session_temp_${workoutId}`)}catch{/* storage unavailable */}try{localStorage.removeItem('kyron:finish-choice:'+currentHistoryId)}catch{/* storage unavailable */}}setShowExitModal(false);setNaturalFinishPending(false);finishDecisionAt.current=null;}
     }
   };
 
@@ -3520,6 +3575,18 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     return preserved.length?preserveTemplateOrder([...rows,...preserved],originalExercises.map(ex=>ex.id)):rows;
   };
 
+  const confirmGuestFinalization=()=>{
+    if(!guestPendingFinish||guestChoiceLock.current)return;
+    guestChoiceLock.current=true;
+    setSaving(true);
+    try{
+      const destination=resolveGuestFinalization(workoutId,guestPendingFinish.sessionId,finalChoice,newWorkoutName);
+      cacheStore.clearPrefix('workout_init_');cacheStore.clearPrefix('dashboard_');cacheStore.clear('guest_dashboard_data');
+      setShowEvolutionModal(false);setIsWorkoutComplete(true);setIsFinished(true);
+      showSuccess(destination==='new'?'Nova ficha criada. A original foi preservada.':destination==='update'?'Alterações mantidas no plano local.':'Histórico salvo. A ficha continua igual.');
+    }catch(error){guestChoiceLock.current=false;showError(error)}finally{setSaving(false)}
+  };
+
   const handleSaveSeparateDestination = async (destination: 'new' | 'data') => {
     setSaving(true);
     try {
@@ -3528,11 +3595,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         const name = newWorkoutName.trim();
         if (!name) throw new Error('Informe o nome da nova ficha.');
         if (!finalExercises.length) throw new Error('A nova ficha precisa de um exercício.');
-        if (isGuestWorkout) {
-          const original = getGuestWorkout(workoutId);
-          createGuestWorkout({ name, folder_id: original?.folder_id,
-            exercises: finalExercises.map(({ id, ...exercise }) => exercise) });
-        } else {
+        {
           const u = await authApi.getUser();
           if (!u) throw new Error('Usuário não autenticado');
           const { data: original, error: readError } = await supabase.from('workout_categories')
@@ -3575,18 +3638,6 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     try {
       if (!sessionDiff.isConsistent) {
         if (!exercises.length) throw new Error('A ficha precisa de pelo menos um exercício.');
-      }
-      if (isGuestWorkout) {
-        cacheStore.clearPrefix("workout_init_");
-        const finalized=resolveFinalExercises();
-        updateGuestWorkoutExercises(workoutId,prepOrderOnlyRef.current?preserveTemplateOrder(finalized,originalExercises.map(ex=>ex.id)):finalized);
-        cacheStore.clear('guest_dashboard_data');
-        localStorage.removeItem(`workout_session_temp_${workoutId}`);
-        setShowEvolutionModal(false);
-        setIsWorkoutComplete(true);
-        setIsFinished(true);
-        showSuccess('Alterações mantidas no plano local.');
-        return;
       }
       const u = await authApi.getUser();
       if (!u) throw new Error("Usuário não autenticado");
@@ -5662,7 +5713,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       {/* Finalization is shared by Classic and Modern; review precedes storage. */}
       {showExitModal&&!reviewRows&&<EndWorkoutScreen dark={modernDark} title={naturalFinishPending?"Treino encerrado":"Encerrar treino?"} partial={!incompleteSummary.complete} volume={finalVolume} comparison={finalComparison} pending={pendingRows} canSave={completedRows.length>0&&!invalidFinalRows} invalidRows={invalidFinalRows} busy={finishing||undoBusy||saving||isTransitioning} canUndo={!!lastCompletion} canReview={completedRows.length>0&&!invalidFinalRows} onSave={()=>void finishWorkout(true,naturalFinishPending&&incompleteSummary.complete,!incompleteSummary.complete)} onContinue={()=>{setShowExitModal(false);setNaturalFinishPending(false);finishDecisionAt.current=null;try{localStorage.removeItem('kyron:finish-choice:'+historyId)}catch{}}} onUndo={()=>void undoLastCompletion()} onDiscard={()=>void finishWorkout(false)} onReview={()=>setReviewRows(completedRows.map(({key,exerciseName,setNumber,weight,reps,rpe,restActual})=>({key,exerciseName,setNumber,weight,reps,rpe,restActual})))} onRemovePending={removePendingFromFinish}/>}
       {showExitModal&&reviewRows&&<ReviewWorkoutScreen rows={reviewRows} onSave={reviewConfirmedRows} onBack={()=>setReviewRows(null)} dark={modernDark} busy={finishing}/>}
-      {showEvolutionModal&&<SavedWorkoutScreen dark={modernDark} volume={finalSavedLogs?volumeKg(finalSavedLogs):finalVolume} comparison={finalComparison} diffs={[...computeSessionExerciseDiff(originalExercises,resolveFinalExercises()).diffs,...finalSessionOnlyRemoved.current.map(row=>`${row.exercise_name_snapshot||row.exercise_name||'Exercício'}: removido só do treino de hoje`)]} choice={finalChoice} onChoice={setFinalChoice} newName={newWorkoutName} onName={setNewWorkoutName} busy={saving} onConfirm={()=>finalChoice==='update'?void handleApplyTemplateEvolution():void handleSaveSeparateDestination(finalChoice)}/>}
+      {showEvolutionModal&&<SavedWorkoutScreen dark={modernDark} volume={finalSavedLogs?volumeKg(finalSavedLogs):finalVolume} comparison={guestPendingFinish?.comparison??finalComparison} diffs={guestPendingFinish?.diffs??[...computeSessionExerciseDiff(originalExercises,resolveFinalExercises()).diffs,...finalSessionOnlyRemoved.current.map(row=>`${row.exercise_name_snapshot||row.exercise_name||'Exercício'}: removido só do treino de hoje`)]} choice={finalChoice} onChoice={setFinalChoice} newName={newWorkoutName} onName={setNewWorkoutName} busy={saving} onConfirm={()=>isGuestWorkout?confirmGuestFinalization():finalChoice==='update'?void handleApplyTemplateEvolution():void handleSaveSeparateDestination(finalChoice)}/>}
 
       {/* MODAL PARA SALVAR PADRÕES DE EXERCÍCIO */}
       {removedBackup && !isFinished && !showEvolutionModal && <div className="fixed bottom-28 left-1/2 -translate-x-1/2 z-[250] bg-white shadow-lg rounded-xl p-3 flex gap-3 items-center"><span>Exercício removido</span><button className="text-blue-600 font-bold" onClick={undoRemoval}>Desfazer</button><button aria-label="Fechar aviso" onClick={() => setRemovedBackup(null)}>×</button></div>}
