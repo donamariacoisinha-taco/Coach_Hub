@@ -1,0 +1,49 @@
+{
+  "provider": "Kokoro-82M v1.0 ONNX",
+  "voice": "pm_alex",
+  "language": "pt-BR",
+  "license": "Apache-2.0",
+  "source": "https://huggingface.co/hexgrad/Kokoro-82M",
+  "runtime": "kokoro-onnx 0.7.0 MIT",
+  "files": [
+    {
+      "file": "catalog-work-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 2.269,
+          "text": "Comece o exercício indicado na tela."
+        },
+        {
+          "at": 8,
+          "duration": 2.394,
+          "text": "Siga a demonstração e mantenha o controle."
+        },
+        {
+          "at": 18,
+          "duration": 3.229,
+          "text": "Priorize a qualidade do movimento, não a velocidade."
+        },
+        {
+          "at": 30,
+          "duration": 1.179,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.18,
+          "duration": 2.844,
+          "text": "Ajuste a amplitude e o ritmo ao seu conforto."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.166,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "501e3a439c0a11a1d3b920834de60d86ca8afd88651e21b95247839544c5f402",
+      "peak": 0.85
+    }
+  ],
+  "revision": "Natural spacing, preserving original tracks"
+}

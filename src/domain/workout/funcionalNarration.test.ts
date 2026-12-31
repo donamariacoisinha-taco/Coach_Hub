@@ -17,7 +17,7 @@ describe('Narração Funcional Kokoro local',()=>{
     expect([...manifest.files,...hiit.files].find(x=>x.file===track?.split('/').at(-1))?.seconds).toBe(p.seconds);
    }
    const phase=phases.find(x=>x.kind==='work')!;
-   expect(funcionalNarrationTrack({...phase,movement:{...FUNCIONAL_STANDARD[0],id:'custom:library'}})).toBe('/guided-audio/kokoro-v1/catalog-work-'+phase.seconds+'s.mp3');
+   expect(funcionalNarrationTrack({...phase,movement:{...FUNCIONAL_STANDARD[0],id:'custom:library'}})).toBe('/guided-audio/kokoro-v'+(phase.seconds===45?'2':'1')+'/catalog-work-'+phase.seconds+'s.mp3');
   }
  });
  it('valida hash, duração e alertas; não sobrepõe falas',()=>{

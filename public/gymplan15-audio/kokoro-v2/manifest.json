@@ -1,0 +1,39 @@
+{
+  "provider": "Kokoro-82M v1.0 ONNX",
+  "voice": "pm_alex",
+  "language": "pt-BR",
+  "license": "Apache-2.0",
+  "source": "https://huggingface.co/hexgrad/Kokoro-82M",
+  "runtime": "kokoro-onnx 0.7.0 MIT",
+  "files": [
+    {
+      "file": "rest-35s.mp3",
+      "seconds": 35,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.292,
+          "text": "Recupere o fôlego. Pause se precisar de mais tempo."
+        },
+        {
+          "at": 10,
+          "duration": 2.343,
+          "text": "Solte o ar devagar e relaxe as mãos."
+        },
+        {
+          "at": 20,
+          "duration": 1.179,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 30.3,
+          "duration": 1.166,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "70aee6d46c961c4039aac91a470e3828acab929cfa5367bd69635d76ac943ba5",
+      "peak": 0.85
+    }
+  ],
+  "revision": "Natural spacing, preserving original tracks"
+}

@@ -13,7 +13,7 @@ describe('Narração HIIT Kokoro local',()=>{
    const phases=hiitPlan(level.id);expect(phases).toHaveLength(25);
    for(const p of [...phases,...hiitPlan(level.id,HIIT_ALTERNATIVES)]){const track=hiitNarrationTrack(p);expect(track).toBeTruthy();expect(existsSync('public'+track)).toBe(true);expect(manifest.files.find(x=>x.file===track?.split('/').at(-1))?.seconds).toBe(p.seconds)}
    const phase=phases.find(x=>x.kind==='work')!;
-   expect(hiitNarrationTrack({...phase,movement:{...HIIT_STANDARD[0],id:'custom:library'}})).toBe('/guided-audio/kokoro-v1/catalog-work-'+phase.seconds+'s.mp3');
+   expect(hiitNarrationTrack({...phase,movement:{...HIIT_STANDARD[0],id:'custom:library'}})).toBe('/guided-audio/kokoro-v'+(phase.seconds===45?'2':'1')+'/catalog-work-'+phase.seconds+'s.mp3');
   }
  });
  it('valida hashes, janela de falas e alerta cinco segundos sem sobrepor o beep',()=>{
