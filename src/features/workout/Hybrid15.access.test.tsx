@@ -360,4 +360,16 @@ describe('Acesso ao Híbrido 15', () => {
   expect(screen.getByRole('button',{name:'Retomar'})).toBeTruthy();
   fireEvent.timeUpdate(original);expect(screen.getByRole('timer').textContent).toBe(initial);
  });
+  it('mantém relógio e execução congelados diante de callback de vídeo em pausa',()=>{
+    render(<Hybrid15/>);fireEvent.click(screen.getByRole('button',{name:'Iniciar · 15:00'}));
+    const video=screen.getByLabelText('Vídeo: Marcha no lugar') as HTMLVideoElement;
+    video.currentTime=3;fireEvent.timeUpdate(video);expect(screen.getByRole('timer').textContent).toBe('0:37');
+    fireEvent.click(screen.getByRole('button',{name:'Pausar'}));
+    video.currentTime=5;fireEvent.timeUpdate(video);fireEvent.pause(video);
+    expect(screen.getByRole('timer').textContent).toBe('0:37');
+    fireEvent.click(screen.getByRole('button',{name:'Retomar'}));fireEvent.timeUpdate(video);
+    expect(screen.getByRole('timer').textContent).toBe('0:35');
+    video.currentTime=4;fireEvent.timeUpdate(video);expect(screen.getByRole('timer').textContent).toBe('0:35');
+  });
+
 });

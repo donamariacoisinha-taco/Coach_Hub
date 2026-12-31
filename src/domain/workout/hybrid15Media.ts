@@ -45,17 +45,22 @@ export function tickHybridPlayer(clock: HybridClock, phases: HybridPhase[], now:
 export function pauseHybridPlayer(clock: HybridClock, phases: HybridPhase[], now: number): HybridClock {
   return {...tickHybridPlayer(clock, phases, now), endAt:null};
 }
-export function moveHybridPlayer(clock: HybridClock, phases: HybridPhase[], delta: -1|1, now: number): HybridClock {
-  const current = clock.endAt !== null
-    ? {...clock, endAt: now + Math.max(1, clock.remainingMs)} : clock;
-  return moveHybridClock(current, phases, delta, now);
+export function moveHybridPlayer(clock: HybridClock, phases: HybridPhase[], delta: -1|1, now: number, visiblePhaseId = phases[clock.index]?.id): HybridClock {
+  // Media-driven phases are reconciled by media position, timed recovery and
+  // silent alternatives by their actual clock up to the end of the phase.
+  return moveHybridClock(clock, phases, delta, now, visiblePhaseId, tickHybridPlayer);
 }
 export function syncHybridVideo(clock: HybridClock, phases: HybridPhase[], phaseId: string, elapsed: number, ended: boolean, now: number): HybridClock {
   const phase = phases[clock.index];
-  if (!phase || phase.id !== phaseId || !videoForPhase(phase) || !Number.isFinite(elapsed)) return clock;
-  if (ended && clock.endAt !== null) {
+  // Queued timeupdate/pause/ended events can arrive after the user has paused.
+  // Keep both timer and execution ledger frozen. A subsequent running sample
+  // reconciles any genuinely played media position after resume.
+  if (clock.endAt === null || !phase || phase.id !== phaseId || !videoForPhase(phase) || !Number.isFinite(elapsed)) return clock;
+  if (ended) {
     return tickHybridClock({...addRecordedPhaseTime(clock,phase,clock.remainingMs), endAt:now, remainingMs:0}, phases, now);
   }
   const remainingMs = Math.max(0, Math.min(phase.seconds*1000, (phase.seconds-elapsed)*1000));
-  return remainingMs === clock.remainingMs ? clock : {...addRecordedPhaseTime(clock,phase,clock.endAt===null?0:Math.max(0,clock.remainingMs-remainingMs)),remainingMs};
+  // Out-of-order callbacks must not move the clock backwards and then count
+  // that same interval twice. Explicit restart/navigation starts a new phase.
+  return remainingMs >= clock.remainingMs ? clock : {...addRecordedPhaseTime(clock,phase,clock.remainingMs-remainingMs),remainingMs};
 }

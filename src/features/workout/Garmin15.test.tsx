@@ -250,4 +250,22 @@ describe('Ficha Garmin',()=>{
   expect(screen.getByRole('region',{name:'Resumo da sessão salva'})).toBeTruthy();
   expect(screen.getByRole('img',{name:'0:17 de movimento, 0:00 de recuperação'})).toBeTruthy();
  });
+ it('avança só uma fase quando o toque coincide com o fim do relógio exibido',()=>{
+  let now=0;vi.spyOn(performance,'now').mockImplementation(()=>now);
+  render(<Garmin15/>);fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
+  now=59999;act(()=>vi.advanceTimersByTime(100));
+  expect(screen.getByRole('timer').textContent).toBe('0:01');
+  expect(screen.getByRole('heading',{name:'Agachamento'})).toBeTruthy();
+  now=60000;const button=screen.getByRole('button',{name:'Pular fase'});
+  // Two events before React paints the next phase both belong to Agachamento.
+  act(()=>{button.click();button.click();});
+  expect(screen.getByRole('heading',{name:'Abdominal engatinhado'})).toBeTruthy();
+  expect(screen.getByRole('timer').textContent).toBe('1:00');
+  expect(screen.getByText('1/14')).toBeTruthy();
+  now=62000;act(()=>vi.advanceTimersByTime(100));
+  fireEvent.click(screen.getByRole('button',{name:'Encerrar treino'}));fireEvent.click(screen.getByRole('button',{name:'Confirmar'}));
+  fireEvent.click(screen.getByRole('button',{name:'Salvar sessão'}));
+  expect(readGarminHistory(localStorage,'guest-test')[0]).toMatchObject({elapsedSeconds:62,activeSeconds:62,recoverySeconds:0,completedStations:1});
+ });
+
 });

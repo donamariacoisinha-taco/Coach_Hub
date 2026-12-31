@@ -121,9 +121,18 @@ export function resumeHybridClock(clock: HybridClock, phases: HybridPhase[], now
 export function pauseHybridClock(clock: HybridClock, phases: HybridPhase[], now: number): HybridClock {
   return { ...tickHybridClock(clock, phases, now), endAt: null };
 }
-export function moveHybridClock(clock: HybridClock, phases: HybridPhase[], delta: -1 | 1, now: number): HybridClock {
-  const current = tickHybridClock(clock, phases, now);
-  const index = Math.max(0, Math.min(phases.length, current.index + delta));
+/** Apply navigation to the phase actually displayed when the button was pressed.
+ * A queued click from an older render must not navigate a second time. If the
+ * clock has already advanced at the deadline, forward navigation is satisfied. */
+export function moveHybridClock(
+  clock: HybridClock, phases: HybridPhase[], delta: -1 | 1, now: number,
+  visiblePhaseId = phases[clock.index]?.id,
+  reconcile = tickHybridClock,
+): HybridClock {
+  if (!visiblePhaseId || phases[clock.index]?.id !== visiblePhaseId) return clock;
+  const current = reconcile(clock, phases, now);
+  const index = Math.max(0, Math.min(phases.length, clock.index + delta));
+  if (delta > 0 && current.index >= index) return current;
   const remainingMs = (phases[index]?.seconds ?? 0) * 1000;
   const completedWork = delta < 0 ? current.completedWork.filter(id => phases.findIndex(p => p.id === id) < index) : current.completedWork;
   return { ...current,index, remainingMs, completedWork, endAt: current.endAt !== null && index < phases.length ? now + remainingMs : null };
