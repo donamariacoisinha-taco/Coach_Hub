@@ -1,0 +1,1261 @@
+{
+  "provider": "Kokoro-82M v1.0 ONNX",
+  "voice": "pm_alex",
+  "language": "pt-BR",
+  "license": "Apache-2.0",
+  "source": "https://huggingface.co/hexgrad/Kokoro-82M",
+  "runtime": "kokoro-onnx 0.7.0 MIT",
+  "model_sha256": "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a",
+  "voices_sha256": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+  "files": [
+    {
+      "file": "high-knees-30s.mp3",
+      "seconds": 30,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 2.834,
+          "text": "Corra no lugar, alternando os joelhos e os braços."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.768,
+          "text": "Aterrisse suavemente, com os pés sob o corpo."
+        },
+        {
+          "at": 15,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 19.68,
+          "duration": 2.519,
+          "text": "Se o salto incomodar, marche sem saltar."
+        },
+        {
+          "at": 25.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "143f18624ee6f651fa7c83824d297bb12746ab350168351e1243591e62e46bc5",
+      "peak": 0.85
+    },
+    {
+      "file": "high-knees-40s.mp3",
+      "seconds": 40,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 2.834,
+          "text": "Corra no lugar, alternando os joelhos e os braços."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.768,
+          "text": "Aterrisse suavemente, com os pés sob o corpo."
+        },
+        {
+          "at": 25,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 29.68,
+          "duration": 2.519,
+          "text": "Se o salto incomodar, marche sem saltar."
+        },
+        {
+          "at": 35.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "bd3f4ae1610601325f0f89b720a4ea0de3f6e8b261fcd391c21ce2636d372b86",
+      "peak": 0.85
+    },
+    {
+      "file": "high-knees-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 2.834,
+          "text": "Corra no lugar, alternando os joelhos e os braços."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.768,
+          "text": "Aterrisse suavemente, com os pés sob o corpo."
+        },
+        {
+          "at": 30,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.68,
+          "duration": 2.519,
+          "text": "Se o salto incomodar, marche sem saltar."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "ddacae4f71f017f4202daf4b4015e6213ef07faefbe39855f826981307831326",
+      "peak": 0.85
+    },
+    {
+      "file": "burpees-30s.mp3",
+      "seconds": 30,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.339,
+          "text": "Agache, apoie as mãos, leve os pés à prancha e retorne."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.869,
+          "text": "Tronco firme; salte apenas se estiver preparado."
+        },
+        {
+          "at": 15,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 19.68,
+          "duration": 3.216,
+          "text": "Controle a transição e reduza o ritmo se precisar."
+        },
+        {
+          "at": 25.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "a7112ac49b2acf94c999b2e68b01d64fae320bf41e62982ebb64959904c884cc",
+      "peak": 0.85
+    },
+    {
+      "file": "burpees-40s.mp3",
+      "seconds": 40,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.339,
+          "text": "Agache, apoie as mãos, leve os pés à prancha e retorne."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.869,
+          "text": "Tronco firme; salte apenas se estiver preparado."
+        },
+        {
+          "at": 25,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 29.68,
+          "duration": 3.216,
+          "text": "Controle a transição e reduza o ritmo se precisar."
+        },
+        {
+          "at": 35.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "0b4e1c65314c1484bb8be8ebaf2053695dbe1e7268cb79955967584ef2a407e1",
+      "peak": 0.85
+    },
+    {
+      "file": "burpees-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.339,
+          "text": "Agache, apoie as mãos, leve os pés à prancha e retorne."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.869,
+          "text": "Tronco firme; salte apenas se estiver preparado."
+        },
+        {
+          "at": 30,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.68,
+          "duration": 3.216,
+          "text": "Controle a transição e reduza o ritmo se precisar."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "547c249747f015e984b6d062861aca993c5f8034193d4b331c2b9706281df188",
+      "peak": 0.85
+    },
+    {
+      "file": "lateral-jumps-30s.mp3",
+      "seconds": 30,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.245,
+          "text": "Salte de um lado para o outro numa distância confortável."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.89,
+          "text": "Aterrisse com joelhos levemente flexionados."
+        },
+        {
+          "at": 15,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 19.68,
+          "duration": 2.623,
+          "text": "Se precisar, dê passos laterais sem salto."
+        },
+        {
+          "at": 25.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "db8d349568cdb0b266439a74a3e6346d7c96f7c74e35a29910c6da348cc7c343",
+      "peak": 0.85
+    },
+    {
+      "file": "lateral-jumps-40s.mp3",
+      "seconds": 40,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.245,
+          "text": "Salte de um lado para o outro numa distância confortável."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.89,
+          "text": "Aterrisse com joelhos levemente flexionados."
+        },
+        {
+          "at": 25,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 29.68,
+          "duration": 2.623,
+          "text": "Se precisar, dê passos laterais sem salto."
+        },
+        {
+          "at": 35.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "5d2106b075a081f01b67fe85b6cd21a97564762018bb33e31ce71c8e8d928230",
+      "peak": 0.85
+    },
+    {
+      "file": "lateral-jumps-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.245,
+          "text": "Salte de um lado para o outro numa distância confortável."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.89,
+          "text": "Aterrisse com joelhos levemente flexionados."
+        },
+        {
+          "at": 30,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.68,
+          "duration": 2.623,
+          "text": "Se precisar, dê passos laterais sem salto."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "88bb88c7ab187800ec065a4efde08e6a300a120b9db1e086e31a205a1d9a104c",
+      "peak": 0.85
+    },
+    {
+      "file": "mountain-climbers-30s.mp3",
+      "seconds": 30,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.062,
+          "text": "Em prancha alta, traga um joelho ao peito e alterne."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.789,
+          "text": "Mãos sob os ombros; tronco firme e lombar neutra."
+        },
+        {
+          "at": 15,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 19.68,
+          "duration": 2.867,
+          "text": "Reduza a velocidade para preservar a técnica."
+        },
+        {
+          "at": 25.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "25dbd540a1efcf75723ce7f12ce5f9a5ae43d20856dde5fd5685258114f8c81f",
+      "peak": 0.85
+    },
+    {
+      "file": "mountain-climbers-40s.mp3",
+      "seconds": 40,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.062,
+          "text": "Em prancha alta, traga um joelho ao peito e alterne."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.789,
+          "text": "Mãos sob os ombros; tronco firme e lombar neutra."
+        },
+        {
+          "at": 25,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 29.68,
+          "duration": 2.867,
+          "text": "Reduza a velocidade para preservar a técnica."
+        },
+        {
+          "at": 35.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "c1958c23c93f30baceb2bdbeabea90b7b54376fda6b6af07ee88a5fadab23232",
+      "peak": 0.85
+    },
+    {
+      "file": "mountain-climbers-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.062,
+          "text": "Em prancha alta, traga um joelho ao peito e alterne."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.789,
+          "text": "Mãos sob os ombros; tronco firme e lombar neutra."
+        },
+        {
+          "at": 30,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.68,
+          "duration": 2.867,
+          "text": "Reduza a velocidade para preservar a técnica."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "55f81e13ac363d3afde648863a2d1f966f6f09880e2b0f40ab53aefd1a52e386",
+      "peak": 0.85
+    },
+    {
+      "file": "squat-jumps-30s.mp3",
+      "seconds": 30,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.51,
+          "text": "Flexione os quadris e os joelhos. Impulsione para cima."
+        },
+        {
+          "at": 8.5,
+          "duration": 3.236,
+          "text": "Aterrisse suave e absorva a queda dobrando os joelhos."
+        },
+        {
+          "at": 15,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 19.68,
+          "duration": 2.641,
+          "text": "Sem salto, agache e retorne com controle."
+        },
+        {
+          "at": 25.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "3424b47565b316c2a0194a2696fd228ffd2a27e028fd3e083d6ed0a33aa488b1",
+      "peak": 0.85
+    },
+    {
+      "file": "squat-jumps-40s.mp3",
+      "seconds": 40,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.51,
+          "text": "Flexione os quadris e os joelhos. Impulsione para cima."
+        },
+        {
+          "at": 8.5,
+          "duration": 3.236,
+          "text": "Aterrisse suave e absorva a queda dobrando os joelhos."
+        },
+        {
+          "at": 25,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 29.68,
+          "duration": 2.641,
+          "text": "Sem salto, agache e retorne com controle."
+        },
+        {
+          "at": 35.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "41e519dd4c6aa8132a2a3a3781ba827e6c24f9f8dbf2c46bfb2085d23be73f0b",
+      "peak": 0.85
+    },
+    {
+      "file": "squat-jumps-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.51,
+          "text": "Flexione os quadris e os joelhos. Impulsione para cima."
+        },
+        {
+          "at": 8.5,
+          "duration": 3.236,
+          "text": "Aterrisse suave e absorva a queda dobrando os joelhos."
+        },
+        {
+          "at": 30,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.68,
+          "duration": 2.641,
+          "text": "Sem salto, agache e retorne com controle."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "21f8a8444984494bb9667f88ee689fdba8972c7ef41a944ee741ec1fbb68cc87",
+      "peak": 0.85
+    },
+    {
+      "file": "march-30s.mp3",
+      "seconds": 30,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.286,
+          "text": "Marche no lugar elevando um joelho de cada vez, sem correr."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.301,
+          "text": "Mantenha um pé apoiado e o tronco alto."
+        },
+        {
+          "at": 15,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 19.68,
+          "duration": 2.441,
+          "text": "Encontre um ritmo firme e sustentável."
+        },
+        {
+          "at": 25.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "1aa8b58dc9553f2268193531aa3da1574a64f99e51a97e4188e25a3c16692a81",
+      "peak": 0.85
+    },
+    {
+      "file": "march-40s.mp3",
+      "seconds": 40,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.286,
+          "text": "Marche no lugar elevando um joelho de cada vez, sem correr."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.301,
+          "text": "Mantenha um pé apoiado e o tronco alto."
+        },
+        {
+          "at": 25,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 29.68,
+          "duration": 2.441,
+          "text": "Encontre um ritmo firme e sustentável."
+        },
+        {
+          "at": 35.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "419058b4e2741e18cfd214badd571337fbbaa33ce52c288c53cae276a298d975",
+      "peak": 0.85
+    },
+    {
+      "file": "march-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.286,
+          "text": "Marche no lugar elevando um joelho de cada vez, sem correr."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.301,
+          "text": "Mantenha um pé apoiado e o tronco alto."
+        },
+        {
+          "at": 30,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.68,
+          "duration": 2.441,
+          "text": "Encontre um ritmo firme e sustentável."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "63826520754926649d752e90ceba0bfb052bc10528bbc326053e7d70951e04f4",
+      "peak": 0.85
+    },
+    {
+      "file": "step-burpee-30s.mp3",
+      "seconds": 30,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 2.823,
+          "text": "Apoie as mãos; leve um pé de cada vez à prancha."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.966,
+          "text": "Retorne um pé de cada vez e levante sem pular."
+        },
+        {
+          "at": 15,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 19.68,
+          "duration": 2.995,
+          "text": "Cuide da lombar; use apoio firme se necessário."
+        },
+        {
+          "at": 25.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "b3c5d629c5325eb2d34636da7e7a645fe35f788f3799e983a731250ddb51a891",
+      "peak": 0.85
+    },
+    {
+      "file": "step-burpee-40s.mp3",
+      "seconds": 40,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 2.823,
+          "text": "Apoie as mãos; leve um pé de cada vez à prancha."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.966,
+          "text": "Retorne um pé de cada vez e levante sem pular."
+        },
+        {
+          "at": 25,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 29.68,
+          "duration": 2.995,
+          "text": "Cuide da lombar; use apoio firme se necessário."
+        },
+        {
+          "at": 35.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "a99ac7c02ad3283d12b8aace14a7eb5ce6134e0e61dd834deaa1f3ca7b1f1930",
+      "peak": 0.85
+    },
+    {
+      "file": "step-burpee-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 2.823,
+          "text": "Apoie as mãos; leve um pé de cada vez à prancha."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.966,
+          "text": "Retorne um pé de cada vez e levante sem pular."
+        },
+        {
+          "at": 30,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.68,
+          "duration": 2.995,
+          "text": "Cuide da lombar; use apoio firme se necessário."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "649bb7b43b7b0c2a0f1b4b2fdc23354de97c6e95b7cfb44d042a7df05c93e5f3",
+      "peak": 0.85
+    },
+    {
+      "file": "lateral-step-30s.mp3",
+      "seconds": 30,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.327,
+          "text": "Dê um passo para o lado e aproxime o outro pé. Alterne."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.344,
+          "text": "Mova os braços sem perder o equilíbrio."
+        },
+        {
+          "at": 15,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 19.68,
+          "duration": 3.249,
+          "text": "Controle a largura dos passos. Não precisa saltar."
+        },
+        {
+          "at": 25.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "f232ad621146b7e30720d4cdf927be692f4a5d0fcf8617f4aac878ac44bb7197",
+      "peak": 0.85
+    },
+    {
+      "file": "lateral-step-40s.mp3",
+      "seconds": 40,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.327,
+          "text": "Dê um passo para o lado e aproxime o outro pé. Alterne."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.344,
+          "text": "Mova os braços sem perder o equilíbrio."
+        },
+        {
+          "at": 25,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 29.68,
+          "duration": 3.249,
+          "text": "Controle a largura dos passos. Não precisa saltar."
+        },
+        {
+          "at": 35.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "70bb32f80cf6a6dcf2afb9b30947bea2443ed95a3279850389929c25664d9e45",
+      "peak": 0.85
+    },
+    {
+      "file": "lateral-step-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.327,
+          "text": "Dê um passo para o lado e aproxime o outro pé. Alterne."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.344,
+          "text": "Mova os braços sem perder o equilíbrio."
+        },
+        {
+          "at": 30,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.68,
+          "duration": 3.249,
+          "text": "Controle a largura dos passos. Não precisa saltar."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "ae359e78307915a19306c847473ccee66e24786018b2d15826dc2fb54723b7b9",
+      "peak": 0.85
+    },
+    {
+      "file": "standing-climber-30s.mp3",
+      "seconds": 30,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 2.985,
+          "text": "Eleve um joelho e o braço oposto, com um pé no chão."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.6,
+          "text": "Mantenha a postura ereta e alterne os lados."
+        },
+        {
+          "at": 15,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 19.68,
+          "duration": 1.741,
+          "text": "Respire sem prender o ar."
+        },
+        {
+          "at": 25.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "4e1659ced3e91ac16f9ff4430460b64bf6a2e491a10fae6cde93b6a8a30d7be0",
+      "peak": 0.85
+    },
+    {
+      "file": "standing-climber-40s.mp3",
+      "seconds": 40,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 2.985,
+          "text": "Eleve um joelho e o braço oposto, com um pé no chão."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.6,
+          "text": "Mantenha a postura ereta e alterne os lados."
+        },
+        {
+          "at": 25,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 29.68,
+          "duration": 1.741,
+          "text": "Respire sem prender o ar."
+        },
+        {
+          "at": 35.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "7931a5da35662761271e24a7c4cc05365e8b8e51815024386d2edf46ac6addcc",
+      "peak": 0.85
+    },
+    {
+      "file": "standing-climber-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 2.985,
+          "text": "Eleve um joelho e o braço oposto, com um pé no chão."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.6,
+          "text": "Mantenha a postura ereta e alterne os lados."
+        },
+        {
+          "at": 30,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.68,
+          "duration": 1.741,
+          "text": "Respire sem prender o ar."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "0e4aaae2d4117c566080b290ea526b0d29f5c18b28df0ef131f60522f9dcf057",
+      "peak": 0.85
+    },
+    {
+      "file": "squat-30s.mp3",
+      "seconds": 30,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.417,
+          "text": "Pés firmes, quadril para trás; dobre os joelhos e volte."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.572,
+          "text": "Peito aberto, joelhos acompanhando os pés."
+        },
+        {
+          "at": 15,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 19.68,
+          "duration": 2.719,
+          "text": "Controle a descida e não force a amplitude."
+        },
+        {
+          "at": 25.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "818f29c6bf2b2015b4e3d909b2ecc2f6c446695b51adf00330ecb0e33e61de03",
+      "peak": 0.85
+    },
+    {
+      "file": "squat-40s.mp3",
+      "seconds": 40,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.417,
+          "text": "Pés firmes, quadril para trás; dobre os joelhos e volte."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.572,
+          "text": "Peito aberto, joelhos acompanhando os pés."
+        },
+        {
+          "at": 25,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 29.68,
+          "duration": 2.719,
+          "text": "Controle a descida e não force a amplitude."
+        },
+        {
+          "at": 35.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "bd2d1e1d5850131ed814b0fe43f5a9a9bea87277f8086497fd58f2ea881b869f",
+      "peak": 0.85
+    },
+    {
+      "file": "squat-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.417,
+          "text": "Pés firmes, quadril para trás; dobre os joelhos e volte."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.572,
+          "text": "Peito aberto, joelhos acompanhando os pés."
+        },
+        {
+          "at": 30,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.68,
+          "duration": 2.719,
+          "text": "Controle a descida e não force a amplitude."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "4b374abe58a6091f7b778ccf459817680aac1e32b632294850d65d0351771a58",
+      "peak": 0.85
+    },
+    {
+      "file": "warm-1-60s.mp3",
+      "seconds": 60,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.824,
+          "text": "Comece com uma marcha leve. Alterne os pés e mova os braços."
+        },
+        {
+          "at": 12,
+          "duration": 2.401,
+          "text": "Aumente o ritmo aos poucos, sem saltar."
+        },
+        {
+          "at": 25,
+          "duration": 1.88,
+          "text": "Mantenha os ombros relaxados."
+        },
+        {
+          "at": 36,
+          "duration": 3.514,
+          "text": "Respire naturalmente. Prepare o corpo para o circuito."
+        },
+        {
+          "at": 45,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 55.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "93e08b8f5b7f712dbd6e8ea5639986f953e8ea87a39489a77cc27559c5b44017",
+      "peak": 0.85
+    },
+    {
+      "file": "warm-2-60s.mp3",
+      "seconds": 60,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 2.999,
+          "text": "Comece mobilizando os ombros, com círculos suaves."
+        },
+        {
+          "at": 12,
+          "duration": 2.301,
+          "text": "Alterne os braços em frente ao peito."
+        },
+        {
+          "at": 25,
+          "duration": 2.915,
+          "text": "Depois, faça pequenos agachamentos com controle."
+        },
+        {
+          "at": 36,
+          "duration": 2.915,
+          "text": "Não force a amplitude. Solte a respiração."
+        },
+        {
+          "at": 45,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 55.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "c9652e45c42806376e1b8e76d2e129bd858b39e2518fdd79383ec010c52ad2e9",
+      "peak": 0.85
+    },
+    {
+      "file": "warm-3-60s.mp3",
+      "seconds": 60,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.755,
+          "text": "Aumente o ritmo: corrida leve ou marcha rápida, como preferir."
+        },
+        {
+          "at": 12,
+          "duration": 3.194,
+          "text": "Mantenha postura confortável e movimento alternado."
+        },
+        {
+          "at": 25,
+          "duration": 2.723,
+          "text": "Escolha um ritmo que ainda permita conversar."
+        },
+        {
+          "at": 36,
+          "duration": 2.244,
+          "text": "Pouse com suavidade, sem forçar."
+        },
+        {
+          "at": 45,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 55.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "3b6a4e6a084a7b1752c02e9df11a93fe20a23c63c24f7ff3328bf3b3b6bc4234",
+      "peak": 0.85
+    },
+    {
+      "file": "cool-1-60s.mp3",
+      "seconds": 60,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.641,
+          "text": "Reduza o ritmo aos poucos. Solte os braços e os ombros."
+        },
+        {
+          "at": 12,
+          "duration": 4.413,
+          "text": "Respire com naturalidade, até conseguir conversar confortavelmente."
+        },
+        {
+          "at": 25,
+          "duration": 2.973,
+          "text": "Deixe os passos mais suaves, sem parar de repente."
+        },
+        {
+          "at": 36,
+          "duration": 2.073,
+          "text": "Observe se já recuperou o fôlego."
+        },
+        {
+          "at": 45,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 55.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "7b11aa2d3559b3ebcea25365aba5c7d635712c5c369619adcd5b776eb2dbbdcb",
+      "peak": 0.85
+    },
+    {
+      "file": "cool-2-60s.mp3",
+      "seconds": 60,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.264,
+          "text": "Desacelere. Respire naturalmente, sem prender o ar."
+        },
+        {
+          "at": 12,
+          "duration": 1.824,
+          "text": "Solte os ombros e o pescoço."
+        },
+        {
+          "at": 25,
+          "duration": 2.917,
+          "text": "Se quiser, faça movimentos suaves. Não force."
+        },
+        {
+          "at": 36,
+          "duration": 2.2,
+          "text": "Conclua no seu ritmo. Bom trabalho."
+        },
+        {
+          "at": 45,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 55.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "6bb151909cbd6288c2975b5901d95ca3d33a0d860792c817db275f4f05634942",
+      "peak": 0.85
+    },
+    {
+      "file": "rest-15s.mp3",
+      "seconds": 15,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.811,
+          "text": "Recupere o fôlego. Marche devagar ou pare, se precisar."
+        },
+        {
+          "at": 10.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "cd463b283f9ca7339db7c03c8489b89249ddbcf9ca504b3d82d5f75cbb4eb0fa",
+      "peak": 0.85
+    },
+    {
+      "file": "rest-20s.mp3",
+      "seconds": 20,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.811,
+          "text": "Recupere o fôlego. Marche devagar ou pare, se precisar."
+        },
+        {
+          "at": 10,
+          "duration": 1.972,
+          "text": "Prepare-se para a próxima estação."
+        },
+        {
+          "at": 15.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "a93d2e1be5cc1aa130c46ccf0471927b9ecc4b353aabbe79620fd5fb6979e4ec",
+      "peak": 0.85
+    },
+    {
+      "file": "rest-30s.mp3",
+      "seconds": 30,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.811,
+          "text": "Recupere o fôlego. Marche devagar ou pare, se precisar."
+        },
+        {
+          "at": 9,
+          "duration": 2.853,
+          "text": "Relaxe os ombros. Observe a próxima estação."
+        },
+        {
+          "at": 15,
+          "duration": 1.18,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 25.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "828184a2a4576b0ebf5e26a4b2211b2ea642111c3f22595f3bc25cdfad226b53",
+      "peak": 0.85
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+import type { HiitPhase } from './hiit15';
+
+const stationIds=new Set(['high-knees','burpees','lateral-jumps','mountain-climbers','squat-jumps','march','step-burpee','lateral-step','standing-climber','squat']);
+const fixedIds=new Set(['warm-1','warm-2','warm-3','cool-1','cool-2']);
+/** Match only built-in exact exercise IDs and supported phase durations. */
+export function hiitNarrationTrack(phase:HiitPhase|undefined):string|undefined{
+ if(!phase)return;
+ const base='/hiit15-audio/kokoro-v1/';
+ if(phase.kind==='rest'&&[15,20,30].includes(phase.seconds))return base+'rest-'+phase.seconds+'s.mp3';
+ if((phase.kind==='warmup'||phase.kind==='cooldown')&&fixedIds.has(phase.id)&&phase.seconds===60)return base+phase.id+'-60s.mp3';
+ if(phase.kind==='work'&&[30,40,45].includes(phase.seconds)&&phase.movement?.id.startsWith('hiit15:')){
+  const id=phase.movement.id.slice('hiit15:'.length);
+  if(stationIds.has(id))return base+id+'-'+phase.seconds+'s.mp3';
+ }
+}

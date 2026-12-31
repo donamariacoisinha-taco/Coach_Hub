@@ -46,8 +46,8 @@ const swipe=(node:HTMLElement,x1:number,y1:number,x2:number,y2:number)=>{
 };
 
 describe('Acesso ao HIIT 15', () => {
-  beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); mocks.userId='test-user'; mocks.profile=null; });
-  afterEach(() => { cleanup(); });
+  beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); mocks.userId='test-user'; mocks.profile=null; vi.spyOn(HTMLMediaElement.prototype,'play').mockResolvedValue();vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(()=>{});vi.spyOn(HTMLMediaElement.prototype,'load').mockImplementation(()=>{}); });
+  afterEach(() => { cleanup();vi.restoreAllMocks(); });
   it('abre as cinco demonstrações exatas antes de iniciar e restaura foco',async()=>{
     render(<Hiit15/>);await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
     const preview=screen.getByTestId('hiit-station-preview');
@@ -279,13 +279,15 @@ describe('Acesso ao HIIT 15', () => {
       act(()=>vi.advanceTimersByTime(20000)); expect(value()).not.toBe(paused);
     } finally {vi.useRealTimers();}
   });
-  it('destaca somente os últimos cinco segundos, sem alterar o relógio e som opcional por padrão desligado',async()=>{
+  it('destaca somente os últimos cinco segundos, sem alterar o relógio e narração e som silenciáveis',async()=>{
     render(<Hiit15/>);
     await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
     vi.useFakeTimers({toFake:['setInterval','clearInterval','performance']});
     try{
       fireEvent.click(screen.getByRole('button',{name:startName}));
-      expect(screen.getByRole('button',{name:'Ativar aviso sonoro'}).getAttribute('aria-pressed')).toBe('false');
+      expect(screen.getByRole('button',{name:'Desativar som e narração'}).getAttribute('aria-pressed')).toBe('true');
+      fireEvent.click(screen.getByRole('button',{name:'Desativar som e narração'}));
+      expect(screen.getByRole('button',{name:'Ativar som e narração'}).getAttribute('aria-pressed')).toBe('false');
       act(()=>vi.advanceTimersByTime(54000));
       expect(screen.queryByTestId('hiit-countdown-warning')).toBeNull();
       act(()=>vi.advanceTimersByTime(1000));
@@ -294,6 +296,32 @@ describe('Acesso ao HIIT 15', () => {
       act(()=>vi.advanceTimersByTime(5000));
       expect(screen.queryByTestId('hiit-countdown-warning')).toBeNull();
       expect(screen.getByRole('timer').textContent).toBe('1:00');
+    }finally{vi.useRealTimers();}
+  });
+  it('narra a fase real, silencia, retoma, reinicia, troca e para ao encerrar sem salvar',async()=>{
+    const paused=new WeakMap<HTMLMediaElement,boolean>();
+    vi.spyOn(HTMLMediaElement.prototype,'paused','get').mockImplementation(function(this:HTMLMediaElement){return paused.get(this)??true});
+    vi.mocked(HTMLMediaElement.prototype.play).mockImplementation(function(this:HTMLMediaElement){paused.set(this,false);return Promise.resolve()});
+    vi.mocked(HTMLMediaElement.prototype.pause).mockImplementation(function(this:HTMLMediaElement){paused.set(this,true)});
+    vi.spyOn(HTMLMediaElement.prototype,'readyState','get').mockReturnValue(4);
+    const rendered=render(<Hiit15/>);await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
+    vi.useFakeTimers({toFake:['setInterval','clearInterval','performance']});
+    try{
+      const audio=rendered.container.querySelector('audio')!;
+      expect(audio.getAttribute('src')).toBeNull();
+      fireEvent.click(screen.getByRole('button',{name:startName}));
+      expect(audio.getAttribute('src')).toContain('warm-1-60s.mp3');expect(audio.paused).toBe(false);
+      act(()=>vi.advanceTimersByTime(10000));expect(audio.currentTime).toBeGreaterThan(8);
+      fireEvent.click(screen.getByRole('button',{name:'Pausar'}));expect(audio.paused).toBe(true);
+      const frozen=audio.currentTime;act(()=>vi.advanceTimersByTime(5000));expect(audio.currentTime).toBe(frozen);
+      fireEvent.click(screen.getByRole('button',{name:'Retomar'}));expect(audio.paused).toBe(false);
+      fireEvent.click(screen.getByRole('button',{name:'Desativar som e narração'}));expect(audio.paused).toBe(true);
+      act(()=>vi.advanceTimersByTime(5000));fireEvent.click(screen.getByRole('button',{name:'Ativar som e narração'}));expect(audio.paused).toBe(false);
+      expect(audio.currentTime).toBeGreaterThan(13);
+      fireEvent.click(screen.getByRole('button',{name:'Reiniciar fase atual'}));expect(audio.currentTime).toBe(0);
+      fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));expect(audio.getAttribute('src')).toContain('warm-2-60s.mp3');
+      fireEvent.click(screen.getByRole('button',{name:'Encerrar treino'}));expect(audio.paused).toBe(true);
+      rendered.unmount();expect(audio.getAttribute('src')).toBeNull();expect(readHiitHistory(localStorage,'test-user')).toHaveLength(0);
     }finally{vi.useRealTimers();}
   });
   it('aproveita peso, idade, altura e sexo do perfil sem gravar alterações', async () => {

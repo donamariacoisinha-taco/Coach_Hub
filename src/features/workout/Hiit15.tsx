@@ -11,6 +11,8 @@ import './hiit15Player.css';
 import './hiit15Compact.css';
 import {TimedSetupRow,TimedInfoButton} from './TimedWorkoutLayout';
 import { useWorkoutCountdownCue } from './useWorkoutCountdownCue';
+import { useGuidedNarration } from './useGuidedNarration';
+import { hiitNarrationTrack } from '../../domain/workout/hiitNarration';
 import { ExerciseReplaceScreen } from '../../components/ExerciseReplaceScreen';
 import { selectSetupDemo, SetupPreviewThumbnail, WorkoutSetupPreview } from './WorkoutSetupPreview';
 import { Hiit15Media, HiitMediaAttribution, hiitMediaCandidates, type HiitMediaInfo } from './Hiit15Media';
@@ -361,6 +363,9 @@ export default function Hiit15() {
     if (!user) { setError('Entre ou continue como convidado para iniciar.'); return; }
     const plan = hiitPlan(preference.level, stations);
     sessionOwner.current = user;
+    const firstTrack=hiitNarrationTrack(plan[0]);
+    if(firstTrack) narration.start({key:plan[0].id+':'+restartRevision,src:firstTrack,elapsed:0,running:true});
+    if(narration.soundEnabled&&!countdown.soundEnabled)countdown.toggleSound();
     setSetupSheet(null);setPreviewPhase(null);setRevealedStation(null);setExpandedStation(null);
     setRunningPhases(plan); setEndedEarly(false); setConfirmEnd(false); setConfirmDiscard(false); setGuideOpen(false); setMediaInfo(null);guideOpener.current=null; setEffort(''); setError('');
     setSessionId(crypto.randomUUID()); setPlayerState({clock: resumeHybridClock(initialHybridClock(plan), plan, performance.now()), energy: zeroHiitEnergy()}); setScreen('player');
@@ -395,7 +400,11 @@ export default function Hiit15() {
     setPlayerState(previous=>({clock:restartHybridClock(previous.clock,runningPhases,now),energy:discardCurrentHiitEnergy(previous.energy,previous.clock,runningPhases,preference.level)}));
     setRestartRevision(value=>value+1);
   };
-  const countdown = useWorkoutCountdownCue(screen === 'player' && phase ? phase.id+':'+restartRevision : undefined, clock.remainingMs, running);
+  const narrationKey=screen==='player'&&phase?phase.id+':'+restartRevision:undefined;
+  const narrationTrack=narrationKey?hiitNarrationTrack(phase):undefined;
+  const narration=useGuidedNarration(narrationKey&&narrationTrack&&phase?{key:narrationKey,src:narrationTrack,elapsed:Math.max(0,phase.seconds-clock.remainingMs/1000),running:running&&!confirmEnd&&!guideOpen&&sessionOwner.current===user}:undefined);
+  const countdown = useWorkoutCountdownCue(narrationKey, clock.remainingMs, running&&narration.soundEnabled);
+  const toggleWorkoutSound=()=>{if(narration.soundEnabled===countdown.soundEnabled||(!narration.soundEnabled&&!countdown.soundEnabled))countdown.toggleSound();narration.toggleSound();};
   const countdownColor = darkPlayer ? 'text-[#FFD37C]' : 'text-[#9A5800]';
   const elapsed = Math.floor(hybridProgress(clock, runningPhases));
   const phaseLabel = phase?.kind === 'rest' ? 'Recuperação ativa' : phase ? HYBRID_PHASE_LABEL[phase.kind] : '';
@@ -433,11 +442,12 @@ export default function Hiit15() {
     } catch { setError('Não foi possível salvar a sessão neste aparelho. Tente novamente.'); }
   };
   return <main data-testid="hiit-main" data-player-theme={screen === 'setup'?'light':playerTheme} data-timed-setup={screen==='setup'?true:undefined} data-hiit-setup={screen==='setup'?true:undefined} data-hiit-player={screen==='player'?true:undefined} data-hiit-summary={screen==='summary'||screen==='saved'?true:undefined} className={'mx-auto min-w-0 ' + (immersive ? (screen === 'player' ? 'max-w-5xl' : 'max-w-2xl') + ' flex h-full max-h-[100dvh] min-h-0 flex-col overflow-hidden ' + (darkPlayer ? 'bg-[#09111E]' : 'bg-[#F7F8FA]') : 'max-w-2xl hiit-summary-shell ' + (darkPlayer?'bg-[#09111E]':'bg-[#F7F8FA]'))} style={immersive ? { height: '100dvh' } : undefined}>
+    <audio ref={narration.audioRef} preload="auto" onLoadedMetadata={narration.loadedMetadata} aria-hidden="true" hidden/>
     <GuidedResumeNotice recovered={recovery.recovered&&(screen==='summary'||(screen==='player'&&!running))} unavailable={recovery.unavailable} summary={screen==='summary'} dark={darkPlayer}/>
     <header inert={hiddenBySheet} aria-hidden={hiddenBySheet?true:undefined} className={'flex items-center justify-between gap-1.5 ' + (immersive ? 'shrink-0 px-4 py-2 sm:px-6 sm:py-3' : 'hiit-summary-header')}>
       {screen==='setup'&&<button type="button" aria-label="Voltar" className="hiit-glass-control hiit-setup-back" onClick={goBack}><ChevronLeft aria-hidden="true" className="size-5"/></button>}
       <div className="min-w-0 flex-1"><p className={'hiit-player-kicker text-[10px] font-bold uppercase tracking-wide ' + playerMuted}>Kyron / HIIT 15</p><h1 className={(screen === 'player' ? 'hiit-player-title ' + playerText : screen==='setup'?'text-lg leading-tight sm:text-xl text-slate-900':'hiit-summary-title '+playerText) + ' font-bold tracking-tight'}>{screen === 'setup'?'Preparar treino':screen==='player'?'Cardio intenso':'Resultado do treino'}</h1></div>
-      {screen === 'player' && <button type="button" aria-label={countdown.soundEnabled?'Desativar aviso sonoro':'Ativar aviso sonoro'} aria-pressed={countdown.soundEnabled} title={countdown.soundEnabled?'Aviso sonoro ativado':'Aviso sonoro desativado'} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 '+glassControl} onClick={countdown.toggleSound}>{countdown.soundEnabled?<Volume2 aria-hidden="true" className="size-5"/>:<VolumeX aria-hidden="true" className="size-5"/>}</button>}
+      {screen === 'player' && <button type="button" aria-label={narration.soundEnabled?'Desativar som e narração':'Ativar som e narração'} aria-pressed={narration.soundEnabled} title={narration.soundEnabled?'Som e narração ativados':'Som e narração desativados'} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 '+glassControl} onClick={toggleWorkoutSound}>{narration.soundEnabled?<Volume2 aria-hidden="true" className="size-5"/>:<VolumeX aria-hidden="true" className="size-5"/>}</button>}
       {screen!=='setup' && <button type="button" aria-label={darkPlayer ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-pressed={darkPlayer} title={darkPlayer ? 'Tema claro' : 'Tema escuro'} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 ' + glassControl} onClick={() => setPlayerTheme(theme => theme === 'light' ? 'dark' : 'light')}>{darkPlayer ? <Sun aria-hidden="true" className="size-5" /> : <Moon aria-hidden="true" className="size-5" />}</button>}
       {screen==='player'&&<button type="button" aria-label="Encerrar treino" className={'hiit-glass-end min-h-11 shrink-0 rounded-full px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-red-600 disabled:opacity-50 ' + (darkPlayer ? 'text-[#FF9A9D]' : 'text-[#A82D36]')} disabled={confirmEnd} onClick={() => { updateClock((c, now) => pauseHybridClock(c, runningPhases, now)); setConfirmEnd(true); }}>Encerrar</button>}
     </header>
