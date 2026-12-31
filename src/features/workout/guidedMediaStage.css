@@ -50,3 +50,13 @@
 /* A narrow portrait stage leaves very little corner room, favor readable text. */
 .guided-media-stage[data-guided-intrinsic-media] .guided-upcoming{max-width:min(52%,calc(100% - 58px),184px);}
 @media(max-width:359px){.guided-upcoming img{width:28px;height:28px}.guided-upcoming span{font-size:8px}.guided-upcoming strong{font-size:9px}}
+
+/* Portrait footage has little horizontal corner space. Keep the mini cue
+ * narrow and the full movement name accessible, rather than obscuring faces. */
+.guided-media-stage[data-guided-tall-media=true]>.guided-upcoming{display:grid;width:56px;max-width:calc(100% - 58px);justify-items:center;gap:2px;padding:3px 2px;text-align:center;}
+.guided-media-stage[data-guided-tall-media=true]>.guided-upcoming img{width:32px;height:32px;}
+.guided-media-stage[data-guided-tall-media=true]>.guided-upcoming span{font-size:8px;line-height:1.1;}
+.guided-media-stage[data-guided-tall-media=true]>.guided-upcoming strong{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+/* GymPlan's recovery card already labels the same image; the timed overlay
+ * replaces its visual label, preserving duration and the full next name. */
+.guided-media-stage:has(>.guided-upcoming) .gymplan-recovery-label{visibility:hidden;}
