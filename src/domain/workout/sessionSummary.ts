@@ -77,12 +77,23 @@ export function completionFromCounts(loggedSets: number, plannedSets: number): {
   return { partial: true, label: `Parcial (${loggedSets}/${plannedSets})` };
 }
 
+/** Completion is known only from a saved flag or a saved count snapshot. The
+ * current editable workout template cannot establish facts about an old session. */
+export function historyCompletionEvidence(entry: {partial?: boolean; completion_known?: boolean; logged_sets?: number; planned_sets?: number}) {
+  if (entry.completion_known === false) return {known: false, partial: false};
+  const hasCounts = Number.isSafeInteger(entry.logged_sets) && (entry.logged_sets ?? -1) >= 0
+    && Number.isSafeInteger(entry.planned_sets) && (entry.planned_sets ?? 0)>0;
+  const partial = entry.partial === true || (hasCounts && entry.logged_sets! < entry.planned_sets!);
+  return {known: typeof entry.partial === 'boolean' || hasCounts, partial};
+}
+
 /** Concluída ou parcial — a contagem, quando existe, vale mais que a coluna ausente. */
-export const sessionStatusBadge = (summary: Pick<SessionSummary, 'partial'> & { loggedSets?: number; plannedSets?: number }): SessionBadge => {
+export const sessionStatusBadge = (summary: Pick<SessionSummary, 'partial'> & { loggedSets?: number; plannedSets?: number; completionKnown?: boolean }): SessionBadge => {
+  if (summary.completionKnown === false) return { label: 'Conclusão não confirmada', description: 'Registro anterior sem informação histórica suficiente sobre todas as séries prescritas.', tone: 'no-data' };
   const counted = summary.loggedSets != null && summary.plannedSets != null
     ? completionFromCounts(summary.loggedSets, summary.plannedSets)
     : null;
-  const partial = counted ? counted.partial : summary.partial;
+  const partial = summary.partial || Boolean(counted?.partial);
   return partial
     ? {
       label: counted?.partial ? counted.label : 'Sessão parcial',

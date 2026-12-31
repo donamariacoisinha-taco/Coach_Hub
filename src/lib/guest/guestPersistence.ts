@@ -2,6 +2,8 @@ import { GUEST_USER_ID } from '../api/authApi';
 import { UserProfile } from '../../types';
 import {verifiedRecoverySnapshot} from '../../domain/workout/sessionRecovery';
 import { countFinishedWorkouts, isFinishedWorkout } from '../../domain/workout/finishedWorkouts';
+import { validateHistorySetIdentity, validateHistorySetUpdates, HistorySetEditError, type HistorySetUpdates } from '../../domain/workout/historySetEdit';
+import { classifyHistoryLogs, historyNumber, historyPositiveInteger } from '../../domain/workout/historyLogQuality';
 
 export const GUEST_PROFILE_KEY = 'kyron_guest_profile_v1';
 export const GUEST_DASHBOARD_KEY = 'kyron_guest_dashboard_v1';
@@ -726,6 +728,12 @@ export const resolveGuestFinalization = (workoutId:string,sessionId:string,desti
   return destination;
 };
 
+/** Persist the actual set type when the source contains it; never guess for legacy data. */
+const guestHistorySetType = (set: any) => ({
+  ...(typeof (set.type ?? set.set_type) === 'string' && (set.type ?? set.set_type).trim() ? {set_type: set.type ?? set.set_type} : {}),
+  ...(typeof set.is_warmup === 'boolean' ? {is_warmup: set.is_warmup} : {}),
+});
+
 export const finishGuestWorkout = (workoutId: string, result: Record<string, any>) => {
   const dashboard = getGuestDashboard();
   const workout = dashboard.workouts.find((item: any) => item.id === workoutId);
@@ -749,9 +757,10 @@ export const finishGuestWorkout = (workoutId: string, result: Record<string, any
       rest_time: Number(set.rest_time || 0),
       rest_time_actual: set.rest_time_actual ?? null,
       notes: set.note || null,
+      ...guestHistorySetType(set),
     }))
   );
-  (result.removedExecution || []).forEach(({ exercise, sets }: any) => sets.forEach((set: any) => workoutSetsLogs.push({ exercise_id: exercise.exercise_id, exercise_name: exercise.exercise_name, set_number: set.set_number, weight_achieved: Number(set.weight), reps_achieved: Number(set.reps), rpe: Number(set.rpe), rest_time: Number(set.rest_time || 0), rest_time_actual: set.rest_time_actual ?? null, notes:set.note||null })));
+  (result.removedExecution || []).forEach(({ exercise, sets }: any) => sets.forEach((set: any) => workoutSetsLogs.push({ exercise_id: exercise.exercise_id, exercise_name: exercise.exercise_name, set_number: set.set_number, weight_achieved: Number(set.weight), reps_achieved: Number(set.reps), rpe: Number(set.rpe), rest_time: Number(set.rest_time || 0), rest_time_actual: set.rest_time_actual ?? null, notes:set.note||null, ...guestHistorySetType(set) })));
   const totalVolume = workoutSetsLogs.reduce((sum: number, set: any) =>
     sum + set.weight_achieved * set.reps_achieved, 0);
   const durationMinutes = result.duration_seconds !== undefined
@@ -787,19 +796,27 @@ export const updateGuestSessionSet = (
   historyId: string,
   exerciseId: string,
   setNumber: number,
-  updates: Partial<{ weight_achieved: number; reps_achieved: number; rpe: number }>,
+  updates: HistorySetUpdates,
+  logId?: string,
 ) => {
+  validateHistorySetIdentity({ history_id: historyId, exercise_id: exerciseId, set_number: setNumber, id: logId });
+  validateHistorySetUpdates(updates);
   const dashboard = getGuestDashboard();
-  const entry = (dashboard.history || []).find((item: any) => item.id === historyId);
-  if (!entry) return;
-  const logs = entry.workout_sets_logs || [];
-  const idx = logs.findIndex((log: any) => log.exercise_id === exerciseId && log.set_number === setNumber);
-  if (idx === -1) return;
+  const entries = (dashboard.history || []).filter((item: any) => item.id === historyId);
+  if (entries.length !== 1 || !isFinishedWorkout(entries[0]) || (entries[0].user_id && entries[0].user_id !== GUEST_USER_ID)) throw new HistorySetEditError('Sessão concluída local não encontrada ou ambígua.');
+  const entry = entries[0];
+  const logs: any[] = entry.workout_sets_logs || [];
+  const matches = logs.map((log,index)=>({log,index})).filter(({log})=>log.exercise_id===exerciseId && Number(log.set_number)===setNumber && (!logId || log.id===logId));
+  if (matches.length !== 1 || (logId && logs.filter(log=>log.id===logId).length!==1)) throw new HistorySetEditError('Série local não encontrada ou ambígua; nenhum registro foi alterado.');
+  const idx = matches[0].index;
   logs[idx] = { ...logs[idx], ...updates };
   entry.workout_sets_logs = logs;
-  entry.total_volume=logs.reduce((sum:number,log:any)=>sum+Math.max(0,Number(log.weight_achieved)||0)*Math.max(0,Number(log.reps_achieved)||0),0);
+  const classified = classifyHistoryLogs(logs, historyId);
+  const volume = classified.usable.reduce((sum,log)=>{const weight=historyNumber(log.weight_achieved),reps=historyPositiveInteger(log.reps_achieved);return weight===null||reps===null?sum:sum+weight*reps},0);
+  entry.total_volume = classified.ambiguous.size || classified.display.length!==classified.usable.length || !Number.isFinite(volume) ? null : volume;
   localStorage.setItem(GUEST_DASHBOARD_KEY, JSON.stringify(dashboard));
-  localStorage.setItem(`rubi_dashboard_cache_${GUEST_USER_ID}`, JSON.stringify(dashboard));
+  try { localStorage.setItem(`rubi_dashboard_cache_${GUEST_USER_ID}`, JSON.stringify(dashboard)); }
+  catch { try { localStorage.removeItem(`rubi_dashboard_cache_${GUEST_USER_ID}`); } catch { /* Primary history is already saved. */ } }
 };
 
 /** Deletes exactly one already-finished local history entry, never its workout template or active draft. */

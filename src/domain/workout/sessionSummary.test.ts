@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   completionFromCounts,
+  historyCompletionEvidence,
   formatSessionVolume,
   formatSetWeight,
   sessionDataBadge,
@@ -87,3 +88,5 @@ describe('rótulos do histórico', () => {
     expect(formatSetWeight({ weight_achieved: 40 })).toBe('40 kg');
   });
 });
+
+it('não rotula conclusão sem uma evidência histórica persistida',()=>{expect(historyCompletionEvidence({})).toEqual({known:false,partial:false});expect(historyCompletionEvidence({partial:true})).toEqual({known:true,partial:true});expect(historyCompletionEvidence({logged_sets:1,planned_sets:3})).toEqual({known:true,partial:true});expect(historyCompletionEvidence({completion_known:false,logged_sets:3,planned_sets:3})).toEqual({known:false,partial:false});expect(sessionStatusBadge({partial:false,completionKnown:false}).label).toBe('Conclusão não confirmada');});

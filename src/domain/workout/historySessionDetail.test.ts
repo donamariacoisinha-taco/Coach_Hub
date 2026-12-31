@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {historyDetail,type SessionEntry,type HistoryDetailLog} from './historySessionDetail';
 const entry=(id:string,date:string,partial=false,category_id='w1'):SessionEntry=>({id,user_id:'guest',category_id,category_name:'Peito e tríceps',created_at:date,completed_at:date,duration_minutes:3,exercises_count:2,partial});
-const make=(history_id:string,ex:string,set_number:number,weight_achieved:number,reps_achieved:number,rpe=9):HistoryDetailLog=>({history_id,exercise_id:ex,set_number,weight_achieved,reps_achieved,rpe,exercises:{name:ex==='a'?'Crucifixo':'Outro',muscle_group:ex==='a'?'Peito':'Braços'}});
+const make=(history_id:string,ex:string,set_number:number,weight_achieved:number,reps_achieved:number,rpe=9):HistoryDetailLog=>({history_id,exercise_id:ex,set_number,weight_achieved,reps_achieved,rpe,set_type:'Trabalho',exercises:{name:ex==='a'?'Crucifixo':'Outro',muscle_group:ex==='a'?'Peito':'Braços'}});
 const current=entry('c','2026-12-30T12:00:00Z'); const old=entry('o','2026-12-28T12:00:00Z');
 const logs=[make('c','a',1,40,10),make('c','a',2,45,10),make('c','a',3,50,9),make('c','a',4,55,6),make('c','b',1,27,8)];
 describe('histórico por sessão',()=>{
@@ -11,3 +11,16 @@ describe('histórico por sessão',()=>{
  it('não compara sessões com conjuntos diferentes nem trata carga desconhecida como zero',()=>{const d=historyDetail(current,[{...logs[0],weight_achieved:null,reps_achieved:null}], [old], [make('o','a',1,10,10)]);expect(d).toMatchObject({comparison:null,repsAvailable:false,hasLoad:false,hasBodyweight:false});expect(d.exercises[0].record).toBeNull();});
  it('não rotula recorde com apenas um registro ou repetições distintas',()=>{const d=historyDetail(current,[logs[0]],[old],[make('o','a',1,30,8)]);expect(d.exercises[0]).toMatchObject({record:null,hasHistoricalComparison:false});});
 });
+
+
+describe('qualidade de dados históricos',()=>{
+ it('mantém duas linhas ambíguas na inspeção sem inventar séries, volume ou comparação',()=>{const ambiguous=[logs[0],{...logs[0]}];const d=historyDetail(current,ambiguous,[old],[{...logs[0],history_id:'o'}]);expect(d).toMatchObject({sets:0,totalVolume:0,repsAvailable:false,excludedCount:2,comparison:null});expect(d.exercises[0].logs).toHaveLength(2);expect(d.exercises[0].record).toBeNull();});
+ it('preserva ocorrências com IDs distintos, sem usar protocolo contraditoriamente duplicado',()=>{const distinct=[{...logs[0],id:'a'},{...logs[0],id:'b'}];const d=historyDetail(current,distinct,[old],distinct.map(l=>({...l,history_id:'o',weight_achieved:30})));expect(d).toMatchObject({sets:2,totalVolume:800,comparison:null,excludedCount:0});});
+ it('normaliza português e inglês e não compara aquecimento com séries de trabalho',()=>{const currentLog={...logs[0],is_warmup:true,set_type:undefined};const prior={...logs[0],history_id:'o',weight_achieved:30,set_type:'Trabalho'};expect(historyDetail(current,[currentLog],[old],[prior]).comparison).toBeNull();const previousWarmup={...prior,set_type:'Aquecimento'};expect(historyDetail(current,[currentLog],[old],[previousWarmup]).comparison).toMatchObject({previousVolume:300,delta:100});expect(historyDetail(current,[currentLog],[old],[previousWarmup]).exercises[0].record).toBeNull();});
+ it('não declara recorde ou comparação de protocolo para dados legados sem tipo',()=>{const legacy={...logs[0],set_type:undefined};const d=historyDetail(current,[legacy],[old],[{...legacy,history_id:'o',weight_achieved:30}]);expect(d).toMatchObject({totalVolume:400,legacyTypes:true,comparison:null});expect(d.exercises[0].record).toBeNull();});
+ it('não ignora registro anterior ambíguo para criar recorde falso',()=>{const past={...logs[0],history_id:'o',weight_achieved:30};const d=historyDetail(current,[logs[0]],[old],[past,{...past,weight_achieved:60}]);expect(d.exercises[0].record).toBeNull();});
+});
+
+it('não infere conclusão de registro legado ou calcula comparação sem confirmação',()=>{const legacy={...current,partial:undefined,completion_known:false};const d=historyDetail(legacy,logs,[old],logs.map(l=>({...l,history_id:'o',weight_achieved:30})));expect(d).toMatchObject({totalVolume:1846,completionKnown:false,comparison:null});expect(d.exercises[0].record).toBeNull();});
+
+it('não afirma novo recorde omitindo registro anterior de conclusão desconhecida',()=>{const unknown={...old,id:'unknown',partial:undefined};const d=historyDetail(current,[logs[0]],[old,unknown],[{...logs[0],history_id:'o',weight_achieved:30},{...logs[0],history_id:'unknown',weight_achieved:70}]);expect(d.exercises[0].record).toBeNull();});

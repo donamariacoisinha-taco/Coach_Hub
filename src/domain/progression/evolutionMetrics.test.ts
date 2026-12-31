@@ -31,3 +31,10 @@ describe('Evolution metrics', () => {
     expect(periodPoints(exercise, 30, now)).toEqual([]);
   });
 });
+
+
+describe('qualidade dos pontos de evolução',()=>{
+ it('não cria ponto ou exercício para série inválida',()=>{const h=[session('a','2026-10-01'),session('b','2026-10-02')];const rows=[log('a',20,10),log('b',30,0),{...log('b',30,'x'),exercise_id:'outro'}];const result=buildEvolution(h,rows);expect(result).toHaveLength(1);expect(result[0].points.map(p=>p.historyId)).toEqual(['a']);expect(result[0].points[0].load).toBe(20);});
+ it('não calcula ponto para ocorrência ambígua sem ID, mas preserva ocorrências identificáveis',()=>{const h=[session('a','2026-10-01'),session('b','2026-10-02')];const same={...log('a',20,10),set_number:1};const other={...log('b',30,10),set_number:1};expect(buildEvolution(h,[same,{...same},other])[0].points.map(p=>p.historyId)).toEqual(['b']);expect(buildEvolution(h,[{...same,id:'row-a'},{...same,id:'row-b'}])[0].points[0]).toMatchObject({sets:2,volume:400});});
+ it('exclui aquecimento tanto no tipo português quanto no indicador booleano',()=>{const h=[session('a','2026-10-01')];const points=buildEvolution(h,[log('a',50,10,{set_type:'Aquecimento'}),log('a',60,2,{is_warmup:true}),log('a',20,10,{set_type:'Trabalho'})])[0].points;expect(points[0]).toMatchObject({sets:1,load:20,volume:200});});
+});
