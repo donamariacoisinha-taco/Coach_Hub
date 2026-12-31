@@ -350,6 +350,10 @@ export interface WorkoutHistory {
   exercises_count: number;
   /** Sessão encerrada antes de todas as séries prescritas. */
   partial?: boolean;
+  /** A ausência de evidência histórica nunca é convertida em conclusão. */
+  completion_known?: boolean;
+  logged_sets?: number;
+  planned_sets?: number;
 }
 
 export type LastSetData = {

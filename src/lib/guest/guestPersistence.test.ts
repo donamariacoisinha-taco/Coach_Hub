@@ -537,6 +537,16 @@ describe('guest lifecycle persistence', () => {
   });
 });
 
+describe('metadados de séries para comparação histórica',()=>{
+  beforeEach(()=>{vi.stubGlobal('localStorage',createStorage());vi.stubGlobal('sessionStorage',createStorage());});
+  it('preserva tipos explícitos de séries ativas e arquivadas, sem inferir legado',()=>{
+    const dashboard=saveGuestPlan({workouts:[{name:'Treino tipo',exercises:[{exercise_id:'a',exercise_name:'Ex A',sets:2,reps:'10'}]}]},{});
+    finishGuestWorkout(dashboard.workouts[0].id,{duration_minutes:5,performance:{0:[{weight:20,reps:10,rpe:8,type:'Trabalho'},{weight:10,reps:10,rpe:6}]},removedExecution:[{exercise:{exercise_id:'b',exercise_name:'B'},sets:[{weight:5,reps:10,rpe:5,set_number:1,type:'Aquecimento',is_warmup:true}]}]});
+    const [a,legacy,b]=getGuestDashboard().history[0].workout_sets_logs;
+    expect(a.set_type).toBe('Trabalho');expect(legacy).not.toHaveProperty('set_type');expect(b).toMatchObject({set_type:'Aquecimento',is_warmup:true});
+  });
+});
+
 describe('edição de séries de sessões concluídas (Evolução → Sessões)', () => {
   beforeEach(() => {
     vi.stubGlobal('localStorage', createStorage());
@@ -565,8 +575,8 @@ describe('edição de séries de sessões concluídas (Evolução → Sessões)'
     });
   });
 
-  it('não altera nada quando a sessão ou a série não existem', () => {
-    expect(() => updateGuestSessionSet('sessao-inexistente', 'ex-1', 1, { weight_achieved: 10 })).not.toThrow();
+  it('rejeita a sessão ou série inexistente, em vez de informar sucesso', () => {
+    expect(() => updateGuestSessionSet('sessao-inexistente', 'ex-1', 1, { weight_achieved: 10 })).toThrow();
   });
 });
 

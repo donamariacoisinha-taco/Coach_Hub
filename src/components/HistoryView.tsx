@@ -9,6 +9,7 @@ import { authApi } from '../lib/api/authApi';
 import { workoutApi } from '../lib/api/workoutApi';
 import {
   SessionSummary,
+  historyCompletionEvidence,
   sessionStatusBadge,
   summarizeSession,
 } from '../domain/workout/sessionSummary';
@@ -18,6 +19,7 @@ import ShareCard from './ShareCard';
 import { EvolutionPanel } from './EvolutionPanel';
 import { HistorySessionDetail } from './HistorySessionDetail';
 import type { HistoryDetailLog } from '../domain/workout/historySessionDetail';
+import { changedHistorySetFields, historyEditFields, HistorySetEditError, validateHistorySetIdentity, type HistorySetIdentity, type HistorySetUpdates } from '../domain/workout/historySetEdit';
 import { 
   MoreVertical,
   Share2,
@@ -37,6 +39,7 @@ import { useErrorHandler } from '../hooks/useErrorHandler';
 import { useNavigation } from '../navigation/navigation';
 
 type TabType = 'journey' | 'sessions' | 'charts' | 'visual' | 'bio' | 'timed';
+const editRowKey = (exercise: string, index: number) => JSON.stringify([exercise, index]);
 
 const formatDateObj = (dateString: string) => {
   if (!dateString) return '';
@@ -80,6 +83,7 @@ const HistoryView: React.FC = () => {
   const [editingHistoryId, setEditingHistoryId] = useState<string | null>(null);
   const [editValues, setEditValues] = useState<Record<string, { weight: string; reps: string; rpe: string }>>({});
   const [savingEdits, setSavingEdits] = useState(false);
+  const [editError, setEditError] = useState('');
 
   const [evolutionRevision, setEvolutionRevision] = useState(0);
   const [bodyTab, setBodyTab] = useState<'visual' | 'bio'>('bio');
@@ -163,25 +167,11 @@ const HistoryView: React.FC = () => {
 
   // Inicializa os campos editáveis a partir dos logs já carregados, sempre que
   // a sessão em edição terminar de expandir/carregar seus detalhes.
-  useEffect(() => {
-    if (!editingHistoryId || selectedWorkout !== editingHistoryId) return;
-    const initial: Record<string, { weight: string; reps: string; rpe: string }> = {};
-    workoutLogs.forEach(([, sets]: [string, any[]]) => {
-      sets.forEach((set) => {
-        const key = `${set.exercise_id}__${set.set_number}`;
-        initial[key] = {
-          weight: set.weight_achieved ? String(set.weight_achieved) : '',
-          reps: set.reps_achieved ? String(set.reps_achieved) : '',
-          rpe: Number(set.rpe) > 0 ? String(set.rpe) : '',
-        };
-      });
-    });
-    setEditValues(initial);
-  }, [editingHistoryId, selectedWorkout, workoutLogs]);
-
   const handleStartEdit = (e: React.MouseEvent, item: WorkoutHistory) => {
     e.stopPropagation();
     setActiveMenuId(null);
+    setEditError('');
+    setEditValues({});
     setEditingHistoryId(item.id);
     if (selectedWorkout !== item.id) {
       fetchWorkoutDetails(item);
@@ -189,39 +179,42 @@ const HistoryView: React.FC = () => {
   };
 
   const handleCancelEdit = () => {
+    setEditError('');
     setEditingHistoryId(null);
     setEditValues({});
   };
 
   const handleSaveEdits = async (item: WorkoutHistory) => {
     setSavingEdits(true);
+    setEditError('');
     try {
-      const updates: Promise<any>[] = [];
-      workoutLogs.forEach(([, sets]: [string, any[]]) => {
-        sets.forEach((set) => {
-          const key = `${set.exercise_id}__${set.set_number}`;
-          const edited = editValues[key];
+      // Validate every changed row before initiating any write: an invalid later
+      // field must not leave earlier rows partially saved.
+      const updates: { identity: HistorySetIdentity; values: HistorySetUpdates }[] = [];
+      const allLogs = workoutLogs.flatMap(([, sets]: [string, any[]]) => sets);
+      workoutLogs.forEach(([exercise, sets]: [string, any[]]) => {
+        sets.forEach((set, index) => {
+          const edited = editValues[editRowKey(exercise, index)];
           if (!edited) return;
-          const weight = edited.weight === '' ? 0 : Number(edited.weight);
-          const reps = edited.reps === '' ? 0 : Number(edited.reps);
-          const rpe = edited.rpe === '' ? 0 : Number(edited.rpe);
-          const unchanged = weight === Number(set.weight_achieved || 0)
-            && reps === Number(set.reps_achieved || 0)
-            && rpe === Number(set.rpe || 0);
-          if (unchanged) return;
-          updates.push(workoutApi.updateWorkoutSetLog(
-            { id: set.id, history_id: item.id, exercise_id: set.exercise_id, set_number: set.set_number },
-            { weight_achieved: weight, reps_achieved: reps, rpe },
-          ));
+          const values = changedHistorySetFields(set, edited);
+          if (!Object.keys(values).length) return;
+          const identity = { id: set.id || undefined, history_id: item.id, exercise_id: set.exercise_id, set_number: Number(set.set_number) };
+          validateHistorySetIdentity(identity);
+          const matches = identity.id
+            ? allLogs.filter(row => row.id === identity.id)
+            : allLogs.filter(row => row.exercise_id === identity.exercise_id && Number(row.set_number) === identity.set_number);
+          if (matches.length !== 1) throw new HistorySetEditError('Identidade da série ambígua; nenhum dado foi alterado.');
+          updates.push({ identity, values });
         });
       });
-      await Promise.all(updates);
+      await Promise.all(updates.map(({ identity, values }) => workoutApi.updateWorkoutSetLog(identity, values)));
       await fetchWorkoutDetails(item);
       setEditingHistoryId(null);
       setEditValues({});
       showSuccess('Sessão atualizada', 'As séries dessa sessão foram atualizadas.');
     } catch (err) {
-      showError(err);
+      if (err instanceof HistorySetEditError) setEditError(err.message);
+      else showError(err);
     } finally {
       setEvolutionRevision(value => value + 1);
       setSavingEdits(false);
@@ -291,7 +284,8 @@ const HistoryView: React.FC = () => {
                           </p>
                           {(() => {
                             const badge = sessionStatusBadge({
-                              partial: Boolean((item as { partial?: boolean }).partial),
+                              partial: historyCompletionEvidence(item).partial,
+                              completionKnown: historyCompletionEvidence(item).known,
                               loggedSets: (item as { logged_sets?: number }).logged_sets,
                               plannedSets: (item as { planned_sets?: number }).planned_sets,
                             });
@@ -301,7 +295,7 @@ const HistoryView: React.FC = () => {
                                 className={`inline-block mt-2.5 px-2.5 py-1 rounded-lg text-[11px] font-black tracking-tight border ${
                                   badge.tone === 'partial'
                                     ? 'text-amber-700 bg-amber-50 border-amber-200'
-                                    : 'text-blue-700 bg-blue-50 border-blue-200'
+                                    : badge.tone === 'no-data' ? 'text-slate-700 bg-slate-100 border-slate-200' : 'text-blue-700 bg-blue-50 border-blue-200'
                                 }`}
                               >
                                 {badge.label}
@@ -370,8 +364,8 @@ const HistoryView: React.FC = () => {
                                  <h5 className="text-[10px] font-black text-slate-900 uppercase tracking-[0.2em]">{sets[0]?.exercises?.name || sets[0]?.exercise_name_snapshot || 'Exercício indisponível'}</h5>
                                  <div className="grid grid-cols-2 gap-4">
                                     {sets.map((set, sIdx) => {
-                                      const key = `${set.exercise_id}__${set.set_number}`;
-                                      const values = editValues[key] || { weight: '', reps: '', rpe: '' };
+                                      const key = editRowKey(exId, sIdx);
+                                      const values = editValues[key] || historyEditFields(set);
                                       return (
                                         <div key={sIdx} className="space-y-1.5 bg-slate-50 border border-slate-100 rounded-2xl p-3">
                                           <span className="text-[9px] font-black text-slate-600 uppercase tracking-widest block">Série {set.set_number}</span>
@@ -381,6 +375,7 @@ const HistoryView: React.FC = () => {
                                               <input
                                                 type="number"
                                                 inputMode="decimal"
+                                                min="0"
                                                 value={values.weight}
                                                 onChange={(e) => setEditValues(prev => ({ ...prev, [key]: { ...values, weight: e.target.value } }))}
                                                 className="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-200"
@@ -391,6 +386,8 @@ const HistoryView: React.FC = () => {
                                               <input
                                                 type="number"
                                                 inputMode="numeric"
+                                                min="1"
+                                                step="1"
                                                 value={values.reps}
                                                 onChange={(e) => setEditValues(prev => ({ ...prev, [key]: { ...values, reps: e.target.value } }))}
                                                 className="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-200"
@@ -417,6 +414,7 @@ const HistoryView: React.FC = () => {
                               </div>
                             ))}
 
+                            {editingHistoryId === item.id && editError && <p role="alert" className="text-sm font-semibold text-red-700">{editError}</p>}
                             {editingHistoryId === item.id && (
                               <div className="flex gap-3 pt-2 sticky bottom-4">
                                 <button

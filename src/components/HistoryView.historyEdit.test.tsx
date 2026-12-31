@@ -1,0 +1,28 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, afterEach, expect, it, vi } from 'vitest';
+vi.mock('../navigation/navigation', () => ({useNavigation:()=>({navigate:vi.fn(),current:{params:{tab:'sessions'}}})}));
+vi.mock('./ProgressPhotos',()=>({default:()=>null}));vi.mock('./BioReport',()=>({default:()=>null}));vi.mock('./ShareCard',()=>({default:()=>null}));
+const {from}=vi.hoisted(()=>({from:vi.fn(()=>{throw new Error('no actual network')})}));
+vi.mock('../lib/api/supabase',()=>({supabase:{from}}));
+vi.mock('../lib/api/authApi',()=>({GUEST_USER_ID:'guest-user-id',authApi:{getUser:vi.fn().mockResolvedValue({id:'guest-user-id'})}}));
+vi.mock('../lib/api/exerciseApi',()=>({exerciseApi:{getExercises:vi.fn().mockResolvedValue([])}}));
+vi.mock('../lib/offline/offlineQueue',()=>({offlineQueue:{clearByHistoryId:vi.fn().mockResolvedValue(undefined)}}));
+vi.mock('../lib/api/profileApi',()=>({profileApi:{getProfile:vi.fn().mockResolvedValue(null)}}));
+vi.mock('../lib/api/systemTemplatesApi',()=>({systemTemplatesApi:{getTemplates:vi.fn().mockResolvedValue([])}}));
+import HistoryView from './HistoryView';
+import {ErrorProvider} from '../hooks/useErrorHandler';
+import {GUEST_DASHBOARD_KEY} from '../lib/guest/guestPersistence';
+import {workoutApi} from '../lib/api/workoutApi';
+const id='guest-completed-a';
+const seed=()=>{const date=new Date(Date.now()-10000).toISOString();localStorage.setItem(GUEST_DASHBOARD_KEY,JSON.stringify({profile:{id:'guest-user-id'},folders:[],workouts:[],stats:{sessions:1},history:[{id,category_id:'w',workout_name:'QA Supino',completed_at:date,duration_minutes:10,partial:false,workout_sets_logs:[{exercise_id:'e',exercise_name:'Supino',set_number:1,weight_achieved:20,reps_achieved:10,rpe:8}]}]}))};
+const stored=()=>JSON.parse(localStorage.getItem(GUEST_DASHBOARD_KEY)!);
+const edit=async()=>{render(<ErrorProvider><HistoryView/></ErrorProvider>);fireEvent.click(await screen.findByRole('button',{name:'Ações da sessão QA Supino'}));fireEvent.click(await screen.findByRole('button',{name:'Editar'}));await screen.findByText('Série 1');return screen.getAllByRole('spinbutton')};
+beforeEach(()=>{localStorage.clear();seed()});afterEach(cleanup);
+it('edita valores válidos na mesma sessão/linha sem duplicar',async()=>{const [kg,reps,rpe]=await edit();fireEvent.change(kg,{target:{value:'22'}});fireEvent.change(reps,{target:{value:'11'}});fireEvent.change(rpe,{target:{value:'9'}});fireEvent.click(screen.getByRole('button',{name:'Salvar alterações'}));await waitFor(()=>expect(stored().history[0].workout_sets_logs[0]).toMatchObject({weight_achieved:22,reps_achieved:11,rpe:9}));expect(stored().history).toHaveLength(1);expect(stored().history[0].workout_sets_logs).toHaveLength(1);expect(stored().history[0].total_volume).toBe(242)});
+it('rejeita peso e repetições negativos ou RPE fora da faixa sem alterar a série',async()=>{const [kg,reps,rpe]=await edit();fireEvent.change(kg,{target:{value:'-20'}});fireEvent.change(reps,{target:{value:'-10'}});fireEvent.change(rpe,{target:{value:'12'}});fireEvent.click(screen.getByRole('button',{name:'Salvar alterações'}));await screen.findByText(/Informe uma carga válida/);expect(stored().history[0].workout_sets_logs[0]).toMatchObject({weight_achieved:20,reps_achieved:10,rpe:8});expect(stored().history).toHaveLength(1)});
+it('rejeita editar serie guest inexistente',async()=>{await expect(workoutApi.updateWorkoutSetLog({history_id:id,exercise_id:'inexistente',set_number:1},{weight_achieved:22})).rejects.toThrow(/não encontrada ou ambígua/);expect(stored().history[0].workout_sets_logs[0].weight_achieved).toBe(20)});
+it('rejeita todos os campos antes de qualquer escrita e não confunde identidade ambígua',async()=>{const raw=stored();raw.history[0].workout_sets_logs.push({...raw.history[0].workout_sets_logs[0],set_number:2});localStorage.setItem(GUEST_DASHBOARD_KEY,JSON.stringify(raw));const inputs=await edit();fireEvent.change(inputs[0],{target:{value:'22'}});fireEvent.change(inputs[4],{target:{value:'0'}});fireEvent.click(screen.getByRole('button',{name:'Salvar alterações'}));await screen.findByText(/Informe repetições inteiras/);expect(stored().history[0].workout_sets_logs.map((x:any)=>x.weight_achieved)).toEqual([20,20]);});
+it('permite editar uma série de peso corporal e remover RPE sem inventar carga',async()=>{const [kg,reps,rpe]=await edit();fireEvent.change(kg,{target:{value:'0'}});fireEvent.change(rpe,{target:{value:''}});fireEvent.click(screen.getByRole('button',{name:'Salvar alterações'}));await waitFor(()=>expect(stored().history[0].workout_sets_logs[0]).toMatchObject({weight_achieved:0,reps_achieved:10,rpe:0}));});
+it('não edita colisão sem identidade estável',async()=>{const raw=stored();raw.history[0].workout_sets_logs.push({...raw.history[0].workout_sets_logs[0]});localStorage.setItem(GUEST_DASHBOARD_KEY,JSON.stringify(raw));render(<ErrorProvider><HistoryView/></ErrorProvider>);fireEvent.click(await screen.findByRole('button',{name:'Ações da sessão QA Supino'}));fireEvent.click(await screen.findByRole('button',{name:'Editar'}));await waitFor(()=>expect(screen.getAllByRole('spinbutton')).toHaveLength(6));fireEvent.change(screen.getAllByRole('spinbutton')[0],{target:{value:'23'}});fireEvent.click(screen.getByRole('button',{name:'Salvar alterações'}));await screen.findByText(/Identidade da série ambígua/);expect(stored().history[0].workout_sets_logs.map((x:any)=>x.weight_achieved)).toEqual([20,20]);});

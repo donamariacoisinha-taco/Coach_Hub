@@ -8,9 +8,10 @@ import { authApi, GUEST_USER_ID } from './authApi';
 import { isIncompleteSave, isMissingReplaceRpc, isReplaceRpcMissing, missingInsertColumn, omitUnavailableOptionalFlag, planInsertRetry, planKeptIds, quoteExerciseIds, rememberCapability, withoutColumn } from './workoutExerciseSave';
 import { restSecondsFromLog } from '../../domain/workout/setPersistence';
 import { countFinishedWorkouts } from '../../domain/workout/finishedWorkouts';
-import { alignFlatColumns, planSetCount } from '../../domain/workout/planColumns';
+import { alignFlatColumns } from '../../domain/workout/planColumns';
 import { lastSetColumns, rowForTable } from '../../domain/workout/liveSchema';
-import { completionFromCounts } from '../../domain/workout/sessionSummary';
+import { historyCompletionEvidence } from '../../domain/workout/sessionSummary';
+import { validateHistorySetIdentity, validateHistorySetUpdates, HistorySetEditError, type HistorySetIdentity, type HistorySetUpdates } from '../../domain/workout/historySetEdit';
 import { isMissingRelationError, isRelationMissing, markRelationMissing, shareInflight } from './missingRelation';
 
 let progressionTableMissing = false;
@@ -39,43 +40,10 @@ function readWorkoutFolders(userId: string) {
   });
 }
 
-async function annotateHistoryCompletion<T extends { id: string; category_id?: string | null; partial?: boolean }>(rows: T[]): Promise<T[]> {
-  if (!rows.length) return rows;
-  try {
-    const ids = rows.map((row) => row.id).filter(Boolean);
-    const categoryIds = [...new Set(rows.map((row) => row.category_id).filter(Boolean))] as string[];
-    const [logRes, planRes] = await Promise.all([
-      supabase.from('workout_sets_log').select('history_id').in('history_id', ids),
-      categoryIds.length
-        ? supabase.from('workout_exercises').select('category_id, sets, sets_json').in('category_id', categoryIds)
-        : Promise.resolve({ data: [], error: null }),
-    ]);
-    if (logRes.error || planRes.error) return rows;
-    const logged = new Map<string, number>();
-    for (const row of logRes.data || []) {
-      const id = String(row.history_id || '');
-      if (id) logged.set(id, (logged.get(id) || 0) + 1);
-    }
-    const planned = new Map<string, number>();
-    for (const row of planRes.data || []) {
-      const id = String((row as { category_id?: string }).category_id || '');
-      if (id) planned.set(id, (planned.get(id) || 0) + planSetCount(row as { sets?: number; sets_json?: unknown[] }));
-    }
-    return rows.map((row) => {
-      const loggedSets = logged.get(row.id) || 0;
-      const plannedSets = row.category_id ? planned.get(row.category_id) || 0 : 0;
-      const completion = completionFromCounts(loggedSets, plannedSets);
-      return {
-        ...row,
-        logged_sets: loggedSets,
-        planned_sets: plannedSets,
-        partial: plannedSets > 0 ? completion.partial : Boolean(row.partial),
-      };
-    });
-  } catch (err) {
-    console.warn('[workoutApi] Não foi possível comparar séries feitas e previstas', err);
-    return rows;
-  }
+/** The remote history schema has no historical completion flag or planned-set
+ * snapshot. Never infer an earlier session's completion from today's mutable template. */
+function annotateHistoryCompletion<T extends { id: string; partial?: boolean; completion_known?: boolean; logged_sets?: number; planned_sets?: number }>(rows: T[]): T[] {
+  return rows.map(row => ({...row, completion_known: historyCompletionEvidence(row).known}));
 }
 
 export const workoutApi = {
@@ -684,6 +652,7 @@ export const workoutApi = {
         .map((entry: any) => ({
           ...entry,
           user_id: GUEST_USER_ID,
+          completion_known: historyCompletionEvidence(entry).known,
           category_name: entry.category_name || entry.workout_name || 'Treino local',
           exercises_count: entry.exercises_count
             ?? new Set((entry.workout_sets_logs || []).map((log: any) => log.exercise_id)).size,
@@ -805,17 +774,28 @@ export const workoutApi = {
    * (autenticado); no convidado, que não grava id por série, usa
    * exercise_id + set_number.
    */
-  async updateWorkoutSetLog(
-    set: { id?: string; history_id: string; exercise_id: string; set_number: number },
-    updates: Partial<{ weight_achieved: number; reps_achieved: number; rpe: number }>,
-  ) {
-    if (String(set.history_id).startsWith('guest-')) {
-      updateGuestSessionSet(set.history_id, set.exercise_id, set.set_number, updates);
+  async updateWorkoutSetLog(set: HistorySetIdentity, updates: HistorySetUpdates) {
+    validateHistorySetIdentity(set);
+    validateHistorySetUpdates(updates);
+    const user = await authApi.getUser();
+    if (!user) throw new HistorySetEditError('Sessão indisponível. Entre novamente.');
+    if (user.id === GUEST_USER_ID) {
+      if (!set.history_id.startsWith('guest-')) throw new HistorySetEditError('Sessão não pertence ao histórico local.');
+      updateGuestSessionSet(set.history_id, set.exercise_id, set.set_number, updates, set.id);
       return;
     }
-    if (!set.id) throw new Error('Não foi possível identificar a série para editar.');
-    const { error } = await supabase.from('workout_sets_log').update(updates).eq('id', set.id);
+    if (set.history_id.startsWith('guest-') || !set.id) throw new HistorySetEditError('Não foi possível identificar a série autenticada para editar.');
+    const session = await supabase.from('workout_history').select('id,completed_at').eq('id', set.history_id).eq('user_id', user.id).not('completed_at', 'is', null).maybeSingle();
+    if (session.error) throw session.error;
+    if (!session.data?.completed_at || session.data.id !== set.history_id) throw new HistorySetEditError('Sessão concluída não encontrada.');
+    if ((await authApi.getUser())?.id !== user.id) throw new HistorySetEditError('Conta mudou; edição não realizada.');
+    const { data, error } = await supabase.from('workout_sets_log').update(updates)
+      .eq('id', set.id).eq('history_id', set.history_id).eq('exercise_id', set.exercise_id).eq('set_number', set.set_number).eq('user_id', user.id).select('id');
     if (error) throw error;
+    if (!Array.isArray(data) || data.length !== 1 || data[0].id !== set.id) throw new HistorySetEditError('Série não encontrada ou ambígua; atualização não confirmada.');
+    lastSetCache.clear();
+    dashboardReadCache.delete(user.id);
+
   },
 
   async getAchievements(userId: string) {

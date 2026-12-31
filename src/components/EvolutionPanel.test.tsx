@@ -43,3 +43,10 @@ describe('EvolutionPanel', () => {
     await waitFor(() => expect(screen.getByText('Supino')).toBeTruthy());
   });
 });
+
+ it('não conta sessão contendo só logs inválidos na evolução', async()=>{
+  fetchLogs.mockResolvedValue([logs[0],{...logs[1],reps_achieved:-2}]);
+  render(<EvolutionPanel history={history} revision={0} mode="summary" onExercise={()=>{}}/>);
+  const label=await screen.findByText('Sessões com séries');
+  expect(label.parentElement?.textContent).toBe('Sessões com séries1');
+ });
