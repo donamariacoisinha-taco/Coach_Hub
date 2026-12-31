@@ -5,7 +5,7 @@ import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
 import {useGuidedNarration,type GuidedNarrationTarget} from './useGuidedNarration';
 function Harness({target}:{target?:GuidedNarrationTarget}) {
  const n=useGuidedNarration(target);
- return <><audio ref={n.audioRef} onLoadedMetadata={n.loadedMetadata}/><button onClick={n.toggleSound}>Som</button></>;
+ return <><audio ref={n.audioRef} onLoadedMetadata={n.loadedMetadata}/><button onClick={n.toggleSound}>Som</button>{n.playbackBlocked&&<button onClick={n.retryPlayback}>Retomar voz</button>}</>;
 }
 const phase={key:'a:0',src:'/a.mp3',elapsed:0,running:true};
 describe('Narração guiada',()=>{
@@ -28,6 +28,15 @@ describe('Narração guiada',()=>{
   r.rerender(<Harness target={phase}/>);expect(audio.paused).toBe(false);
   r.unmount();expect(audio.paused).toBe(true);expect(audio.getAttribute('src')).toBeNull();
   await act(async()=>{});
+ });
+ it('recupera permissão de autoplay após toque explícito',async()=>{
+  vi.spyOn(HTMLMediaElement.prototype,'play').mockRejectedValueOnce(new DOMException('blocked','NotAllowedError'));
+  const r=render(<Harness target={phase}/>);await act(async()=>{});
+  expect(screen.getByText('Retomar voz')).toBeTruthy();
+  r.rerender(<Harness target={{...phase,elapsed:4}}/>);
+  fireEvent.click(screen.getByText('Retomar voz'));await act(async()=>{});
+  const audio=r.container.querySelector('audio')!;
+  expect(audio.paused).toBe(false);expect(audio.currentTime).toBe(4);expect(screen.queryByText('Retomar voz')).toBeNull();
  });
  it('uma promessa play atrasada não ressuscita voz quando pausa ou desmonta',async()=>{
   let settle:()=>void=()=>{};

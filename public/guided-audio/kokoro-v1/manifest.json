@@ -1,0 +1,109 @@
+{
+  "provider": "Kokoro-82M v1.0 ONNX",
+  "voice": "pm_alex",
+  "language": "pt-BR",
+  "license": "Apache-2.0",
+  "source": "https://huggingface.co/hexgrad/Kokoro-82M",
+  "runtime": "kokoro-onnx 0.7.0 MIT",
+  "files": [
+    {
+      "file": "catalog-work-30s.mp3",
+      "seconds": 30,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 2.269,
+          "text": "Comece o exercício indicado na tela."
+        },
+        {
+          "at": 8,
+          "duration": 2.394,
+          "text": "Siga a demonstração e mantenha o controle."
+        },
+        {
+          "at": 15,
+          "duration": 1.178,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 19.18,
+          "duration": 2.844,
+          "text": "Ajuste a amplitude e o ritmo ao seu conforto."
+        },
+        {
+          "at": 25.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "74cf84ae254cfc18dc974cf1e978032f6e6fd38672904ff246c4a08269750981",
+      "peak": 0.85
+    },
+    {
+      "file": "catalog-work-40s.mp3",
+      "seconds": 40,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 2.269,
+          "text": "Comece o exercício indicado na tela."
+        },
+        {
+          "at": 8,
+          "duration": 2.394,
+          "text": "Siga a demonstração e mantenha o controle."
+        },
+        {
+          "at": 25,
+          "duration": 1.178,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 29.18,
+          "duration": 2.844,
+          "text": "Ajuste a amplitude e o ritmo ao seu conforto."
+        },
+        {
+          "at": 35.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "23782a63c75f57cdfb6b334d6693428a2e36de8f3ce44e3938fef09062ff69a0",
+      "peak": 0.85
+    },
+    {
+      "file": "catalog-work-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 2.269,
+          "text": "Comece o exercício indicado na tela."
+        },
+        {
+          "at": 8,
+          "duration": 2.394,
+          "text": "Siga a demonstração e mantenha o controle."
+        },
+        {
+          "at": 30,
+          "duration": 1.178,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.18,
+          "duration": 2.844,
+          "text": "Ajuste a amplitude e o ritmo ao seu conforto."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "58e878380e42c120d59174d0cb3b0c46f7c974892a4c24e5ca90b1b616dce440",
+      "peak": 0.85
+    }
+  ]
+}

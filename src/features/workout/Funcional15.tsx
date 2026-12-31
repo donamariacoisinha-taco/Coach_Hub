@@ -10,6 +10,7 @@ import './funcional15Player.css';
 import {TimedSetupRow,TimedInfoButton,TimedWorkoutGuide} from './TimedWorkoutLayout';
 import {hiitMediaCandidates,HiitMediaAttribution,type HiitMediaInfo} from './Hiit15Media';
 import { useWorkoutCountdownCue } from './useWorkoutCountdownCue';
+import { gymplanNarrationTrack } from '../../domain/workout/gymplanNarration';
 import { useGuidedNarration } from './useGuidedNarration';
 import { funcionalNarrationTrack } from '../../domain/workout/funcionalNarration';
 import { ExerciseReplaceScreen } from '../../components/ExerciseReplaceScreen';
@@ -339,7 +340,7 @@ function TimedStrengthProgram({gymplan=false}:{gymplan?:boolean}={}) {
     if (!user) { setError('Entre ou continue como convidado para iniciar.'); return; }
     const plan = planFor(preference.level, stations);
     sessionOwner.current=user;
-    if(!gymplan){const firstTrack=funcionalNarrationTrack(plan[0]);if(firstTrack)narration.start({key:plan[0].id+':'+restartRevision,src:firstTrack,elapsed:0,running:true});if(narration.soundEnabled&&!countdown.soundEnabled)countdown.toggleSound();}
+    {const firstTrack=(gymplan?gymplanNarrationTrack:funcionalNarrationTrack)(plan[0]);if(firstTrack)narration.start({key:plan[0].id+':'+restartRevision,src:firstTrack,elapsed:0,running:true});if(narration.soundEnabled&&!countdown.soundEnabled)countdown.toggleSound();}
     setSetupSheet(null);setPreviewStation(null);setRevealedStation(null);setExpandedStation(null);setConfirmDiscard(false);
     setRunningPhases(plan); setEndedEarly(false); setConfirmEnd(false); setEffort(''); setError('');
     setSessionId(crypto.randomUUID()); setClock(resumeHybridClock(initialHybridClock(plan), plan, performance.now())); setScreen('player');
@@ -367,11 +368,11 @@ function TimedStrengthProgram({gymplan=false}:{gymplan?:boolean}={}) {
     setRestartRevision(value=>value+1);
   };
   const phaseKey=screen==='player'&&phase?phase.id+':'+restartRevision:undefined;
-  const narrationTrack=!gymplan&&phaseKey?funcionalNarrationTrack(phase):undefined;
+  const narrationTrack=phaseKey?(gymplan?gymplanNarrationTrack:funcionalNarrationTrack)(phase):undefined;
   const narration=useGuidedNarration(phaseKey&&narrationTrack&&phase?{key:phaseKey,src:narrationTrack,elapsed:Math.max(0,phase.seconds-clock.remainingMs/1000),running:running&&!confirmEnd&&!guideOpen&&sessionOwner.current===user}:undefined);
-  const countdown=useWorkoutCountdownCue(phaseKey,clock.remainingMs,running&&(gymplan||narration.soundEnabled));
-  const soundEnabled=gymplan?countdown.soundEnabled:narration.soundEnabled;
-  const toggleWorkoutSound=()=>{if(gymplan){countdown.toggleSound();return}if(narration.soundEnabled===countdown.soundEnabled)countdown.toggleSound();narration.toggleSound();};
+  const countdown=useWorkoutCountdownCue(phaseKey,clock.remainingMs,running&&narration.soundEnabled);
+  const soundEnabled=narration.soundEnabled;
+  const toggleWorkoutSound=()=>{if(narration.soundEnabled===countdown.soundEnabled)countdown.toggleSound();narration.toggleSound();};
   const countdownColor=darkPlayer?'text-[#FFD37C]':'text-[#9A5800]';
   const elapsed = Math.floor(hybridProgress(clock, runningPhases));
   const phaseLabel = phase?.kind === 'rest' ? (gymplan?'Recuperação':'Recuperação ativa') : phase ? HYBRID_PHASE_LABEL[phase.kind] : '';
@@ -402,12 +403,13 @@ function TimedStrengthProgram({gymplan=false}:{gymplan?:boolean}={}) {
     } catch { setError('Não foi possível salvar a sessão neste aparelho. Tente novamente.'); }
   };
   return <main data-testid="funcional-main" data-funcional-theme={screen === 'player' ? playerTheme : screen === 'setup' ? 'light' : undefined} data-timed-setup={screen==='setup'?true:undefined} data-timed-player={screen==='player'?true:undefined} data-funcional-setup={screen==='setup'?true:undefined} className={'mx-auto min-w-0 ' + (immersive ? (screen === 'player' ? 'max-w-5xl' : 'max-w-2xl') + ' flex h-full max-h-[100dvh] min-h-0 flex-col overflow-hidden ' + (darkPlayer ? 'bg-[#09111E]' : 'bg-[#F7F8FA]') : 'max-w-2xl space-y-4 px-4 pb-12 pt-6 sm:px-6')} style={immersive ? { height: '100dvh' } : undefined}>
-    {!gymplan&&<audio ref={narration.audioRef} preload="auto" onLoadedMetadata={narration.loadedMetadata} aria-hidden="true" hidden/>}
+    <audio ref={narration.audioRef} preload="auto" onLoadedMetadata={narration.loadedMetadata} aria-hidden="true" hidden/>
+    {screen==='player'&&running&&narration.soundEnabled&&narration.playbackBlocked&&<button type="button" onClick={narration.retryPlayback} className="fixed z-50 top-16 left-1/2 -translate-x-1/2 min-h-11 rounded-full bg-blue-600 text-white px-4 text-sm font-semibold shadow-lg">Toque para retomar a voz</button>}
     <GuidedResumeNotice recovered={recovery.recovered&&(screen==='summary'||(screen==='player'&&!running))} unavailable={recovery.unavailable} summary={screen==='summary'} dark={darkPlayer}/>
     <header inert={hiddenBySheet} aria-hidden={hiddenBySheet?true:undefined} className={'flex items-center justify-between gap-1.5 ' + (immersive ? 'shrink-0 px-4 py-2 sm:px-6 sm:py-3' : '')}>
       {screen==='setup'&&<button type="button" aria-label="Voltar" className="funcional-glass-control funcional-setup-back" onClick={goBack}><ChevronLeft aria-hidden="true" className="size-5"/></button>}
       <div className="min-w-0 flex-1">{(screen === 'player'||screen==='setup') && <p className={'text-[10px] font-bold uppercase tracking-wide ' + playerMuted}>{gymplan?'Kyron / GymPlan 15':'Kyron / Funcional 15'}</p>}<h1 className={(screen === 'player' ? 'text-[clamp(1.15rem,5.3vw,1.6rem)] leading-tight ' + playerText : (immersive ? 'text-lg leading-tight sm:text-xl' : 'text-2xl') + ' text-slate-900') + ' font-bold tracking-tight'}>{screen === 'player' ? (gymplan?'Força e mobilidade':'Corpo inteiro') : screen==='setup'?'Preparar treino':title}</h1></div>
-      {screen === 'player' && <><button type="button" aria-label={gymplan?(soundEnabled?'Desativar aviso sonoro':'Ativar aviso sonoro'):(soundEnabled?'Desativar som e narração':'Ativar som e narração')} aria-pressed={soundEnabled} title={gymplan?(soundEnabled?'Aviso sonoro ativado':'Aviso sonoro desativado'):(soundEnabled?'Som e narração ativados':'Som e narração desativados')} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 '+glassControl} onClick={toggleWorkoutSound}>{soundEnabled?<Volume2 aria-hidden="true" className="size-5"/>:<VolumeX aria-hidden="true" className="size-5"/>}</button><button type="button" aria-label={darkPlayer ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-pressed={darkPlayer} title={darkPlayer ? 'Tema claro' : 'Tema escuro'} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 ' + glassControl} onClick={() => setPlayerTheme(theme => theme === 'light' ? 'dark' : 'light')}>{darkPlayer ? <Sun aria-hidden="true" className="size-5" /> : <Moon aria-hidden="true" className="size-5" />}</button>
+      {screen === 'player' && <><button type="button" aria-label={soundEnabled?'Desativar som e narração':'Ativar som e narração'} aria-pressed={soundEnabled} title={soundEnabled?'Som e narração ativados':'Som e narração desativados'} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 '+glassControl} onClick={toggleWorkoutSound}>{soundEnabled?<Volume2 aria-hidden="true" className="size-5"/>:<VolumeX aria-hidden="true" className="size-5"/>}</button><button type="button" aria-label={darkPlayer ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-pressed={darkPlayer} title={darkPlayer ? 'Tema claro' : 'Tema escuro'} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 ' + glassControl} onClick={() => setPlayerTheme(theme => theme === 'light' ? 'dark' : 'light')}>{darkPlayer ? <Sun aria-hidden="true" className="size-5" /> : <Moon aria-hidden="true" className="size-5" />}</button>
       <button type="button" aria-label="Encerrar treino" className={'funcional-glass-end min-h-11 shrink-0 rounded-full px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-red-600 disabled:opacity-50 ' + (darkPlayer ? 'text-[#FF9A9D]' : 'text-[#A82D36]')} disabled={confirmEnd} onClick={() => { setClock(c => pauseHybridClock(c,runningPhases,performance.now())); setConfirmEnd(true); }}>Encerrar</button></>}
     </header>
     {screen === 'player' && phase && <section inert={hiddenBySheet} aria-hidden={hiddenBySheet?true:undefined} data-testid="funcional-timer-panel" aria-label="Fase atual do treino" className="shrink-0 px-4 pb-2 sm:px-6">
