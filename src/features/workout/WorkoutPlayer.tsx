@@ -983,7 +983,19 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
     };
   }, [contextMenuIndex]);
 
+  // The history API identifies each completed series by exercise_id + set_number.
+  // Recreating a removed movement with archived series would reuse that identity.
+  // Keep those records untouched and block the collision before configuring an
+  // addition or replacement. Removing an unperformed exercise remains reversible.
+  const hasArchivedSeries=(id:string)=>removedExecution.current.some(item=>item.exercise?.exercise_id===id&&item.sets?.length>0);
+  const rejectArchivedExercise=(id:string)=>{
+    if(!hasArchivedSeries(id))return false;
+    showError(new Error('Este exercício removido já tem séries realizadas nesta sessão. Elas serão preservadas no histórico. Desfaça a remoção, se disponível, ou escolha outro exercício.'));
+    return true;
+  };
+
   const handleAddExerciseToSession = async (ex: any, config?:{sets:number;reps:number;weight:number;rest:number}) => {
+    if(rejectArchivedExercise(ex.id))return;
     const latest=useWorkoutStore.getState().exercises;
     if(latest.some(row=>row.exercise_id===ex.id)){showError(new Error('Este exercício já está na sessão. Ajuste as séries nele para evitar registros duplicados.'));return;}
     setRemovedBackup(null);
@@ -1031,6 +1043,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
       default_rpe: Number(prefilledSets[0]?.rpe ?? 8),
     };
     const fresh=useWorkoutStore.getState().exercises;
+    if(rejectArchivedExercise(ex.id))return;
     if(fresh.some(row=>row.exercise_id===ex.id)){showError(new Error('Este exercício já está na sessão.'));return;}
     const updatedExercises = [...fresh, {...configured,order:fresh.length}];
     useWorkoutStore.setState({ exercises: updatedExercises } as any);
@@ -1060,6 +1073,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
   };
 
   const handleReplaceExerciseInSession = async (ex: any) => {
+    if(rejectArchivedExercise(ex.id))return;
     setRemovedBackup(null);
     if (replaceIndex === null) return;
 
@@ -1075,6 +1089,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
       try { lastPerformance = await workoutApi.getLastSet(ex.id); }
       catch (error) { showError(error); }
     }
+    if(rejectArchivedExercise(ex.id))return;
     const { exercises: updatedExercises, swappedWithIndex } = replaceOrSwapExercise(exercises, replaceIndex, ex);
     if (swappedWithIndex === null) {
       const completed = new Set([...(completedSetsByExercise[replaceIndex] || []), ...(replaceIndex === currentIndex ? [...completedSetIndices] : [])]);
@@ -1190,6 +1205,7 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
   const selectorBusyRef = useRef(false);
   const [selectorBusy, setSelectorBusy] = useState(false);
   selectorActionRef.current = async (exercise) => {
+    if(rejectArchivedExercise(exercise.id))return;
     if (exerciseSelectorMode === 'add') {
       if(useWorkoutStore.getState().exercises.some(row=>row.exercise_id===exercise.id)){showError(new Error('Este exercício já está na sessão.'));return;}
       const last=!isGuestWorkout?await workoutApi.getLastSet(exercise.id).catch(()=>null):null;
@@ -1229,7 +1245,10 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
   });
   const requestRemoval = (index: number) => {
     const completed = new Set([...(completedSetsByExercise[index] || []), ...(index === currentIndex ? [...completedSetIndices] : [])]);
-    if (completed.size && !confirm('Remover as séries restantes? As séries já realizadas serão preservadas no histórico.')) return;
+    const stopsActiveRest=index===currentIndex&&isResting;
+    if (completed.size && !confirm(stopsActiveRest
+      ? 'Remover as séries restantes deste exercício e encerrar o descanso atual? As séries já realizadas serão preservadas no histórico.'
+      : 'Remover as séries restantes? As séries já realizadas serão preservadas no histórico.')) return;
     handleRemoveExerciseFromSession(index);
     setSwipeAction(null);
   };
@@ -1257,8 +1276,18 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
     removedExerciseIdsRef.current.delete(exercise.id);
     remapExecutionRefs(exercises,updated);
     confirmedSetsRef.current[index]=[...completed];
+    for(const set of archived.sets||[]){
+      if(Number.isFinite(set.rest_time_actual))restActualBySetRef.current[`${index}:${set.set_number-1}`]=set.rest_time_actual;
+    }
     const nextIndex = currentIndex >= index ? currentIndex + 1 : currentIndex;
+    lastInitializedIdx.current=nextIndex;lastIndexForCompletionRef.current=nextIndex;
+    setLastCompletion(last=>{
+      if(!last)return last;
+      const mapped=updated.findIndex(row=>row.id===last.row.id&&row.exercise_id===last.row.exercise_id);
+      return mapped>=0&&mapped!==last.index?{...last,index:mapped}:last;
+    });
     useWorkoutStore.setState({ exercises: updated, currentIndex: nextIndex });
+    exercisesRef.current=updated;currentIndexRef.current=nextIndex;
     if (isGuestWorkout) saveGuestWorkoutTemp(workoutId, updated);
     setRemovedBackup(null);
     showSuccess('Exercício restaurado.');
@@ -1272,9 +1301,14 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
 
     const exerciseToRemove = exercises[index];
     const exName = exerciseToRemove?.exercise_name || "Exercício";
-    const completed = new Set([...(completedSetsByExercise[index] || []), ...(index === currentIndex ? [...completedSetIndices] : [])]);
-    const performance = index === currentIndex ? activeSetsData : (workoutPerformance[index] || []);
-    const archived = { exercise: exerciseToRemove, sets: performance.map((set: any, setIndex: number) => ({ ...set, rest_time_actual:set.rest_time_actual??restActualBySetRef.current[`${index}:${setIndex}`],set_number: setIndex + 1 })).filter((_: any, setIndex: number) => completed.has(setIndex)) };
+    const removesActive=index===currentIndex;
+    const completed = new Set([...(confirmedSetsRef.current[index] || []),...(completedSetsByExercise[index] || []), ...(removesActive ? [...completedSetIndices] : [])]);
+    const performance = removesActive ? activeSetsData : (workoutPerformance[index] || []);
+    // If the athlete explicitly removes the active exercise, preserve the
+    // elapsed rest with its executed set before closing that timer.
+    const interruptedRest=removesActive&&isResting&&pendingSetToComplete!==null&&restStartedAtRef.current!==null
+      ? Math.max(0,Math.round((Date.now()-restStartedAtRef.current)/1000)):null;
+    const archived = { exercise: exerciseToRemove, sets: performance.map((set: any, setIndex: number) => ({ ...set, rest_time_actual:set.rest_time_actual??restActualBySetRef.current[`${index}:${setIndex}`]??(setIndex===pendingSetToComplete&&interruptedRest!==null?interruptedRest:undefined),set_number: setIndex + 1 })).filter((_: any, setIndex: number) => completed.has(setIndex)) };
     if (archived.sets.length) removedExecution.current.push(archived);
     setRemovedBackup({ index, exercise: exerciseToRemove, performance, completed, archived });
     if (exerciseToRemove?.id && !exerciseToRemove.id.startsWith('ex-live-')) {
@@ -1322,11 +1356,27 @@ function ActiveWorkoutPlayer({ workoutId }: { workoutId: string }) {
     const remainingExercise = updatedExercises[newCurrentIdx];
     const nextPerformance = sourceIndex === currentIndex ? activeSetsData : (workoutPerformance[sourceIndex] || (remainingExercise.sets_json || []).map((set: any) => ({ ...set, reps: Number(set.reps) })));
     remapExecutionRefs(exercises,updatedExercises);
-    setActiveSetsData(nextPerformance);
-    setCompletedSetIndices(new Set(remainingCompleted));
-    setIsResting(false); setPendingSetToComplete(null);
-    lastInitializedIdx.current = null;
-    useWorkoutStore.setState({ exercises: updatedExercises, currentIndex: newCurrentIdx, currentSet: resolveResumeSetNumber({ completedSetIndices: remainingCompleted, setCount: nextPerformance.length || 1, storedSetNumber: 1 }) } as any);
+    // The running timer belongs to the active exercise's identity, not its
+    // array index. Removing a different row must never skip this rest or
+    // advance the active series, even when the row before it is deleted.
+    if(removesActive){
+      setActiveSetsData(nextPerformance);
+      setCompletedSetIndices(new Set(remainingCompleted));
+      setIsResting(false);setPendingSetToComplete(null);setTimeLeft(0);setRestOvertime(0);
+      restStartedAtRef.current=null;restEndTimestampRef.current=null;hasTriggeredRef.current=false;
+      lastInitializedIdx.current=null;
+    }else{
+      lastInitializedIdx.current=newCurrentIdx;
+    }
+    lastIndexForCompletionRef.current=newCurrentIdx;
+    setLastCompletion(last=>{
+      if(!last)return last;
+      const mapped=updatedExercises.findIndex(row=>row.id===last.row.id&&row.exercise_id===last.row.exercise_id);
+      return mapped>=0&&mapped!==last.index?{...last,index:mapped}:last;
+    });
+    const nextSet=removesActive?resolveResumeSetNumber({ completedSetIndices: remainingCompleted, setCount: nextPerformance.length || 1, storedSetNumber: 1 }):currentSet;
+    useWorkoutStore.setState({ exercises: updatedExercises, currentIndex: newCurrentIdx, currentSet: nextSet } as any);
+    exercisesRef.current=updatedExercises;currentIndexRef.current=newCurrentIdx;currentSetRef.current=nextSet;
     if (isGuestWorkout) saveGuestWorkoutTemp(workoutId, updatedExercises);
 
     showSuccess(`Removido do protocolo: ${exName}`);
