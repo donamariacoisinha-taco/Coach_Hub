@@ -1,3 +1,4 @@
+import { readTimedHistory, saveTimedHistory, isStationHistory } from './timedHistory';
 import type { Exercise } from '../../types';
 import type { HybridPhase } from './hybrid15';
 
@@ -102,17 +103,14 @@ export interface HiitSession {
   completedStations: number; status: 'complete' | 'partial'; effort: number;
   activeSeconds?:number; recoverySeconds?:number; calories?:[number,number]|null;
 }
+function isHiitSession(v: unknown): v is HiitSession { return isStationHistory(v); }
 export function readHiitHistory(storage: StoragePort, user: string): HiitSession[] {
   if (!user) return [];
-  const raw = storage.getItem(key(user, 'history'));
-  if (!raw) return [];
-  const value: unknown = JSON.parse(raw);
-  if (!Array.isArray(value)) throw new Error('Histórico inválido.');
-  return value as HiitSession[];
+  return readTimedHistory(storage, key(user, 'history'), isHiitSession);
 }
 export function saveHiitSession(storage: StoragePort, user: string, session: HiitSession) {
   if (!user) throw new Error('Sessão indisponível.');
-  storage.setItem(key(user, 'history'), JSON.stringify([session, ...readHiitHistory(storage, user).filter(row => row.id !== session.id)]));
+  return saveTimedHistory(storage, key(user, 'history'), session, isHiitSession);
 }
 
 /** Approximation in gross kcal; MET ranges are scenario estimates, not measured values for this program. */

@@ -1,3 +1,4 @@
+import { TimedHistoryMetrics } from './TimedHistoryMetrics';
 import {useModalIsolation} from '../../hooks/useModalIsolation';
 import {SavedTimedSummary} from './SavedWorkoutSummary';
 import {useGuidedResume,GuidedResumeNotice} from './useGuidedResume';
@@ -88,7 +89,7 @@ export function Garmin15History(){
  const user=useAuthStore(s=>s.session?.user?.id as string|undefined);
  const [items,setItems]=useState<ReturnType<typeof readGarminHistory>>([]),[error,setError]=useState(false);
  useEffect(()=>{setItems([]);setError(false);if(user)try{setItems(readGarminHistory(localStorage,user))}catch{setError(true)}},[user]);
- return <section className="mt-4 rounded-3xl border border-slate-200 bg-white p-5"><h3 className="font-bold text-slate-900">Garmin · sessões</h3><p className="text-sm text-slate-600">Histórico exclusivo neste aparelho.</p>{error?<p role="alert">Histórico indisponível.</p>:items.length?items.map(i=><p key={i.id} className="mt-3 text-sm">{new Date(i.date).toLocaleString('pt-BR')} · {format(i.elapsedSeconds)} · {i.completedStations}/14 estações · esforço {i.effort??'não informado'}</p>):<p className="text-sm">Nenhuma sessão registrada.</p>}</section>
+ return <section className="mt-4 rounded-3xl border border-slate-200 bg-white p-5"><h3 className="font-bold text-slate-900">Garmin · sessões</h3><p className="text-sm text-slate-600">Histórico exclusivo neste aparelho.</p>{error?<p role="alert">Histórico indisponível.</p>:items.length?items.map(i=><div key={i.id} className="mt-3 text-sm"><p>{new Date(i.date).toLocaleString('pt-BR')} · {format(i.elapsedSeconds)} · {i.completedStations}/14 estações · esforço {i.effort??'não informado'} · {i.status==='complete'?'Completa':i.status==='partial'?'Parcial':'Situação não registrada'}</p><TimedHistoryMetrics record={i}/></div>):<p className="text-sm">Nenhuma sessão registrada.</p>}</section>
 }
 export default function Garmin15(){
  const {navigate}=useNavigation();const user=useAuthStore(s=>s.session?.user?.id as string|undefined);const profile=useUserStore(s=>s.profile);
@@ -219,7 +220,7 @@ export default function Garmin15(){
   }
  });
  const back=()=>{if(!recovery.clear(id.current,true)){setError('Não foi possível descartar a sessão neste aparelho. Tente novamente.');return}owner.current=undefined;id.current='';recoveredProfile.current=null;setScreen('setup');setConfirmEnd(false);setError('')};
- const save=()=>{if(!user||user!==owner.current){setError('Sessão indisponível.');return}try{saveGarminSession(localStorage,user,{...timedExecutionTotals(clock),id:id.current,date:new Date().toISOString(),elapsedSeconds:elapsed,completedStations:clock.completedWork.length,effort,calories:calories??null});recovery.clear(id.current);setScreen('saved')}catch{setError('Não foi possível salvar o histórico neste aparelho.')}};
+ const save=()=>{if(!user||user!==owner.current){setError('Sessão indisponível.');return}try{saveGarminSession(localStorage,user,{...timedExecutionTotals(clock),id:id.current,date:new Date().toISOString(),elapsedSeconds:elapsed,completedStations:clock.completedWork.length,status:clock.completedWork.length===GARMIN_STATIONS&&clock.index===plan.length?'complete':'partial',effort,calories:calories??null});recovery.clear(id.current);setScreen('saved')}catch{setError('Não foi possível salvar o histórico neste aparelho.')}};
  const surface=dark?'bg-slate-950 text-slate-100':'bg-[#F5F7FA] text-slate-900';
  const panel=dark?'bg-slate-900 border-slate-700':'bg-white border-slate-200';
  const playerText=dark?'text-[#F4F8FE]':'text-[#111E33]',playerMuted=dark?'text-[#9BAEC9]':'text-[#53637A]',playerLine=dark?'border-[#243248]':'border-[#E1E7F0]',playerRecovery=dark?'text-[#75DEBB]':'text-[#087F78]',playerAccent=dark?'text-[#79B8FF]':'text-[#0066E5]';

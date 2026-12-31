@@ -1,3 +1,4 @@
+import { readTimedHistory, saveTimedHistory, isStationHistory } from './timedHistory';
 import type { Exercise } from '../../types';
 import type { HybridPhase } from './hybrid15';
 import { HIIT_LEVELS, type HiitLevel } from './hiit15';
@@ -103,15 +104,12 @@ export interface FuncionalSession {
   completedStations: number; status: 'complete' | 'partial'; effort: number;
   activeSeconds?:number; recoverySeconds?:number;
 }
+function isFuncionalSession(v: unknown): v is FuncionalSession { return isStationHistory(v); }
 export function readFuncionalHistory(storage: StoragePort, user: string): FuncionalSession[] {
   if (!user) return [];
-  const raw = storage.getItem(key(user, 'history'));
-  if (!raw) return [];
-  const value: unknown = JSON.parse(raw);
-  if (!Array.isArray(value)) throw new Error('Histórico inválido.');
-  return value as FuncionalSession[];
+  return readTimedHistory(storage, key(user, 'history'), isFuncionalSession);
 }
 export function saveFuncionalSession(storage: StoragePort, user: string, session: FuncionalSession) {
   if (!user) throw new Error('Sessão indisponível.');
-  storage.setItem(key(user, 'history'), JSON.stringify([session, ...readFuncionalHistory(storage, user).filter(row => row.id !== session.id)]));
+  return saveTimedHistory(storage, key(user, 'history'), session, isFuncionalSession);
 }
