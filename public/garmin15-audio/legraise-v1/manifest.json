@@ -1,0 +1,95 @@
+{
+  "provider": "Elyvox",
+  "voice": "Fenrir",
+  "language": "pt-BR",
+  "edit": "Recorte das locuções neutras já aprovadas; sem nova geração. Técnica específica exibida no player.",
+  "file": "s2-leg-raise.mp3",
+  "duration": 60.048,
+  "target_seconds": 60,
+  "sha256": "42ca2553ff9b3279e1543a8f02e8a54e611d0d292e32721deca4b2fcade62a61",
+  "bytes": 360524,
+  "segments": [
+    {
+      "at": 0,
+      "duration": 2.92,
+      "source": "s1.mp3",
+      "source_sha256": "35f1b36ea743aff6b0fd81623f1a726e9284c65442f85a339b498c89a6fac75e",
+      "start": 35.82,
+      "end": 38.74,
+      "cue": "Ajuste de ritmo"
+    },
+    {
+      "at": 9,
+      "duration": 1.79,
+      "source": "s7.mp3",
+      "source_sha256": "ad2aa2b5dcd3de63493b087c558fb72fe416c0745fccfdfb0fddd6b155fefe8d",
+      "start": 24.568,
+      "end": 26.358,
+      "cue": "Proteção lombar"
+    },
+    {
+      "at": 18,
+      "duration": 1.32,
+      "source": "s1.mp3",
+      "source_sha256": "35f1b36ea743aff6b0fd81623f1a726e9284c65442f85a339b498c89a6fac75e",
+      "start": 50,
+      "end": 51.32,
+      "cue": "Cada treino conta"
+    },
+    {
+      "at": 25,
+      "duration": 0.96,
+      "source": "s5.mp3",
+      "source_sha256": "16f14f9eb9196a563a7072507f7f71cecca9b08dbef0031cb894c57117c00aa9",
+      "start": 25.341,
+      "end": 26.301,
+      "cue": "Excelente"
+    },
+    {
+      "at": 30,
+      "duration": 2.32,
+      "source": "s1.mp3",
+      "source_sha256": "35f1b36ea743aff6b0fd81623f1a726e9284c65442f85a339b498c89a6fac75e",
+      "start": 30,
+      "end": 32.32,
+      "cue": "Metade"
+    },
+    {
+      "at": 37,
+      "duration": 1.421,
+      "source": "s3.mp3",
+      "source_sha256": "b2fa337f80a07d7536843a67d8a326b616daa3b4cc1883b2f5b85c40351f2dd9",
+      "start": 50,
+      "end": 51.421,
+      "cue": "Finalizar com qualidade"
+    },
+    {
+      "at": 45,
+      "duration": 1.603,
+      "source": "s1.mp3",
+      "source_sha256": "35f1b36ea743aff6b0fd81623f1a726e9284c65442f85a339b498c89a6fac75e",
+      "start": 45,
+      "end": 46.603,
+      "cue": "15 segundos"
+    },
+    {
+      "at": 50,
+      "duration": 0.562,
+      "source": "s2.mp3",
+      "source_sha256": "e01da559d05013da3d8a96f45b616d9f63b9917c8bac13ff037d983ff414eaf2",
+      "start": 50,
+      "end": 50.562,
+      "cue": "Boa"
+    },
+    {
+      "at": 55,
+      "duration": 1.275,
+      "source": "s1.mp3",
+      "source_sha256": "35f1b36ea743aff6b0fd81623f1a726e9284c65442f85a339b498c89a6fac75e",
+      "start": 55,
+      "end": 56.275,
+      "cue": "5 segundos"
+    }
+  ],
+  "peak": 0.6688132286071777
+}

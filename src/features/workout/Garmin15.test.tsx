@@ -28,11 +28,10 @@ describe('Ficha Garmin',()=>{
   fireEvent.click(within(dialog).getByRole('button',{name:'Fechar'}));
   fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
   fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
-  let video=screen.getByLabelText('Demonstração: Abdominal engatinhado') as HTMLVideoElement;
-  expect(video.getAttribute('src')).toBe('/hiit15-real/mountain-climbers-muse-v2.mp4');
+  let video=screen.getByLabelText('Demonstração: Elevação de pernas deitado') as HTMLVideoElement;
+  expect(video.getAttribute('src')).toBe('/gymplan15-media/lying-floor-leg-raise.mp4');expect(video.getAttribute('poster')).toBe('/gymplan15-media/lying-floor-leg-raise.webp');
   expect(screen.queryByTestId('garmin-approximate-disclosure')).toBeNull();
-  fireEvent.error(video);video=screen.getByLabelText('Demonstração: Abdominal engatinhado') as HTMLVideoElement;
-  expect(video.getAttribute('src')).toBe('/hiit15-real/mountain-climbers-v1.mp4');
+  fireEvent.error(video);expect(screen.getByAltText('Referência visual: Elevação de pernas deitado').getAttribute('src')).toBe('/gymplan15-media/lying-floor-leg-raise.webp');
   fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
   video=screen.getByLabelText('Demonstração: Alternância de pernas cruzada') as HTMLVideoElement;
   expect(video.getAttribute('src')).toBe('/garmin15-media/crossclimber-muse-provisional-v1.mp4');
@@ -91,7 +90,7 @@ describe('Ficha Garmin',()=>{
   render(<Garmin15/>);fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
   expect(screen.getByRole('timer').textContent).toBe('1:00');expect(screen.getByRole('heading',{name:'Agachamento'})).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:'Pausar'}));act(()=>vi.advanceTimersByTime(5000));expect(screen.getByRole('timer').textContent).toBe('1:00');
-  fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));expect(screen.getByRole('heading',{name:'Abdominal engatinhado'})).toBeTruthy();expect(screen.getByText('0/14')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));expect(screen.getByRole('heading',{name:'Elevação de pernas deitado'})).toBeTruthy();expect(screen.getByText('0/14')).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:'Encerrar treino'}));fireEvent.click(screen.getByRole('button',{name:'Confirmar'}));
   expect(screen.getByRole('heading',{name:'Treino finalizado'})).toBeTruthy();fireEvent.change(screen.getByRole('slider'),{target:{value:'8'}});
   fireEvent.click(screen.getByRole('button',{name:'Voltar sem salvar'}));fireEvent.click(screen.getByRole('button',{name:'Confirmar'}));expect(screen.getByRole('heading',{name:'Garmin'})).toBeTruthy();expect(readGarminHistory(localStorage,'guest-test')).toHaveLength(0);
@@ -113,7 +112,7 @@ describe('Ficha Garmin',()=>{
   act(()=>vi.advanceTimersByTime(18000));expect(audio.currentTime).toBeCloseTo(12,0);
   fireEvent.click(screen.getByRole('button',{name:'Ativar orientação por voz'}));expect(audio.paused).toBe(false);expect(audio.currentTime).toBeCloseTo(30,0);
   act(()=>vi.advanceTimersByTime(15000));expect(audio.getAttribute('src')).toBe(path+'s1.mp3');expect(Math.abs(audio.currentTime-45)).toBeLessThan(.7);
-  fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));expect(audio.getAttribute('src')).toBe(path+'s2.mp3');expect(audio.currentTime).toBeCloseTo(0,1);
+  fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));expect(audio.getAttribute('src')).toBe('/garmin15-audio/legraise-v1/s2-leg-raise.mp3');expect(audio.currentTime).toBeCloseTo(0,1);
   fireEvent.click(screen.getByRole('button',{name:'Voltar fase'}));expect(audio.getAttribute('src')).toBe(path+'s1.mp3');expect(audio.currentTime).toBeCloseTo(0,1);
   for(let i=0;i<7;i++)fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));expect(audio.getAttribute('src')).toBe(path+'rest.mp3');
   for(let i=0;i<8;i++)fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));expect(audio.getAttribute('src')).toBe(path+'final-rest.mp3');
@@ -124,7 +123,7 @@ describe('Ficha Garmin',()=>{
   const {container}=render(<Garmin15/>);fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
   const audio=container.querySelector('audio')!;fireEvent.click(screen.getByRole('button',{name:'Pausar'}));
   const count=mocks.play.mock.calls.length;fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
-  expect(audio.getAttribute('src')).toBe('/garmin15-audio/natural-v2/s2.mp3');expect(mocks.play.mock.calls.length).toBe(count);
+  expect(audio.getAttribute('src')).toBe('/garmin15-audio/legraise-v1/s2-leg-raise.mp3');expect(mocks.play.mock.calls.length).toBe(count);
  });
  it('usa a grade, métricas, controles circulares e próxima fase do design HIIT sem mudar a preparação',()=>{
   render(<Garmin15/>);expect(screen.getByTestId('garmin-main').hasAttribute('data-hiit-player')).toBe(false);
@@ -137,7 +136,7 @@ describe('Ficha Garmin',()=>{
   expect(content.contains(dock)).toBe(false);
   expect(content.contains(screen.getByTestId('garmin-demonstration-stage'))).toBe(true);
   expect(content.contains(screen.getByTestId('garmin-metrics'))).toBe(true);
-  expect(within(screen.getByRole('region',{name:'Próxima fase'})).getByText('Abdominal engatinhado')).toBeTruthy();
+  expect(within(screen.getByRole('region',{name:'Próxima fase'})).getByText('Elevação de pernas deitado')).toBeTruthy();
   expect(dock.querySelector('.hiit-glass-primary')).toBeTruthy();
   expect(main.querySelector('header')?.contains(screen.getByRole('button',{name:'Encerrar treino'}))).toBe(true);
   const guide=screen.getByRole('button',{name:'Orientações de segurança'});
@@ -259,7 +258,7 @@ describe('Ficha Garmin',()=>{
   now=60000;const button=screen.getByRole('button',{name:'Pular fase'});
   // Two events before React paints the next phase both belong to Agachamento.
   act(()=>{button.click();button.click();});
-  expect(screen.getByRole('heading',{name:'Abdominal engatinhado'})).toBeTruthy();
+  expect(screen.getByRole('heading',{name:'Elevação de pernas deitado'})).toBeTruthy();
   expect(screen.getByRole('timer').textContent).toBe('1:00');
   expect(screen.getByText('1/14')).toBeTruthy();
   now=62000;act(()=>vi.advanceTimersByTime(100));
