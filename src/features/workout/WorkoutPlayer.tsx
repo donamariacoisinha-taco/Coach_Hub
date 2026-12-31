@@ -70,7 +70,7 @@ import { EMPTY_REPLACEMENT_FILTERS, filterReplacementCandidates } from "../../li
 import { useReplacementFilters } from "../../hooks/useReplacementFilters";
 import { ReplacementRefinements } from "../../components/ReplacementRefinements";
 import { shouldCloseSheetFromDrag } from "../../lib/ui/sheetGestures";
-import { buildExerciseFilterGroups } from "../../lib/exercises/exerciseFilters";
+import { buildExerciseFilterGroups, sortExerciseFilterGroupsAlphabetically } from "../../lib/exercises/exerciseFilters";
 
 
 import { editAndReplicate, replicateCompletedSet } from "../../lib/exercisePrescriptions";
@@ -1597,7 +1597,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   }, [allAvailableExercises, searchQuery, selectedMuscleGroup, exerciseSelectorMode, favoritesList, replacementOriginal, replacement.filters]);
 
   const selectorFilterGroups = useMemo(
-    () => buildExerciseFilterGroups(allAvailableExercises),
+    () => sortExerciseFilterGroupsAlphabetically(buildExerciseFilterGroups(allAvailableExercises)),
     [allAvailableExercises],
   );
   const activeSelectorFilterGroup = useMemo(() => (

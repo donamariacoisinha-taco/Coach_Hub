@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fallbackExercises } from '../api/fallbackExercises';
 import {
   buildExerciseFilterGroups,
+  sortExerciseFilterGroupsAlphabetically,
   buildExerciseSearchText,
   exerciseMatchesMuscleFilter,
   getExerciseFilterGroup,
@@ -135,5 +136,25 @@ describe('exercise muscle filter taxonomy', () => {
     expect(getExerciseFilterSide(posteriorShoulder)).toBe('back');
     expect(getExerciseFilterSide(triceps)).toBe('back');
     expect(getExerciseFilterSide(hamstrings)).toBe('back');
+  });
+});
+
+
+describe('alphabetical display filter groups', () => {
+  it('orders accent-aware labels and subgroups, preserving counts and taxonomy order', () => {
+    const groups = [
+      { name: 'Peito', count: 5, subgroups: [{ name: 'Peitoral médio', count: 3 }, { name: 'Peitoral inferior', count: 2 }] },
+      { name: 'Braços', count: 3, subgroups: [{ name: 'Tríceps', count: 1 }, { name: 'Bíceps', count: 2 }] },
+      { name: 'Abdômen', count: 4, subgroups: [{ name: 'Reto abdominal', count: 1 }, { name: 'Oblíquos', count: 3 }] },
+    ];
+    const before = structuredClone(groups);
+    const sorted = sortExerciseFilterGroupsAlphabetically(groups);
+    expect(sorted.map(({name, count}) => [name, count])).toEqual([['Abdômen',4], ['Braços',3], ['Peito',5]]);
+    expect(sorted[0].subgroups.map(({name,count}) => [name,count])).toEqual([['Oblíquos',3], ['Reto abdominal',1]]);
+    expect(sorted[1].subgroups.map(({name}) => name)).toEqual(['Bíceps','Tríceps']);
+    expect(sorted[2].subgroups.map(({name}) => name)).toEqual(['Peitoral inferior','Peitoral médio']);
+    expect(groups).toEqual(before);
+    expect(sorted[2].subgroups[1]).not.toBe(groups[0].subgroups[0]);
+    expect(sortExerciseFilterGroupsAlphabetically([])).toEqual([]);
   });
 });
