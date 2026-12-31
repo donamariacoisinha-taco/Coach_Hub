@@ -1,0 +1,426 @@
+{
+  "provider": "Kokoro-82M v1.0 ONNX",
+  "voice": "pm_alex",
+  "language": "pt-BR",
+  "license": "Apache-2.0",
+  "source": "https://huggingface.co/hexgrad/Kokoro-82M",
+  "runtime": "kokoro-onnx 0.7.0 MIT",
+  "model_sha256": "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a",
+  "voices_sha256": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+  "shared_with_hiit": [
+    "high-knees",
+    "march",
+    "mountain-climbers",
+    "rest"
+  ],
+  "files": [
+    {
+      "file": "push-up-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.182,
+          "text": "Em prancha alta, dobre os cotovelos e baixe o peito."
+        },
+        {
+          "at": 8.5,
+          "duration": 3.549,
+          "text": "Empurre para subir, corpo alinhado e cotovelos em diagonal."
+        },
+        {
+          "at": 18,
+          "duration": 2.051,
+          "text": "Solte o ar enquanto empurra o chão."
+        },
+        {
+          "at": 30,
+          "duration": 1.179,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.68,
+          "duration": 2.938,
+          "text": "Se precisar, apoie os joelhos ou use a parede."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.166,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "f10efb26230f5d670695f9a48b34305cc484ce5319716c181e14856bc3d371e1",
+      "peak": 0.85
+    },
+    {
+      "file": "hip-hinge-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.667,
+          "text": "Um pé à frente. Leve o quadril para trás e incline o tronco."
+        },
+        {
+          "at": 8.5,
+          "duration": 3.534,
+          "text": "Alcance em direção ao pé da frente. Volte e alterne."
+        },
+        {
+          "at": 18,
+          "duration": 2.476,
+          "text": "Mantenha o peso distribuído sobre os pés."
+        },
+        {
+          "at": 30,
+          "duration": 1.179,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.68,
+          "duration": 3.087,
+          "text": "Joelhos suaves, costas neutras; não force o alcance."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.166,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "360ed22060c3358fa196d6c029bdd216f08cee527b5240fdc89a20af289a18b4",
+      "peak": 0.85
+    },
+    {
+      "file": "cross-crunch-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.743,
+          "text": "Eleve um joelho e aproxime o cotovelo oposto, com leve rotação."
+        },
+        {
+          "at": 8.5,
+          "duration": 3.272,
+          "text": "Retorne, alterne os lados. Um pé sempre apoiado."
+        },
+        {
+          "at": 18,
+          "duration": 2.444,
+          "text": "Expire ao aproximar o joelho do cotovelo."
+        },
+        {
+          "at": 30,
+          "duration": 1.179,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.68,
+          "duration": 2.448,
+          "text": "Não puxe a cabeça nem force a rotação."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.166,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "e243b05c0b1d80cf7cc4f04a9b122bdd68a55c96e25f3503904488849d55c1ad",
+      "peak": 0.85
+    },
+    {
+      "file": "pike-push-up-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.191,
+          "text": "Mãos e pés apoiados; quadris altos em vê invertido."
+        },
+        {
+          "at": 8.5,
+          "duration": 3.54,
+          "text": "Dobre os cotovelos e aproxime a cabeça do chão sem tocar."
+        },
+        {
+          "at": 18,
+          "duration": 2.173,
+          "text": "Mantenha o olhar em direção ao chão."
+        },
+        {
+          "at": 30,
+          "duration": 1.179,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.68,
+          "duration": 3.549,
+          "text": "Empurre com controle; reduza a amplitude se precisar."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.166,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "32b305c65c8233b7493b4793cd7bc8be8bf83ea050b1902c8ae23bb0d09062ea",
+      "peak": 0.85
+    },
+    {
+      "file": "knee-push-up-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 4.091,
+          "text": "Mãos e ambos os joelhos apoiados. Baixe o peito com controle."
+        },
+        {
+          "at": 8.5,
+          "duration": 3.514,
+          "text": "Empurre para subir, cabeça, quadril e joelhos alinhados."
+        },
+        {
+          "at": 18,
+          "duration": 2.223,
+          "text": "Expire durante a subida, sem pressa."
+        },
+        {
+          "at": 30,
+          "duration": 1.179,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.68,
+          "duration": 1.325,
+          "text": "Não arqueie a lombar."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.166,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "b12f5cd5458cc330b050a5507aca670b7cdf763d14c33af537d2fbcd42a94555",
+      "peak": 0.85
+    },
+    {
+      "file": "short-hinge-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.476,
+          "text": "Dois pés firmes. Leve o quadril para trás e incline-se."
+        },
+        {
+          "at": 8.5,
+          "duration": 4.247,
+          "text": "Volte devagar à posição ereta. Joelhos levemente flexionados."
+        },
+        {
+          "at": 18,
+          "duration": 3.214,
+          "text": "Sinta o quadril recuar, sem dobrar demais os joelhos."
+        },
+        {
+          "at": 30,
+          "duration": 1.179,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.68,
+          "duration": 3.107,
+          "text": "Mantenha a coluna neutra, sem forçar a amplitude."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.166,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "a228b1d0c73a0177a92b6aa43347bb575ef0490cc57a49b7c6ff9d3e554f9d55",
+      "peak": 0.85
+    },
+    {
+      "file": "gentle-cross-crunch-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.444,
+          "text": "Eleve um joelho de cada vez com uma rotação curta do tronco."
+        },
+        {
+          "at": 8.5,
+          "duration": 3.399,
+          "text": "Alterne os lados, sem saltar. Um pé sempre apoiado."
+        },
+        {
+          "at": 18,
+          "duration": 2.365,
+          "text": "Deixe os ombros relaxados, solte o ar."
+        },
+        {
+          "at": 30,
+          "duration": 1.179,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.68,
+          "duration": 1.861,
+          "text": "Mantenha o pescoço relaxado."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.166,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "b844cf9a2d66398c5401a9f2cfec980e7185e4de90f671adbdc4636b9386cde2",
+      "peak": 0.85
+    },
+    {
+      "file": "wall-pike-45s.mp3",
+      "seconds": 45,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.214,
+          "text": "Apoie as mãos numa parede firme e recue o quadril."
+        },
+        {
+          "at": 8.5,
+          "duration": 2.922,
+          "text": "Dobre um pouco os cotovelos e empurre para voltar."
+        },
+        {
+          "at": 18,
+          "duration": 2.176,
+          "text": "Respire durante cada repetição."
+        },
+        {
+          "at": 30,
+          "duration": 1.179,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 34.68,
+          "duration": 3.131,
+          "text": "Pés estáveis, pescoço neutro. Não force os ombros."
+        },
+        {
+          "at": 40.3,
+          "duration": 1.166,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "8d93e016db576a244a98d05749613b3cd9fe674c9b675590b3384b21c4032063",
+      "peak": 0.85
+    },
+    {
+      "file": "cool-1-240s.mp3",
+      "seconds": 240,
+      "cues": [
+        {
+          "at": 0,
+          "duration": 3.641,
+          "text": "Reduza o ritmo aos poucos. Solte os braços e os ombros."
+        },
+        {
+          "at": 11,
+          "duration": 2.496,
+          "text": "Permita que a respiração vá se acalmando."
+        },
+        {
+          "at": 25,
+          "duration": 4.413,
+          "text": "Respire com naturalidade, até conseguir conversar confortavelmente."
+        },
+        {
+          "at": 37,
+          "duration": 2.248,
+          "text": "Deixe a passada curta e confortável."
+        },
+        {
+          "at": 50,
+          "duration": 3.193,
+          "text": "Mantenha a cabeça erguida, sem tensionar o pescoço."
+        },
+        {
+          "at": 65,
+          "duration": 2.973,
+          "text": "Deixe os passos mais suaves, sem parar de repente."
+        },
+        {
+          "at": 78,
+          "duration": 3.653,
+          "text": "Não tente acelerar de novo; este é o momento de recuperar."
+        },
+        {
+          "at": 91,
+          "duration": 3.194,
+          "text": "Deixe os braços acompanharem os passos naturalmente."
+        },
+        {
+          "at": 103,
+          "duration": 2.666,
+          "text": "Se precisar, diminua um pouco mais o ritmo."
+        },
+        {
+          "at": 115,
+          "duration": 3.169,
+          "text": "Observe a respiração e mantenha uma marcha confortável."
+        },
+        {
+          "at": 127,
+          "duration": 2.116,
+          "text": "Relaxe a mandíbula e solte o ar."
+        },
+        {
+          "at": 142,
+          "duration": 2.971,
+          "text": "Preste atenção ao corpo, sem forçar o movimento."
+        },
+        {
+          "at": 158,
+          "duration": 2.961,
+          "text": "Se ainda estiver ofegante, prolongue a recuperação."
+        },
+        {
+          "at": 170,
+          "duration": 2.74,
+          "text": "Mantenha os pés apoiando suavemente no chão."
+        },
+        {
+          "at": 185,
+          "duration": 3.846,
+          "text": "Observe o ritmo da respiração, sem tentar controlá-lo à força."
+        },
+        {
+          "at": 200,
+          "duration": 2.922,
+          "text": "Caminhe levemente até se sentir confortável."
+        },
+        {
+          "at": 212,
+          "duration": 3.141,
+          "text": "Continue leve. Estamos chegando ao fim da caminhada."
+        },
+        {
+          "at": 225,
+          "duration": 1.179,
+          "text": "Quinze segundos."
+        },
+        {
+          "at": 235.3,
+          "duration": 1.165,
+          "text": "Cinco segundos."
+        }
+      ],
+      "sha256": "6eb27bfd3fa9068ae6a7c07b5cfe8d7b7c0c6b18da805f8e87f7a9c00ff5923d",
+      "peak": 0.85
+    }
+  ],
+  "revision": "Natural spacing, preserving original tracks"
+}
