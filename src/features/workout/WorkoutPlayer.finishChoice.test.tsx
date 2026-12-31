@@ -209,3 +209,34 @@ it('reabrir a decisão final permite desfazer a última série persistida sem cr
  await screen.findByRole('button',{name:'Finalizar treino'});
  expect(getGuestDashboard().history).toHaveLength(0);
 },15000);
+
+it('Clássico: resumo único acima das séries acompanha edição, confirmação, recuperação e desfazer',async()=>{
+ const mk={reps:'10',weight:20,rest_time:60,type:SetType.NORMAL,rpe:8};
+ const w=createGuestWorkout({name:'QA volume compacto',exercises:[{exercise_id:'demo',exercise_name:'Remada QA',sets:2,reps:'10',weight:20,rest_time:60,sets_json:[mk,mk]}]});
+ localStorage.setItem('kyron:workout-player-variant:v2','classic');
+ render(<WorkoutPlayer workoutId={w.id}/>);
+ await screen.findByText('Atual (prévia) 200 kg');
+ expect(screen.getAllByTestId('current-series-volume')).toHaveLength(1);
+ const summary=screen.getByTestId('current-series-volume');
+ const field=screen.getByRole('textbox',{name:'Carga da série 1, em kg'});
+ expect(summary.compareDocumentPosition(field)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ expect(screen.getByText('Sem série equivalente no último treino')).toBeTruthy();
+ expect(document.querySelector('[data-volume-bar]')).toBeNull();
+ fireEvent.change(field,{target:{value:'24'}});
+ expect(screen.getByText('Atual (prévia) 240 kg')).toBeTruthy();
+ fireEvent.blur(field);
+ const next=screen.getByRole('textbox',{name:'Carga da série 2, em kg'});
+ fireEvent.change(next,{target:{value:'30'}});fireEvent.blur(next);
+ expect(screen.getByText('Atual (prévia) 240 kg')).toBeTruthy();
+ const complete=await screen.findByRole('button',{name:/^CONCLUIR( SÉRIE)?$/i});
+ await waitFor(()=>expect((complete as HTMLButtonElement).disabled).toBe(false));
+ fireEvent.click(complete);await screen.findByText('Atual 240 kg');
+ expect(screen.queryByText(/Atual \(prévia\)/)).toBeNull();
+ cleanup();useWorkoutStore.getState().resetWorkout();
+ render(<WorkoutPlayer workoutId={w.id}/>);
+ await screen.findByText('Atual 240 kg');
+ expect(screen.getAllByTestId('current-series-volume')).toHaveLength(1);
+ fireEvent.click(await screen.findByRole('button',{name:'Desfazer última série'}));
+ await screen.findByText('Atual (prévia) 240 kg');
+ expect(getGuestDashboard().history).toHaveLength(0);
+},20000);
