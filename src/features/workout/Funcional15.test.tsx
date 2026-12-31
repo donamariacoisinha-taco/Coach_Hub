@@ -37,8 +37,8 @@ const swipe=(node:HTMLElement,x1:number,y1:number,x2:number,y2:number)=>{
 };
 
 describe('Acesso ao Funcional 15', () => {
-  beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); });
-  afterEach(() => { cleanup(); });
+  beforeEach(() => { localStorage.clear(); vi.clearAllMocks();vi.spyOn(HTMLMediaElement.prototype,'play').mockResolvedValue();vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(()=>{});vi.spyOn(HTMLMediaElement.prototype,'load').mockImplementation(()=>{}); });
+  afterEach(() => { cleanup();vi.restoreAllMocks(); });
   it('abre as cinco demonstrações exatas antes de iniciar e restaura foco',async()=>{
     render(<Funcional15/>);await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
     const preview=screen.getByTestId('funcional-station-preview');
@@ -56,6 +56,38 @@ describe('Acesso ao Funcional 15', () => {
       fireEvent.keyDown(dialog,{key:'Escape'});expect(document.activeElement).toBe(button);
     }
     expect(localStorage.length).toBe(0);expect(screen.getByRole('button',{name:startName})).toBeTruthy();
+  });
+  it('sincroniza a voz real da fase Funcional e não a ativa no GymPlan',async()=>{
+    const paused=new WeakMap<HTMLMediaElement,boolean>();
+    vi.spyOn(HTMLMediaElement.prototype,'paused','get').mockImplementation(function(this:HTMLMediaElement){return paused.get(this)??true});
+    vi.mocked(HTMLMediaElement.prototype.play).mockImplementation(function(this:HTMLMediaElement){paused.set(this,false);return Promise.resolve()});
+    vi.mocked(HTMLMediaElement.prototype.pause).mockImplementation(function(this:HTMLMediaElement){paused.set(this,true)});
+    vi.spyOn(HTMLMediaElement.prototype,'readyState','get').mockReturnValue(4);
+    const rendered=render(<Funcional15/>);await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
+    vi.useFakeTimers({toFake:['setInterval','clearInterval','performance']});
+    try{
+      const audio=rendered.container.querySelector('audio')!;
+      expect(audio.getAttribute('src')).toBeNull();fireEvent.click(screen.getByRole('button',{name:startName}));
+      expect(audio.getAttribute('src')).toContain('warm-1-120s.mp3');expect(audio.paused).toBe(false);
+      act(()=>vi.advanceTimersByTime(10000));expect(audio.currentTime).toBeGreaterThan(8);
+      fireEvent.click(screen.getByRole('button',{name:'Pausar'}));expect(audio.paused).toBe(true);
+      fireEvent.click(screen.getByRole('button',{name:'Retomar'}));expect(audio.paused).toBe(false);
+      fireEvent.click(screen.getByRole('button',{name:'Desativar som e narração'}));expect(audio.paused).toBe(true);
+      fireEvent.click(screen.getByRole('button',{name:'Ativar som e narração'}));expect(audio.paused).toBe(false);
+      fireEvent.click(screen.getByRole('button',{name:'Reiniciar fase atual'}));expect(audio.currentTime).toBe(0);
+      for(let i=0;i<3;i++) fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
+      expect(audio.getAttribute('src')).toMatch(/hiit15-audio.*high-knees-40s/);
+      fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));expect(audio.getAttribute('src')).toContain('rest-20s.mp3');
+      fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));expect(audio.getAttribute('src')).toMatch(/funcional15-audio.*push-up-40s/);
+      fireEvent.click(screen.getByRole('button',{name:'Encerrar treino'}));expect(audio.paused).toBe(true);
+      rendered.unmount();expect(audio.getAttribute('src')).toBeNull();expect(readFuncionalHistory(localStorage,'test-user')).toHaveLength(0);
+    }finally{vi.useRealTimers();}
+    localStorage.clear();
+    const gym=render(<Funcional15 gymplan/>);await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
+    expect(gym.container.querySelector('audio')).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'Iniciar treino · 15 min'}));
+    expect(gym.container.querySelector('audio')).toBeNull();
+    expect(screen.getByRole('button',{name:'Ativar aviso sonoro'}).getAttribute('aria-pressed')).toBe('false');
   });
   it('mostra o card e abre a rota funcional15', () => {
     render(<Funcional15CatalogCard />);
@@ -185,7 +217,7 @@ describe('Acesso ao Funcional 15', () => {
     expect(screen.getByTestId('funcional-main').getAttribute('data-funcional-theme')).toBe('light');
     fireEvent.click(screen.getByRole('button',{name:'Ativar tema escuro'}));expect(screen.getByTestId('funcional-main').getAttribute('data-funcional-theme')).toBe('dark');
     fireEvent.click(screen.getByRole('button',{name:'Ativar tema claro'}));expect(screen.getByTestId('funcional-main').getAttribute('data-funcional-theme')).toBe('light');
-    expect(screen.getByRole('button',{name:'Ativar aviso sonoro'})).toBeTruthy();
+    expect(screen.getByRole('button',{name:'Desativar som e narração'})).toBeTruthy();
     expect(screen.getByRole('progressbar',{name:'Progresso do treino'}).getAttribute('aria-valuemax')).toBe('1500');
     expect(screen.getByTestId('funcional-completed-stations').textContent).toBe('0/15');
     fireEvent.click(screen.getByRole('button', { name: 'Pausar' }));
