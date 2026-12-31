@@ -1,4 +1,5 @@
 import {SavedTimedSummary} from './SavedWorkoutSummary';
+import {useGuidedResume,GuidedResumeNotice} from './useGuidedResume';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play, ShieldCheck, Moon, Sun, SkipBack, SkipForward, RotateCcw, MoreHorizontal, ArrowLeftRight, BookOpen, X, Volume2, VolumeX, Image as ImageIcon, CheckCircle2, Timer, Flame, Flag } from 'lucide-react';
 import { useNavigation } from '../../navigation/navigation';
@@ -399,7 +400,23 @@ export default function Hiit15() {
   // Accrued running time excludes skips and pauses, unlike planned position shown in the player.
   const actualSeconds=Math.floor(Math.max(0,energy.seconds)+0.000001);
   const hiddenBySheet=(screen==='setup'&&setupSheet!==null)||(screen==='player'&&guideOpen);
+  const recovery=useGuidedResume({
+    user,mode:'hiit15',
+    snapshot:user===sessionOwner.current&&sessionId&&(screen==='player'||screen==='summary')&&runningPhases.length?{
+      mode:'hiit15',id:sessionId,screen,clock,energy,preference:{level:preference.level,stations:runningPhases.filter(p=>p.kind==='work'&&p.round===1).map(p=>p.movement!)},
+      theme:playerTheme,effort:effort===''?null:effort,endedEarly,weight:weight.length<=128?weight:'',age:age.length<=128?age:'',height:height.length<=128?height:'',sex
+    }:null,
+    alreadySaved:id=>!!user&&readHiitHistory(localStorage,user).some(row=>row.id===id),
+    restore:s=>{
+      if(s.mode!=='hiit15')return;
+      sessionOwner.current=user;setSessionId(s.id);setPreference(s.preference);setRunningPhases(hiitPlan(s.preference.level,s.preference.stations));
+      setPlayerState({clock:s.clock,energy:s.energy});setPlayerTheme(s.theme);setEndedEarly(s.endedEarly);setEffort(s.effort??'');
+      energyEdits.current={weight:true,age:true,height:true,sex:true};setWeight(s.weight);setAge(s.age);setHeight(s.height);setSex(s.sex);
+      setConfirmEnd(false);setConfirmDiscard(false);setGuideOpen(false);setSetupSheet(null);setScreen(s.screen);setError('');
+    }
+  });
   const discard = () => {
+    if(!recovery.clear(sessionId,true)){setError('Não foi possível descartar a sessão neste aparelho. Tente novamente.');return;}
     sessionOwner.current = undefined;
     setConfirmDiscard(false); setEndedEarly(false); setEffort(''); setError(''); setGuideOpen(false);setMediaInfo(null);guideOpener.current=null;
     setSessionId(''); setRunningPhases([]); setPlayerState({clock:initialHybridClock(hiitPlan(preference.level, stations)), energy:zeroHiitEnergy()}); setScreen('setup');
@@ -408,10 +425,11 @@ export default function Hiit15() {
     if (!user || !sessionId || effort === '' || sessionOwner.current !== user) return;
     try {
       saveHiitSession(localStorage, user, { ...timedExecutionTotals(clock),calories:liveKcal??null, id: sessionId, completedAt: new Date().toISOString(), level: preference.level, names: runningPhases.filter(p => p.kind === 'work' && p.round === 1).map(p => p.name), completedStations: clock.completedWork.length, status: done ? 'complete' : 'partial', effort });
-      setScreen('saved'); setError('');
+      recovery.clear(sessionId);setScreen('saved'); setError('');
     } catch { setError('Não foi possível salvar a sessão neste aparelho. Tente novamente.'); }
   };
   return <main data-testid="hiit-main" data-player-theme={screen === 'setup'?'light':playerTheme} data-timed-setup={screen==='setup'?true:undefined} data-hiit-setup={screen==='setup'?true:undefined} data-hiit-player={screen==='player'?true:undefined} data-hiit-summary={screen==='summary'||screen==='saved'?true:undefined} className={'mx-auto min-w-0 ' + (immersive ? (screen === 'player' ? 'max-w-5xl' : 'max-w-2xl') + ' flex h-full max-h-[100dvh] min-h-0 flex-col overflow-hidden ' + (darkPlayer ? 'bg-[#09111E]' : 'bg-[#F7F8FA]') : 'max-w-2xl hiit-summary-shell ' + (darkPlayer?'bg-[#09111E]':'bg-[#F7F8FA]'))} style={immersive ? { height: '100dvh' } : undefined}>
+    <GuidedResumeNotice recovered={recovery.recovered&&(screen==='summary'||(screen==='player'&&!running))} unavailable={recovery.unavailable} summary={screen==='summary'} dark={darkPlayer}/>
     <header inert={hiddenBySheet} aria-hidden={hiddenBySheet?true:undefined} className={'flex items-center justify-between gap-1.5 ' + (immersive ? 'shrink-0 px-4 py-2 sm:px-6 sm:py-3' : 'hiit-summary-header')}>
       {screen==='setup'&&<button type="button" aria-label="Voltar" className="hiit-glass-control hiit-setup-back" onClick={goBack}><ChevronLeft aria-hidden="true" className="size-5"/></button>}
       <div className="min-w-0 flex-1"><p className={'hiit-player-kicker text-[10px] font-bold uppercase tracking-wide ' + playerMuted}>Kyron / HIIT 15</p><h1 className={(screen === 'player' ? 'hiit-player-title ' + playerText : screen==='setup'?'text-lg leading-tight sm:text-xl text-slate-900':'hiit-summary-title '+playerText) + ' font-bold tracking-tight'}>{screen === 'setup'?'Preparar treino':screen==='player'?'Cardio intenso':'Resultado do treino'}</h1></div>

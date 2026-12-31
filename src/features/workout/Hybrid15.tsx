@@ -1,4 +1,5 @@
 import {SavedTimedSummary} from './SavedWorkoutSummary';
+import {useGuidedResume,GuidedResumeNotice} from './useGuidedResume';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Play, Pause, Moon, Sun, SkipBack, SkipForward, RotateCcw, ShieldCheck, Volume2, VolumeX } from 'lucide-react';
 import './hiit15Player.css';
@@ -146,6 +147,8 @@ export default function Hybrid15() {
   const [screen, setScreen] = useState<'setup' | 'player' | 'summary' | 'saved'>('setup');
   const [clock, setClock] = useState(() => initialHybridClock(hybridPlan(1)));
   const [sessionId, setSessionId] = useState('');
+  const sessionOwner=useRef<string|undefined>();
+  const previousUser=useRef(userId);
   const [endedEarly, setEndedEarly] = useState(false);
   const [effort, setEffort] = useState<number | ''>('');
   const [reps, setReps] = useState<Record<string, number>>({});
@@ -182,10 +185,15 @@ export default function Hybrid15() {
     return () => window.removeEventListener('beforeunload', beforeUnload);
   }, [screen]);
 
+  useEffect(()=>{
+    if(previousUser.current===userId)return;
+    previousUser.current=userId;sessionOwner.current=undefined;
+    setWeek(1);setAlternative(false);setGymPlanSelection({});setNarration(true);setPlayerTheme('light');setClock(initialHybridClock(hybridPlan(1)));setSessionId('');setEndedEarly(false);setEffort('');setReps({});setNotes('');setDiscomfort(false);setConfirmEnd(false);setConfirmDiscard(false);setError('');setScreen('setup');
+  },[userId]);
   const start = () => {
     if (!userId) { setError('Entre na sua conta ou no modo visitante para começar.'); return; }
     setError(''); setEndedEarly(false); setConfirmDiscard(false); setEffort(''); setReps({}); setNotes(''); setDiscomfort(false);
-    setSessionId(crypto.randomUUID());
+    sessionOwner.current=userId;setSessionId(crypto.randomUUID());
     setClock(resumeHybridClock(initialHybridClock(phases), phases, performance.now()));
     setScreen('player');
   };
@@ -229,22 +237,33 @@ export default function Hybrid15() {
   const glass='hiit-glass-control '+text;
   const nextMovement=phases.slice(clock.index+1).find(p=>p.kind==='work'||p.kind==='warmup'||p.kind==='cooldown');
   const work=week===4&&alternative?35:HYBRID_WEEKS[week-1].work;
-  const discard=()=>{setClock(initialHybridClock(phases));setSessionId('');setEndedEarly(false);setEffort('');setReps({});setNotes('');setDiscomfort(false);setConfirmDiscard(false);setError('');setScreen('setup');};
+  const guidedRecovery=useGuidedResume({
+    user:userId,mode:'hybrid15',
+    snapshot:userId===sessionOwner.current&&sessionId&&(screen==='player'||screen==='summary')?{mode:'hybrid15',id:sessionId,screen,clock,week,alternative,selection:gymPlanSelection,theme:playerTheme,narration,endedEarly,effort:effort===''?null:effort,reps,notes,discomfort}:null,
+    alreadySaved:id=>!!userId&&readHybridHistory(localStorage,userId).some(row=>row.id===id),
+    restore:s=>{
+      if(s.mode!=='hybrid15')return;
+      sessionOwner.current=userId;setSessionId(s.id);setWeek(s.week);setAlternative(s.alternative);setGymPlanSelection(s.selection);setClock(s.clock);setPlayerTheme(s.theme);setNarration(s.narration);
+      setEndedEarly(s.endedEarly);setEffort(s.effort??'');setReps(s.reps);setNotes(s.notes);setDiscomfort(s.discomfort);setConfirmEnd(false);setConfirmDiscard(false);setGuideOpen(false);setScreen(s.screen);setError('');
+    }
+  });
+  const discard=()=>{if(!guidedRecovery.clear(sessionId,true)){setError('Não foi possível descartar a sessão neste aparelho. Tente novamente.');return;}sessionOwner.current=undefined;setClock(initialHybridClock(phases));setSessionId('');setEndedEarly(false);setEffort('');setReps({});setNotes('');setDiscomfort(false);setConfirmDiscard(false);setError('');setScreen('setup');};
   const complete = !endedEarly && clock.index === phases.length && clock.completedWork.length === 10;
   const save = () => {
-    if (!userId || effort === '' || effort < 1 || effort > 10 || !Number.isInteger(effort) || !sessionId || saving || confirmDiscard) return;
+    if (!userId || sessionOwner.current!==userId || effort === '' || effort < 1 || effort > 10 || !Number.isInteger(effort) || !sessionId || saving || confirmDiscard) return;
     setSaving(true); setError('');
     try {
       const stations = clock.completedWork;
       const savedReps: Record<string, number> = {};
       for (const id of stations) { const count = reps[id]; if (typeof count === 'number') savedReps[id] = count; }
       saveHybridSession(localStorage, userId, { ...timedExecutionTotals(clock), id: sessionId, completedAt: new Date().toISOString(), week, alternative: week === 4 && alternative, status: complete ? 'complete' : 'partial', stations, rounds: hybridRounds(stations), effort, reps: savedReps, notes: notes.trim(), discomfort, ...(phases.some(p=>p.gymPlanOption)?{stationNames:Object.fromEntries(phases.filter(p=>p.kind==='work').map(p=>[p.id,p.name]))}:{}) });
-      setScreen('saved');
+      guidedRecovery.clear(sessionId);setScreen('saved');
     } catch { setError('Não foi possível salvar neste aparelho. Seus dados permanecem nesta tela; tente novamente.'); }
     finally { setSaving(false); }
   };
 
   return <main data-testid="hybrid-main" data-player-theme={screen==='setup'?'light':screen==='player'?playerTheme:undefined} data-hiit-setup={screen==='setup'?true:undefined} data-timed-setup={screen==='setup'?true:undefined} data-timed-player={screen==='player'?true:undefined} data-hybrid-setup={screen==='setup'?true:undefined} data-hybrid-player={screen==='player'?true:undefined} className={'mx-auto min-w-0 '+(immersive?(screen==='player'?'max-w-5xl':'max-w-2xl')+' flex h-full max-h-[100dvh] min-h-0 flex-col overflow-hidden '+(dark?'bg-[#09111E]':'bg-[#F7F8FA]'):'max-w-2xl space-y-4 px-4 pb-12 pt-6 sm:px-6')} style={immersive?{height:'100dvh'}:undefined}>
+    <GuidedResumeNotice recovered={guidedRecovery.recovered&&(screen==='summary'||(screen==='player'&&!running))} unavailable={guidedRecovery.unavailable} summary={screen==='summary'} dark={dark}/>
     <header inert={guideOpen} aria-hidden={guideOpen?true:undefined} className={'flex items-center justify-between gap-1.5 '+(immersive?'shrink-0 px-4 py-2 sm:px-6 sm:py-3':'')}>
       {screen==='setup'&&<button type="button" aria-label="Voltar" className="hiit-glass-control hiit-setup-back" onClick={goBack}><ChevronLeft aria-hidden="true" className="size-5"/></button>}
       <div className="min-w-0 flex-1"><p className={'text-[10px] font-bold uppercase tracking-wide '+muted}>Kyron / Híbrido 15</p><h1 className={'font-bold tracking-tight leading-tight '+(immersive?'text-[clamp(1.05rem,4.3vw,1.6rem)] ':'text-2xl ')+text}>{screen==='player'?'Calistenia + HIIT':HYBRID_TITLE}</h1></div>
@@ -259,7 +278,7 @@ export default function Hybrid15() {
       <details className="hiit-setup-safety"><summary><ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-teal-700"/><span>Equipamentos, frequência e segurança</span><ChevronRight aria-hidden="true" className="size-4 shrink-0"/></summary><p>{HYBRID_DESCRIPTION} {HYBRID_EQUIPMENT}</p><p>Sugestão: segunda, quarta e sexta, com descanso entre sessões. Caminhada leve nos outros dias é opcional. Reavalie após a semana 4.</p><p>{HYBRID_SAFETY}</p></details>
     </>}
     {screen==='player'&&phase&&<>
-      <section aria-label="Demonstração e execução" className="timed-player-demonstration"><div key={phase.id+':'+restartRevision} ref={mediaStage} data-testid="hybrid-demonstration-stage" data-phase-kind={phase.kind} className="timed-player-stage"><Hybrid15Media phase={phase} running={running} narration={narration} onNarrationChange={setNarration} onVideoProgress={onVideoProgress} dark={dark} compact detailsHost={detailsHost}/>{!videoForPhase(phase)&&!phase.gymPlanOption&&<div className={'hybrid-rest-surface rounded-[1.65rem] border p-5 '+line+' '+surface}><ShieldCheck aria-hidden="true" className={'size-10 '+recovery}/><p className={'text-lg font-bold '+text}>Recupere a respiração</p><p className={'text-sm '+muted}>Prepare-se para {nextMovement?.name||'a próxima fase'}.</p></div>}<TimedInfoButton open={guideOpen} disabled={confirmEnd} onClick={e=>openGuide(e.currentTarget)}/><div className="absolute bottom-1 left-2 z-[5]">{alternatingStretch&&<div role="status" aria-atomic="true" data-testid="hybrid-stretch-side-cue" className={'mt-2 inline-flex rounded-full border px-3 py-1.5 text-xs font-semibold '+(dark?'border-[#284B42] bg-[#132E2A] text-[#75DEBB]':'border-[#C9E9DF] bg-[#EAF8F3] text-[#08695F]')}>{switchSideCue?'Troque o lado agora':secondStretchSide?'Segundo lado':'Primeiro lado'}</div>}</div></div></section>
+      <section aria-label="Demonstração e execução" className="timed-player-demonstration"><div key={phase.id+':'+restartRevision} ref={mediaStage} data-testid="hybrid-demonstration-stage" data-phase-kind={phase.kind} className="timed-player-stage"><Hybrid15Media phase={phase} running={running} resumePosition={guidedRecovery.recovered?Math.max(0,phase.seconds-clock.remainingMs/1000):undefined} narration={narration} onNarrationChange={setNarration} onVideoProgress={onVideoProgress} dark={dark} compact detailsHost={detailsHost}/>{!videoForPhase(phase)&&!phase.gymPlanOption&&<div className={'hybrid-rest-surface rounded-[1.65rem] border p-5 '+line+' '+surface}><ShieldCheck aria-hidden="true" className={'size-10 '+recovery}/><p className={'text-lg font-bold '+text}>Recupere a respiração</p><p className={'text-sm '+muted}>Prepare-se para {nextMovement?.name||'a próxima fase'}.</p></div>}<TimedInfoButton open={guideOpen} disabled={confirmEnd} onClick={e=>openGuide(e.currentTarget)}/><div className="absolute bottom-1 left-2 z-[5]">{alternatingStretch&&<div role="status" aria-atomic="true" data-testid="hybrid-stretch-side-cue" className={'mt-2 inline-flex rounded-full border px-3 py-1.5 text-xs font-semibold '+(dark?'border-[#284B42] bg-[#132E2A] text-[#75DEBB]':'border-[#C9E9DF] bg-[#EAF8F3] text-[#08695F]')}>{switchSideCue?'Troque o lado agora':secondStretchSide?'Segundo lado':'Primeiro lado'}</div>}</div></div></section>
       <section aria-label="Indicadores do treino" className="timed-player-metrics grid min-w-0 grid-cols-2 gap-2"><div className={metric} role="progressbar" aria-label="Progresso do treino" aria-valuemin={0} aria-valuemax={hybridDuration(phases)} aria-valuenow={elapsed} aria-valuetext={formatTime(elapsed)+' de 15 minutos programados'}><p className={'text-[10px] font-bold '+muted}>Posição no treino</p><div className="flex min-w-0 items-center justify-between gap-1"><p className={'text-[clamp(1rem,4.6vw,1.35rem)] font-bold tabular-nums '+text}>{formatTime(elapsed)}</p><MetricRing fraction={elapsed/hybridDuration(phases)} dark={dark}/></div><p className={'text-[10px] '+muted}>de 15 min</p></div><div className={metric}><p className={'text-[10px] font-bold '+muted}>Estações</p><div className="flex items-center justify-between gap-1"><p data-testid="hybrid-completed-stations" title="Só conta estações executadas até o fim" className={'text-[clamp(1rem,4.6vw,1.35rem)] font-bold tabular-nums '+text}>{clock.completedWork.length}/10</p><MetricRing fraction={clock.completedWork.length/10} dark={dark} recovery/></div><p className={'text-[10px] '+muted}>concluídas</p></div></section>
       <section aria-label="Próxima fase" className={'timed-player-next border-t '+line}><span className={'text-[10px] font-bold uppercase '+recovery}>A seguir</span><span className={'timed-player-next-name '+text}>{next?.name||'Registro da sessão'}</span>{next&&<span className={'shrink-0 font-bold tabular-nums '+recovery}>{formatTime(next.seconds)}</span>}</section>
           </>}

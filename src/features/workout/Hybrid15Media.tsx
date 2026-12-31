@@ -9,6 +9,7 @@ export { videoForPhase } from '../../domain/workout/hybrid15Media';
 interface MediaProps {
   phase: HybridPhase;
   running: boolean;
+  resumePosition?: number;
   dark?: boolean;
   narration: boolean;
   compact?: boolean;
@@ -17,13 +18,13 @@ interface MediaProps {
   onVideoProgress: (id: string, elapsed: number, ended: boolean) => void;
 }
 
-function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoProgress, src, dark = false, compact=false, detailsHost }: MediaProps & {src:string}) {
+function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoProgress, src, resumePosition, dark = false, compact=false, detailsHost }: MediaProps & {src:string}) {
   const ref = useRef<HTMLVideoElement>(null);
   const voice = useRef<HTMLAudioElement>(null);
   const voiceBlocked=useRef(false);
   const voiceSrc = originalHybridVideoForPhase(phase)?.replace('/hybrid15-media/','/hybrid15-audio/natural-v1/').replace('.mp4','.mp3');
   const [activeSrc,setActiveSrc] = useState(src);
-  const fallbackPosition = useRef<number|null>(null);
+  const fallbackPosition = useRef<number|null>(resumePosition!==undefined&&resumePosition>0?resumePosition:null);
   const [failed, setFailed] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [buffering, setBuffering] = useState(true);
@@ -105,7 +106,7 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
     const fallback = backpackReference && activeSrc!==backpackReference && activeSrc!==original ? backpackReference : original;
     if(fallback && activeSrc !== fallback) {
       const position = ref.current?.currentTime;
-      fallbackPosition.current = Number.isFinite(position) ? position! : 0;
+      fallbackPosition.current = fallbackPosition.current??(Number.isFinite(position) ? position! : 0);
       setActiveSrc(fallback);
       setBuffering(true); setBlocked(false); setFailed(false);
       return;
@@ -123,8 +124,8 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
         onLoadedMetadata={e=>{if(fallbackPosition.current!==null){e.currentTarget.currentTime=Math.min(fallbackPosition.current,e.currentTarget.duration||phase.seconds);fallbackPosition.current=null;}}}
         onWaiting={() => {voice.current?.pause();setBuffering(true);}}
         onPlaying={() => { setBlocked(false); setBuffering(false); syncVoice(); }}
-        onTimeUpdate={e => {syncVoice();onVideoProgress(phase.id, e.currentTarget.currentTime, false);}}
-        onPause={e => {voice.current?.pause();onVideoProgress(phase.id, e.currentTarget.currentTime, false);}}
+        onTimeUpdate={e => {if(fallbackPosition.current!==null||e.currentTarget.seeking)return;syncVoice();onVideoProgress(phase.id, e.currentTarget.currentTime, false);}}
+        onPause={e => {voice.current?.pause();if(fallbackPosition.current!==null||e.currentTarget.seeking)return;onVideoProgress(phase.id, e.currentTarget.currentTime, false);}}
         onEnded={e => {voice.current?.pause();onVideoProgress(phase.id, e.currentTarget.currentTime, true);}}
       />
       {staticReference && <img src={poster} alt="Posições de referência da remada com mochila: braços estendidos e cotovelos para trás, mantendo o tronco inclinado" className="hybrid-video-element"/>}
