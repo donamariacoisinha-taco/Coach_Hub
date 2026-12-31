@@ -1,4 +1,5 @@
 import {SavedTimedSummary} from './SavedWorkoutSummary';
+import {useGuidedResume,GuidedResumeNotice} from './useGuidedResume';
 import React,{useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ChevronRight,Check,Pause,Play,SkipBack,SkipForward,RotateCcw,Sun,Moon,Volume2,VolumeX,Info,ImageOff,X} from 'lucide-react';
 import './hiit15Player.css';
@@ -135,6 +136,7 @@ export default function Garmin15(){
  const closePreview=()=>{setPreview(null);requestAnimationFrame(()=>focusBeforePreview.current?.focus());};
  const [level,setLevel]=useState<GarminIntensity>('moderate');
  const owner=useRef<string|undefined>();const id=useRef('');
+ const recoveredProfile=useRef<Pick<GarminEnergyProfile,'age'|'sex'>|null>(null);
  const voice=useRef<HTMLAudioElement|null>(null);
  const voicePhase=useRef<string|null>(null);
  const voiceDesired=useRef({play:false,seconds:0});
@@ -153,14 +155,14 @@ export default function Garmin15(){
  const syncVoiceMetadata=()=>{const audio=voice.current;if(!audio)return;alignVoice(audio,voiceDesired.current.seconds,true);if(voiceDesired.current.play&&audio.paused)playVoice(audio)};
 
  const update=(op:(c:HybridClock,n:number)=>HybridClock)=>{const n=performance.now();setState(s=>({clock:op(s.clock,n),energy:accrueHiitEnergy(s.energy,s.clock,energyPlan,n,level)}))};
- const garminEnergy:GarminEnergyProfile={weightKg:weight,heightCm:height,age:profile?.id===user?garminProfileAge(profile?.age):undefined,sex:profile?.id===user?garminProfileSex(profile?.sex||profile?.gender):undefined};
+ const garminEnergy:GarminEnergyProfile={weightKg:weight,heightCm:height,age:recoveredProfile.current?recoveredProfile.current.age:profile?.id===user?garminProfileAge(profile?.age):undefined,sex:recoveredProfile.current?recoveredProfile.current.sex:profile?.id===user?garminProfileSex(profile?.sex||profile?.gender):undefined};
  const relative=garminRelativeIntensity(plannedHiitEnergy(energyPlan.filter(p=>p.kind==='work'),level),garminEnergy);
  const personalized=garminRestingKcal(garminEnergy)!==undefined;
  const plannedCalories=estimateGarminActiveCalories(plannedHiitEnergy(energyPlan,level),garminEnergy);
  const elapsed=Math.floor(energy.seconds), remaining=Math.ceil(clock.remainingMs/1000), calories=estimateGarminActiveCalories(energy,garminEnergy);
  useEffect(()=>{if(screen!=='player'||!running)return;const interval=window.setInterval(()=>update((c,n)=>tickHybridClock(c,plan,n)),100);const visibility=()=>{if(document.hidden)update((c,n)=>pauseHybridClock(c,plan,n))};document.addEventListener('visibilitychange',visibility);return()=>{clearInterval(interval);document.removeEventListener('visibilitychange',visibility)}},[screen,running,clock.endAt,level]);
  useEffect(()=>{if(screen==='player'&&!phase)setScreen('summary')},[screen,phase]);
- useEffect(()=>{if(screen==='player'&&owner.current!==user){voice.current?.pause();setScreen('setup');setState({clock:initialHybridClock(plan),energy:zeroHiitEnergy()})}},[screen,user]);
+ useEffect(()=>{if(screen!=='setup'&&owner.current!==user){voice.current?.pause();owner.current=undefined;id.current='';recoveredProfile.current=null;setScreen('setup');setEffort(null);setConfirmEnd(false);setState({clock:initialHybridClock(plan),energy:zeroHiitEnergy()})}},[screen,user]);
  const [restartRevision,setRestartRevision]=useState(0);
  const restartCurrentPhase=()=>{
   if(!phase||hidden||owner.current!==user)return;
@@ -193,9 +195,21 @@ export default function Garmin15(){
  },[voiceSeconds]);
  useEffect(()=>()=>{voiceDesired.current.play=false;voiceRequest.current++;voice.current?.pause();},[]);
  const warning=screen==='player'&&running&&remaining>0&&remaining<=5;
- const start=()=>{if(!user){setError('Entre ou continue como convidado para começar.');return}owner.current=user;id.current=crypto.randomUUID();voicePhase.current=null;voiceDesired.current={play:sound,seconds:0};if(sound){const audio=voice.current;if(audio){voicePhase.current=plan[0].id;audio.pause();audio.src=garminVoiceTrack(plan[0]);alignVoice(audio,0,true);playVoice(audio)}}setError('');setEffort(null);setState({clock:resumeHybridClock(initialHybridClock(plan),plan,performance.now()),energy:zeroHiitEnergy()});setScreen('player')};
- const back=()=>{setScreen('setup');setConfirmEnd(false);setError('')};
- const save=()=>{if(!user||user!==owner.current){setError('Sessão indisponível.');return}try{saveGarminSession(localStorage,user,{...timedExecutionTotals(clock),id:id.current,date:new Date().toISOString(),elapsedSeconds:elapsed,completedStations:clock.completedWork.length,effort,calories:calories??null});setScreen('saved')}catch{setError('Não foi possível salvar o histórico neste aparelho.')}};
+ const start=()=>{if(!user){setError('Entre ou continue como convidado para começar.');return}owner.current=user;id.current=crypto.randomUUID();recoveredProfile.current=null;voicePhase.current=null;voiceDesired.current={play:sound,seconds:0};if(sound){const audio=voice.current;if(audio){voicePhase.current=plan[0].id;audio.pause();audio.src=garminVoiceTrack(plan[0]);alignVoice(audio,0,true);playVoice(audio)}}setError('');setEffort(null);setState({clock:resumeHybridClock(initialHybridClock(plan),plan,performance.now()),energy:zeroHiitEnergy()});setScreen('player')};
+ const recovery=useGuidedResume({
+  user,mode:'garmin15',
+  snapshot:user===owner.current&&id.current&&(screen==='player'||screen==='summary')?{mode:'garmin15',id:id.current,screen,clock,energy,level,weight,height,age:garminEnergy.age,sex:garminEnergy.sex,sound,theme:dark?'dark':'light',effort,endedEarly:screen==='summary'&&clock.index<plan.length}:null,
+  alreadySaved:sessionId=>!!user&&readGarminHistory(localStorage,user).some(row=>row.id===sessionId),
+  restore:s=>{
+   if(s.mode!=='garmin15')return;
+   owner.current=user;id.current=s.id;recoveredProfile.current={age:s.age,sex:s.sex};voiceDesired.current={play:false,seconds:0};voiceRequest.current++;voicePhase.current=null;
+   setState({clock:s.clock,energy:s.energy});setLevel(s.level);setDark(s.theme==='dark');setSound(s.sound);setEffort(s.effort);
+   weightTouched.current=true;heightTouched.current=true;setWeightState(s.weight);setHeightState(s.height);setWeightSource('Peso da sessão recuperada.');setHeightSource('Altura da sessão recuperada.');
+   setConfirmEnd(false);setGuideOpen(false);setScreen(s.screen);setError('');
+  }
+ });
+ const back=()=>{if(!recovery.clear(id.current,true)){setError('Não foi possível descartar a sessão neste aparelho. Tente novamente.');return}owner.current=undefined;id.current='';recoveredProfile.current=null;setScreen('setup');setConfirmEnd(false);setError('')};
+ const save=()=>{if(!user||user!==owner.current){setError('Sessão indisponível.');return}try{saveGarminSession(localStorage,user,{...timedExecutionTotals(clock),id:id.current,date:new Date().toISOString(),elapsedSeconds:elapsed,completedStations:clock.completedWork.length,effort,calories:calories??null});recovery.clear(id.current);setScreen('saved')}catch{setError('Não foi possível salvar o histórico neste aparelho.')}};
  const surface=dark?'bg-slate-950 text-slate-100':'bg-[#F5F7FA] text-slate-900';
  const panel=dark?'bg-slate-900 border-slate-700':'bg-white border-slate-200';
  const playerText=dark?'text-[#F4F8FE]':'text-[#111E33]',playerMuted=dark?'text-[#9BAEC9]':'text-[#53637A]',playerLine=dark?'border-[#243248]':'border-[#E1E7F0]',playerRecovery=dark?'text-[#75DEBB]':'text-[#087F78]',playerAccent=dark?'text-[#79B8FF]':'text-[#0066E5]';
@@ -207,6 +221,7 @@ export default function Garmin15(){
  const isRecovery=phase?.kind==='rest';
  return <main data-testid="garmin-main" data-hiit-player={player||undefined} data-player-theme={player?(dark?'dark':'light'):undefined} className={player?'mx-auto min-w-0 max-w-5xl flex h-[100dvh] max-h-[100dvh] min-h-0 flex-col overflow-hidden '+(dark?'bg-[#09111E]':'bg-[#F7F8FA]'):surface+' mx-auto flex min-h-[100dvh] max-w-2xl flex-col gap-3 px-4 py-3 sm:px-6'}>
  <audio ref={voice} preload="auto" onLoadedMetadata={syncVoiceMetadata} aria-hidden="true" hidden/>
+ <GuidedResumeNotice recovered={recovery.recovered&&(screen==='summary'||(screen==='player'&&!running))} unavailable={recovery.unavailable} summary={screen==='summary'} dark={dark}/>
  {player?<header inert={hidden} aria-hidden={hidden||undefined} className="flex shrink-0 items-center justify-between gap-1.5 px-4 py-2 sm:px-6 sm:py-3">
  <div className="min-w-0 flex-1"><p className={'hiit-player-kicker text-[10px] font-bold uppercase tracking-wide '+playerMuted}>Kyron / Garmin</p><h1 className={'hiit-player-title font-bold tracking-tight '+playerText}>Circuito Garmin</h1></div>
  <button type="button" aria-label={sound?'Desativar voz':'Ativar orientação por voz'} aria-pressed={sound} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 '+glassControl} onClick={()=>setSound(!sound)}>{sound?<Volume2 aria-hidden="true" className="size-5"/>:<VolumeX aria-hidden="true" className="size-5"/>}</button>

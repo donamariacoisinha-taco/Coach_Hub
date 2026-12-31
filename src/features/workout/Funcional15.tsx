@@ -1,4 +1,5 @@
 import {SavedTimedSummary} from './SavedWorkoutSummary';
+import {useGuidedResume,GuidedResumeNotice} from './useGuidedResume';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play, ShieldCheck, Moon, Sun, SkipBack, SkipForward, RotateCcw, MoreHorizontal, ArrowLeftRight, BookOpen, X, Volume2, VolumeX, Image as ImageIcon } from 'lucide-react';
 import { useNavigation } from '../../navigation/navigation';
@@ -366,17 +367,32 @@ function TimedStrengthProgram({gymplan=false}:{gymplan?:boolean}={}) {
   const phaseLabel = phase?.kind === 'rest' ? (gymplan?'Recuperação':'Recuperação ativa') : phase ? HYBRID_PHASE_LABEL[phase.kind] : '';
   const immersive = screen === 'setup' || screen === 'player';
   const done = !endedEarly && clock.completedWork.length === workStations && clock.index === runningPhases.length;
+  const recovery=useGuidedResume({
+    user,mode:gymplan?'gymplan15':'funcional15',
+    snapshot:user===sessionOwner.current&&sessionId&&(screen==='player'||screen==='summary')&&runningPhases.length?{
+      mode:gymplan?'gymplan15':'funcional15',id:sessionId,screen,clock,preference:{level:preference.level,stations:runningPhases.filter(p=>p.kind==='work'&&p.round===1).map(p=>p.movement!)},
+      theme:playerTheme,effort:effort===''?null:effort,endedEarly
+    }:null,
+    alreadySaved:id=>!!user&&(gymplan?readGymplanHistory:readFuncionalHistory)(localStorage,user).some(row=>row.id===id),
+    restore:s=>{
+      if(s.mode!==(gymplan?'gymplan15':'funcional15'))return;
+      sessionOwner.current=user;setSessionId(s.id);setPreference(s.preference);setRunningPhases(planFor(s.preference.level,s.preference.stations));setClock(s.clock);
+      setPlayerTheme(s.theme);setEndedEarly(s.endedEarly);setEffort(s.effort??'');setConfirmEnd(false);setConfirmDiscard(false);setGuideOpen(false);setSetupSheet(null);setScreen(s.screen);setError('');
+    }
+  });
   const discard=()=>{
+    if(!recovery.clear(sessionId,true)){setError('Não foi possível descartar a sessão neste aparelho. Tente novamente.');return;}
     sessionOwner.current=undefined;setConfirmDiscard(false);setEndedEarly(false);setEffort('');setError('');setSessionId('');setRunningPhases([]);setClock(initialHybridClock(planFor(preference.level,stations)));setScreen('setup');
   };
   const save = () => {
     if (!user || !sessionId || effort === '' || sessionOwner.current!==user) return;
     try {
       saveSession(localStorage, user, { ...timedExecutionTotals(clock), id: sessionId, completedAt: new Date().toISOString(), level: preference.level, names: runningPhases.filter(p => p.kind === 'work' && p.round === 1).map(p => p.name), completedStations: clock.completedWork.length, status: done ? 'complete' : 'partial', effort });
-      setScreen('saved'); setError('');
+      recovery.clear(sessionId);setScreen('saved'); setError('');
     } catch { setError('Não foi possível salvar a sessão neste aparelho. Tente novamente.'); }
   };
   return <main data-testid="funcional-main" data-funcional-theme={screen === 'player' ? playerTheme : screen === 'setup' ? 'light' : undefined} data-timed-setup={screen==='setup'?true:undefined} data-timed-player={screen==='player'?true:undefined} data-funcional-setup={screen==='setup'?true:undefined} className={'mx-auto min-w-0 ' + (immersive ? (screen === 'player' ? 'max-w-5xl' : 'max-w-2xl') + ' flex h-full max-h-[100dvh] min-h-0 flex-col overflow-hidden ' + (darkPlayer ? 'bg-[#09111E]' : 'bg-[#F7F8FA]') : 'max-w-2xl space-y-4 px-4 pb-12 pt-6 sm:px-6')} style={immersive ? { height: '100dvh' } : undefined}>
+    <GuidedResumeNotice recovered={recovery.recovered&&(screen==='summary'||(screen==='player'&&!running))} unavailable={recovery.unavailable} summary={screen==='summary'} dark={darkPlayer}/>
     <header inert={hiddenBySheet} aria-hidden={hiddenBySheet?true:undefined} className={'flex items-center justify-between gap-1.5 ' + (immersive ? 'shrink-0 px-4 py-2 sm:px-6 sm:py-3' : '')}>
       {screen==='setup'&&<button type="button" aria-label="Voltar" className="funcional-glass-control funcional-setup-back" onClick={goBack}><ChevronLeft aria-hidden="true" className="size-5"/></button>}
       <div className="min-w-0 flex-1">{(screen === 'player'||screen==='setup') && <p className={'text-[10px] font-bold uppercase tracking-wide ' + playerMuted}>{gymplan?'Kyron / GymPlan 15':'Kyron / Funcional 15'}</p>}<h1 className={(screen === 'player' ? 'text-[clamp(1.15rem,5.3vw,1.6rem)] leading-tight ' + playerText : (immersive ? 'text-lg leading-tight sm:text-xl' : 'text-2xl') + ' text-slate-900') + ' font-bold tracking-tight'}>{screen === 'player' ? (gymplan?'Força e mobilidade':'Corpo inteiro') : screen==='setup'?'Preparar treino':title}</h1></div>
