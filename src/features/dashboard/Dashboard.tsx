@@ -3,7 +3,7 @@ import { WorkoutCategory, UserProfile, WorkoutFolder, WorkoutHistory } from '../
 import { authApi, isGuestSession, GUEST_USER_ID } from '../../lib/api/authApi';
 import { workoutApi } from '../../lib/api/workoutApi';
 import { useNavigation } from '../../navigation/navigation';
-import { MoreVertical, Plus, Flame, Play, Layers3, TrendingUp, FileText, Edit2, Trash2, Dumbbell, Copy, Calendar, Award, Compass, Heart, FolderPlus, Globe, RefreshCw } from 'lucide-react';
+import { MoreVertical, Plus, Flame, Play, Layers3, TrendingUp, FileText, Edit2, Trash2, Dumbbell, Copy, Calendar, Award, Compass, Heart, FolderPlus, Globe, RefreshCw, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ScreenState } from '../../components/ui/ScreenState';
 import { DashboardSkeleton } from '../../components/ui/Skeleton';
@@ -713,44 +713,15 @@ const Dashboard: React.FC<{ ownerId: string; initialFolderId?: string | null; se
                 </div>
               </motion.button>
 
-              {/* Discovery Tooltip */}
-              <AnimatePresence>
-                {showDiscoveryTooltip && (
-                  <motion.div 
-                    initial={{ opacity: 0, scale: 0.9, y: 10 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.9, y: 10 }}
-                    transition={{ type: "spring", damping: 15 }}
-                    className="absolute right-0 top-14 z-[50] w-[210px] bg-slate-900 border border-slate-800 text-white p-3 rounded-2xl shadow-xl flex flex-col items-start gap-1 font-sans cursor-pointer"
-                    onClick={() => {
-                      try {
-                        playHapticFeedback('light');
-                      } catch (e) {
-                        console.warn(e);
-                      }
-                      if (typeof window !== 'undefined') {
-                        localStorage.setItem('eke_discovered', 'true');
-                      }
-                      setShowDiscoveryTooltip(false);
-                      setShowMagicModal(true);
-                    }}
-                  >
-                    <div className="flex items-center gap-1.5 text-indigo-300">
-                      <Sparkles size={11} className="text-[#7BA7FF]" />
-                      <span className="text-[9px] font-black uppercase tracking-widest">KYRON OS Engine</span>
-                    </div>
-                    <p className="text-[10px] font-bold text-slate-100 tracking-tight leading-tight mt-1">
-                      ✨ Descubra exercícios ideais para o seu objetivo
-                    </p>
-                    <span className="text-[8px] font-normal text-slate-400 mt-1">
-                      Toque para iniciar
-                    </span>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {/* Discovery guidance occupies normal flow below the header. */}
             </div>
           </div>
         </header>}
+        {section==='home'&&showDiscoveryTooltip&&<button type="button" className="dash-discovery-hint" onClick={()=>{
+          try {playHapticFeedback('light');} catch {}
+          try {localStorage.setItem('eke_discovered','true');} catch {}
+          setShowDiscoveryTooltip(false);setShowMagicModal(true);
+        }}><Sparkles size={16}/><span>Descubra exercícios ideais para seu objetivo</span><ChevronRight size={16}/></button>}
         {section!=='home'&&<DashboardSectionHeader section={section} navigate={navigate}/>}
         {section==='home'&&isEditorial&&<div><p className="dash-editorial-date">Hoje · {localizedDateStr}</p><h1 className="dash-editorial-title">Seu ritmo.<br/>Sua evolução.</h1></div>}
 

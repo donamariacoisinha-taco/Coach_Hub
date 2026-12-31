@@ -67,3 +67,5 @@
 /* Keep existing resume/confirmation dialogs legible in either home mode. */
 .dash-experience[data-dashboard-dark=true] .dash-hero[data-editorial=true] h2{color:#fff}
 .dash-experience[data-dashboard-dark=true] .dash-hero[data-editorial=true] .dash-primary{background:white!important;color:#174681!important}
+
+.dash-discovery-hint{width:100%;display:flex;align-items:center;gap:8px;min-height:44px;margin:0 0 14px;padding:8px 12px;border:1px solid var(--dash-border);background:var(--dash-surface);color:var(--dash-blue);border-radius:14px;text-align:left;font-size:12px;font-weight:700}.dash-discovery-hint span{flex:1}.dash-discovery-hint svg{flex:none}
