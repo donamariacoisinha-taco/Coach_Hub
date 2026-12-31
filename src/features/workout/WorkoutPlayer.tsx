@@ -67,7 +67,7 @@ import { fetchWithRetry } from "../../lib/utils";
 import { athleteMemoryEngine, playSensoryTone, playHapticFeedback } from "../../services/athleteMemoryEngine";
 import { createGuestWorkout, claimGuestStorageMigrationNoticeDisplay, consumeGuestStorageMigrationNotice, finishGuestWorkout, getGuestDashboard, getGuestWorkout, getOrCreateGuestWorkoutSession, migrateGuestStorage, readGuestWorkoutTemp, saveGuestWorkoutTemp, updateGuestWorkoutExercises, validateGuestWorkoutSession } from "../../lib/guest/guestPersistence";
 import { ExerciseSelectorRow } from "./ExerciseSelectorRow";
-import { filterExerciseSelectorCandidates, remapIndexedExerciseState, replaceOrSwapExercise } from "./exerciseSelector";
+import { filterExerciseSelectorCandidates, remapIndexedExerciseState, replaceOrSwapExercise, exercisePresentationSnapshot, resolveExercisePresentation } from "./exerciseSelector";
 import { EMPTY_REPLACEMENT_FILTERS, filterReplacementCandidates } from "../../lib/exercises/replacementFilters";
 import { useReplacementFilters } from "../../hooks/useReplacementFilters";
 import { ReplacementRefinements } from "../../components/ReplacementRefinements";
@@ -844,14 +844,12 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   
   // Adaptive Protocol Management States
   const [allAvailableExercises, setAllAvailableExercises] = useState<any[]>([]);
-  const getProtocolExerciseVideo = (exercise: WorkoutExercise) => allAvailableExercises.find(item => item.id === exercise.exercise_id)?.video_url;
-  const getProtocolExerciseImage = (exercise: WorkoutExercise) => {
-    const savedImage = exercise.exercise_image || (exercise as WorkoutExercise & { image_url?: string }).image_url;
-    if (savedImage) return savedImage;
-    const match = allAvailableExercises.find((item) => item.id === exercise.exercise_id)
-      || allAvailableExercises.find((item) => item.name?.trim().toLowerCase() === exercise.exercise_name?.trim().toLowerCase());
-    return match?.image_url || match?.static_frame_url || "";
-  };
+  const getProtocolPresentation = (exercise: WorkoutExercise | null | undefined) => resolveExercisePresentation(
+    exercise, allAvailableExercises.find(item => item.id === exercise?.exercise_id)
+  );
+  const getProtocolExerciseVideo = (exercise: WorkoutExercise | null | undefined) => getProtocolPresentation(exercise).video;
+  const getProtocolExerciseImage = (exercise: WorkoutExercise | null | undefined) => getProtocolPresentation(exercise).image || "";
+  const getProtocolExerciseEquipment = (exercise: WorkoutExercise | null | undefined) => getProtocolPresentation(exercise).equipment;
   const [loadingExercisesDetail, setLoadingExercisesDetail] = useState(false);
   const [exerciseSelectorMode, setExerciseSelectorMode] = useState<'add' | 'replace' | null>(null);
   const [addDraft,setAddDraft]=useState<{exercise:any;sets:number;reps:number;weight:number;rest:number}|null>(null);
@@ -990,10 +988,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         rpe: Number(set.rpe),
         type: (set.type as SetType) || SetType.NORMAL,
       })),
-      exercise_name: ex.name,
-      muscle_group: ex.muscle_group || "Outros",
-      exercise_image: ex.image_url || undefined,
-      exercise_name_snapshot: ex.name
+      ...exercisePresentationSnapshot(ex)
     };
 
     const configured = {
@@ -1561,41 +1556,6 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     if ('vibrate' in navigator) navigator.vibrate(50);
   };
 
-  const getSmartSelectorContext = () => {
-    const currentEx = exercises[currentIndex];
-    const currentMc = currentEx?.muscle_group || "Peito";
-    const advices = [];
-    if (currentMc === "Peito" || currentMc.includes("Peito") || currentMc.includes("Peito")) {
-      advices.push({
-        title: "Academia cheia?",
-        desc: "Substitua Supino Máquina por Supino Inclinado com Halteres.",
-        badge: "Adaptativo",
-        searchPreset: "Halteres"
-      });
-      advices.push({
-        title: "Consistência Neuromuscular",
-        desc: "Substituir por Cross Over mantém a mesma ativação de polia alta.",
-        badge: "Biomecânica",
-        searchPreset: "Cross"
-      });
-    } else if (currentMc.includes("Perna") || currentMc.includes("Quadríceps") || currentMc.includes("Glúteo") || currentMc.includes("Pernas")) {
-      advices.push({
-        title: "Equipamento ocupado?",
-        desc: "Trocar o Leg Press por agachamento búlgaro com halteres mantém alto estímulo tônico.",
-        badge: "Halteres",
-        searchPreset: "Búlgaro"
-      });
-    } else {
-      advices.push({
-        title: "Alternate Inteligente",
-        desc: "Substitutos com Polia reduzem o estresse articular tardio nesta série.",
-        badge: "Fisiológico",
-        searchPreset: "Polia"
-      });
-    }
-    return advices;
-  };
-
   const filteredSelectorExercises = useMemo(() => {
     if (!allAvailableExercises) return [];
     if (exerciseSelectorMode === 'replace') {
@@ -1691,71 +1651,28 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   };
 
   const moveExercise = (index: number, direction: 'up' | 'down') => {
+    const before=useWorkoutStore.getState().exercises;
+    const activeIndex=useWorkoutStore.getState().currentIndex;
+    const newIndex=direction==='up'?index-1:index+1;
+    // Only the upcoming queue is reorderable. The active exercise, its timer
+    // and uncommitted edits must stay in place.
+    if(index<=activeIndex||newIndex<=activeIndex||index>=before.length||newIndex>=before.length
+      ||saving||undoBusyRef.current||isAdvancingRef.current||completingSetRef.current)return;
     setRemovedBackup(null);
-    const newIndex = direction === 'up' ? index - 1 : index + 1;
-    if (newIndex < 0 || newIndex >= exercises.length) return;
-
-    // 1. Swap exercises
-    const updatedExercises = [...exercises];
-    const tempEx = updatedExercises[index];
-    updatedExercises[index] = updatedExercises[newIndex];
-    updatedExercises[newIndex] = tempEx;
-
-    // 2. Swap workoutPerformance
-    setWorkoutPerformance(prev => {
-      const next = { ...prev };
-      const valIndex = next[index];
-      const valNewIndex = next[newIndex];
-      
-      if (valIndex !== undefined) {
-        next[newIndex] = valIndex;
-      } else {
-        delete next[newIndex];
-      }
-      
-      if (valNewIndex !== undefined) {
-        next[index] = valNewIndex;
-      } else {
-        delete next[index];
-      }
-      return next;
+    const swapped=[...before];
+    [swapped[index],swapped[newIndex]]=[swapped[newIndex],swapped[index]];
+    const updatedExercises=swapped.map((row,order)=>({...row,order}));
+    setWorkoutPerformance(prev=>remapIndexedExerciseState(prev,index,newIndex));
+    setCompletedSetsByExercise(prev=>remapIndexedExerciseState(prev,index,newIndex));
+    remapExecutionRefs(before,updatedExercises);
+    setLastCompletion(last=>{
+      if(!last)return last;
+      const target=updatedExercises.findIndex(row=>row.id===last.row.id&&row.exercise_id===last.row.exercise_id);
+      return target>=0?{...last,index:target}:last;
     });
-
-    // 3. Swap completedSetsByExercise
-    setCompletedSetsByExercise(prev => {
-      const next = { ...prev };
-      const valIndex = next[index];
-      const valNewIndex = next[newIndex];
-      
-      if (valIndex !== undefined) {
-        next[newIndex] = valIndex;
-      } else {
-        delete next[newIndex];
-      }
-      
-      if (valNewIndex !== undefined) {
-        next[index] = valNewIndex;
-      } else {
-        delete next[index];
-      }
-      return next;
-    });
-
-    // 4. Update currentIndex if we are moving the active exercise
-    let newCurrentIdx = currentIndex;
-    if (currentIndex === index) {
-      newCurrentIdx = newIndex;
-    } else if (currentIndex === newIndex) {
-      newCurrentIdx = index;
-    }
-
-    // 5. Update Zustand store
-    remapExecutionRefs(exercises,updatedExercises);
-    useWorkoutStore.setState({
-      exercises: updatedExercises,
-      currentIndex: newCurrentIdx
-    } as any);
-
+    useWorkoutStore.setState({exercises:updatedExercises,currentIndex:activeIndex} as any);
+    exercisesRef.current=updatedExercises;
+    if(isGuestWorkout)saveGuestWorkoutTemp(workoutId,updatedExercises);
     playSensoryTone('click');
     playHapticFeedback('light');
   };
@@ -3890,9 +3807,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         const currentReps = Number(series?.reps || 0);
         const nextExercise = exercises[currentIndex + 1]?.exercise_name;
         const nextStepName=currentSet<activeSetsData.length?'Série '+(currentSet+1)+' · '+currentEx.exercise_name:nextExercise||'Registro da sessão';
-        const catalogueMatch=allAvailableExercises.find(item=>item.id===currentEx.exercise_id);
-        const video=catalogueMatch?.video_url;
-        const image=currentEx.exercise_image||(currentEx as WorkoutExercise & {image_url?:string}).image_url||catalogueMatch?.image_url||catalogueMatch?.static_frame_url;
+        const video=getProtocolExerciseVideo(currentEx);
+        const image=getProtocolExerciseImage(currentEx);
         const progress = Math.min(Math.max(0, currentSet - 1), activeSetsData.length);
         const stepperClass = 'modern-glass-control grid min-h-11 w-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
         const secondaryClass = 'modern-glass-control inline-flex min-h-11 items-center justify-center gap-1 rounded-xl px-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-40';
@@ -4196,19 +4112,19 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
                     <div 
                       onClick={() => {
-                        if (currentEx?.exercise_image || currentEx?.image_url || (currentEx && getProtocolExerciseVideo(currentEx))) {
+                        if (getProtocolExerciseImage(currentEx) || getProtocolExerciseVideo(currentEx)) {
                           openExercisePreview(
                             currentEx.exercise_name || "",
-                            currentEx.exercise_image || currentEx.image_url || "",
+                            getProtocolExerciseImage(currentEx),
                             currentEx.muscle_group || "", getProtocolExerciseVideo(currentEx)
                           );
                         }
                       }}
                       className="w-16 h-12 bg-slate-100 rounded-xl overflow-hidden shadow-sm flex-shrink-0 border border-slate-50 cursor-pointer hover:scale-[1.03] transition-all active:scale-95 z-20"
                     >
-                      {(currentEx?.exercise_image || currentEx?.image_url) ? (
+                      {(getProtocolExerciseImage(currentEx)) ? (
                         <img 
-                          src={currentEx.exercise_image || currentEx.image_url} 
+                          src={getProtocolExerciseImage(currentEx)}
                           alt="" 
                           className="w-full h-full object-cover" 
                           referrerPolicy="no-referrer"
@@ -4233,7 +4149,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
                       </div>
                       <p className="text-[9px] text-slate-400 font-medium uppercase tracking-wider mt-1 line-clamp-1">
-                        {currentEx?.muscle_group} • {currentEx?.equipment || 'Sem equipamento'}
+                        {currentEx?.muscle_group} • {getProtocolExerciseEquipment(currentEx) || 'Equipamento não informado'}
                       </p>
                       {!isAdvanced && (
                         <p className={`text-[10px] line-clamp-1 mt-0.5 ${focusMode ? 'text-slate-500' : 'text-slate-400'}`}>
@@ -4372,18 +4288,18 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                     <div className="flex items-center gap-4 bg-white/40 backdrop-blur-sm rounded-[2rem] p-4 border border-slate-100 shadow-sm">
                       <div 
                         onClick={() => {
-                          if (nextEx?.exercise_image || nextEx?.image_url || getProtocolExerciseVideo(nextEx)) {
+                          if (getProtocolExerciseImage(nextEx) || getProtocolExerciseVideo(nextEx)) {
                             openExercisePreview(
                               nextEx.exercise_name || "",
-                              nextEx.exercise_image || nextEx.image_url || "",
+                              getProtocolExerciseImage(nextEx),
                               nextEx.muscle_group || "", getProtocolExerciseVideo(nextEx)
                             );
                           }
                         }}
                         className="w-[72px] h-12 bg-slate-100 rounded-2xl overflow-hidden flex-shrink-0 border border-white shadow-inner cursor-pointer hover:scale-[1.03] transition-all active:scale-95"
                       >
-                        {(nextEx?.exercise_image || nextEx?.image_url) ? (
-                          <img src={nextEx.exercise_image || nextEx.image_url} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                        {(getProtocolExerciseImage(nextEx)) ? (
+                          <img src={getProtocolExerciseImage(nextEx)} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center bg-slate-50">
                             <Play size={18} className="text-slate-200 fill-slate-200" />
@@ -4587,8 +4503,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                   {isResting && isFinalSetOfExercise && exercises[currentIndex + 1] && (
                     <div className="bg-[#7BA7FF]/5 border border-[#7BA7FF]/15 rounded-xl p-2.5 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
                       <div className="w-10 h-8 bg-white rounded-lg overflow-hidden shrink-0 shadow-sm border border-slate-100/60">
-                        {exercises[currentIndex + 1].exercise_image || (exercises[currentIndex + 1] as any).image_url ? (
-                          <img src={exercises[currentIndex + 1].exercise_image || (exercises[currentIndex + 1] as any).image_url} className="w-full h-full object-cover" />
+                        {getProtocolExerciseImage(exercises[currentIndex + 1]) ? (
+                          <img src={getProtocolExerciseImage(exercises[currentIndex + 1])} className="w-full h-full object-cover" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
                             <Dumbbell size={12} className="text-slate-300" />
@@ -4672,8 +4588,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                   {isResting && isFinalSetOfExercise && exercises[currentIndex + 1] && (
                     <div className="bg-[#7BA7FF]/5 border border-[#7BA7FF]/15 rounded-xl p-2.5 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
                       <div className="w-11 h-9 bg-white rounded-lg overflow-hidden shrink-0 shadow-sm border border-slate-100/60">
-                        {exercises[currentIndex + 1].exercise_image || (exercises[currentIndex + 1] as any).image_url ? (
-                          <img src={exercises[currentIndex + 1].exercise_image || (exercises[currentIndex + 1] as any).image_url} className="w-full h-full object-cover" />
+                        {getProtocolExerciseImage(exercises[currentIndex + 1]) ? (
+                          <img src={getProtocolExerciseImage(exercises[currentIndex + 1])} className="w-full h-full object-cover" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
                             <Dumbbell size={14} className="text-slate-350" />
@@ -5034,20 +4950,16 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                               <div 
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  openExercisePreview(
-                                    ex.exercise_name || "",
-                                    ex.exercise_image || (ex as any).image_url || "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=150&h=150&auto=format&fit=crop",
+                                  if (getProtocolExerciseImage(ex) || getProtocolExerciseVideo(ex)) openExercisePreview(
+                                    ex.exercise_name || "", getProtocolExerciseImage(ex),
                                     ex.muscle_group || "", getProtocolExerciseVideo(ex)
                                   );
                                 }}
                                 className="w-16 h-12 bg-slate-100 rounded-xl overflow-hidden shrink-0 border border-slate-50 relative cursor-pointer hover:scale-[1.05] active:scale-95 transition-all z-10"
                               >
-                                <img 
-                                  src={ex.exercise_image || (ex as any).image_url || "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=150&h=150&auto=format&fit=crop"} 
-                                  alt="" 
-                                  className="w-full h-full object-cover" 
-                                  referrerPolicy="no-referrer" 
-                                />
+                                {getProtocolExerciseImage(ex) ? <img
+                                  src={getProtocolExerciseImage(ex)} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer"
+                                /> : <div className="w-full h-full flex items-center justify-center"><Dumbbell size={14} className="text-slate-400" aria-hidden="true" /></div>}
                               </div>
                               <div className="min-w-0">
                                 <span className={`text-[9px] font-extrabold tracking-wide uppercase block ${
@@ -5068,18 +4980,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                                   <button
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      if (idx > currentIndex + 1) {
-                                        const updated = [...exercises];
-                                        const temp = updated[idx];
-                                        updated[idx] = updated[idx - 1];
-                                        updated[idx - 1] = temp;
-                                        useWorkoutStore.setState({ exercises: updated } as any);
-                                        if (isGuestWorkout) saveGuestWorkoutTemp(workoutId, updated);
-                                        playSensoryTone?.('click');
-                                        playHapticFeedback?.('light');
-                                      }
+                                      moveExercise(idx, 'up');
                                     }}
-                                    disabled={idx === currentIndex + 1}
+                                    disabled={idx === currentIndex + 1 || saving || undoBusy || isTransitioning}
                                     className={`w-6 h-6 rounded-md flex items-center justify-center border text-slate-450 hover:bg-slate-50 active:scale-95 transition-all ${
                                       idx === currentIndex + 1 ? 'opacity-30 cursor-not-allowed border-slate-50 text-slate-200' : 'border-slate-100 bg-white'
                                     }`}
@@ -5091,18 +4994,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                                   <button
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      if (idx < exercises.length - 1) {
-                                        const updated = [...exercises];
-                                        const temp = updated[idx];
-                                        updated[idx] = updated[idx + 1];
-                                        updated[idx + 1] = temp;
-                                        useWorkoutStore.setState({ exercises: updated } as any);
-                                        if (isGuestWorkout) saveGuestWorkoutTemp(workoutId, updated);
-                                        playSensoryTone?.('click');
-                                        playHapticFeedback?.('light');
-                                      }
+                                      moveExercise(idx, 'down');
                                     }}
-                                    disabled={idx === exercises.length - 1}
+                                    disabled={idx === exercises.length - 1 || saving || undoBusy || isTransitioning}
                                     className={`w-6 h-6 rounded-md flex items-center justify-center border text-slate-450 hover:bg-slate-50 active:scale-95 transition-all ${
                                       idx === exercises.length - 1 ? 'opacity-30 cursor-not-allowed border-slate-50 text-slate-200' : 'border-slate-100 bg-white'
                                     }`}
@@ -5366,32 +5260,9 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                     </div>
                   )}
 
-                  {/* Keep suggestions in the add flow, not in the replacement sheet. */}
-                  {exerciseSelectorMode === 'add' && <div className="space-y-2 mb-4 shrink-0">
-                    {getSmartSelectorContext().map((adv, idx) => (
-                      <motion.div 
-                        key={idx}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => {
-                          setSearchQuery(adv.searchPreset);
-                          playHapticFeedback('light');
-                        }}
-                        className="bg-blue-50/50 border border-blue-100/55 rounded-2xl p-3 flex items-start gap-3 cursor-pointer hover:bg-blue-50 transition-colors"
-                      >
-                        <div className="w-8 h-8 rounded-xl bg-blue-100/60 flex items-center justify-center text-blue-500 shrink-0">
-                          <Sparkles size={14} className="fill-blue-500/20" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex justify-between items-center">
-                            <span className="text-[8px] font-black uppercase tracking-widest text-blue-500">{adv.badge}</span>
-                            <span className="text-[7px] font-black text-slate-300 uppercase tracking-widest leading-none bg-white px-1.5 py-0.5 rounded border">Auto</span>
-                          </div>
-                          <p className="text-[10px] font-bold text-slate-800 leading-tight mt-0.5">{adv.title}</p>
-                          <p className="text-[9px] text-slate-500 leading-snug mt-0.2">{adv.desc}</p>
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>}
+                  {exerciseSelectorMode === 'add' && <p className="shrink-0 mb-4 text-xs text-slate-600 rounded-xl bg-slate-50 px-3 py-2">
+                    Use a pesquisa e os filtros para escolher um exercício adequado ao objetivo e ao equipamento disponível.
+                  </p>}
 
                   {/* Exercises Selector Results View */}
                   <div data-workout-scrollable="true" style={{ touchAction: "pan-y" }} className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2 select-none no-scrollbar overscroll-contain">
@@ -5726,7 +5597,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                                     {/* Reorder Buttons */}
                                     <div className="flex flex-col items-center gap-0.5 ml-0.5 pl-1 border-l border-slate-100">
                                       <button
-                                        disabled={idx === currentIndex + 1}
+                                        disabled={idx === currentIndex + 1 || saving || undoBusy || isTransitioning}
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           moveExercise(idx, 'up');
@@ -5739,7 +5610,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                                         <ChevronUp size={14} strokeWidth={3} />
                                       </button>
                                       <button
-                                        disabled={idx === exercises.length - 1}
+                                        disabled={idx === exercises.length - 1 || saving || undoBusy || isTransitioning}
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           moveExercise(idx, 'down');
