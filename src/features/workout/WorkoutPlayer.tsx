@@ -1,3 +1,5 @@
+import { EndWorkoutScreen, SavedWorkoutScreen, ReviewWorkoutScreen } from "./WorkoutFinalizationScreens";
+import { collectedCompletedRows, equivalentVolume, hasAmbiguousCompletedIdentity, validReview, type ReviewRow, type PreviousSet } from "../../domain/workout/finalization";
 import { resolveSavedSets, canReplaceBeforeFirstSet } from "../../lib/workoutSaveChoices";
 
 import React, { useEffect, useState, useMemo, useRef, useCallback } from "react";
@@ -63,7 +65,7 @@ import { cacheStore } from "../../lib/cache/cacheStore";
 import { calculateStreak } from "../../domain/streak/streakEngine";
 import { fetchWithRetry } from "../../lib/utils";
 import { athleteMemoryEngine, playSensoryTone, playHapticFeedback } from "../../services/athleteMemoryEngine";
-import { createGuestWorkout, claimGuestStorageMigrationNoticeDisplay, consumeGuestStorageMigrationNotice, finishGuestWorkout, getGuestWorkout, getOrCreateGuestWorkoutSession, migrateGuestStorage, readGuestWorkoutTemp, saveGuestWorkoutTemp, updateGuestWorkoutExercises, validateGuestWorkoutSession } from "../../lib/guest/guestPersistence";
+import { createGuestWorkout, claimGuestStorageMigrationNoticeDisplay, consumeGuestStorageMigrationNotice, finishGuestWorkout, getGuestDashboard, getGuestWorkout, getOrCreateGuestWorkoutSession, migrateGuestStorage, readGuestWorkoutTemp, saveGuestWorkoutTemp, updateGuestWorkoutExercises, validateGuestWorkoutSession } from "../../lib/guest/guestPersistence";
 import { ExerciseSelectorRow } from "./ExerciseSelectorRow";
 import { filterExerciseSelectorCandidates, remapIndexedExerciseState, replaceOrSwapExercise } from "./exerciseSelector";
 import { EMPTY_REPLACEMENT_FILTERS, filterReplacementCandidates } from "../../lib/exercises/replacementFilters";
@@ -812,6 +814,11 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   const finishDecisionAt=useRef<number|null>(null);
   const [finalSavedLogs,setFinalSavedLogs]=useState<SavedSetLog[]|undefined>();
   const [showEvolutionModal, setShowEvolutionModal] = useState(false);
+  const [reviewRows,setReviewRows]=useState<ReviewRow[]|null>(null);
+  const [finalChoice,setFinalChoice]=useState<"data"|"new"|"update">("data");
+  const [comparisonLogs,setComparisonLogs]=useState<PreviousSet[]|undefined>();
+  const finalSessionOnlyRemoved=useRef<WorkoutExercise[]>([]);
+  const finalReviewCorrections=useRef<Record<string,{weight:number;reps:number;rpe?:number;rest_time_actual?:number}>>({});
   const [savePrompt, setSavePrompt] = useState<{
     exObj: any;
     firstSet: any;
@@ -852,7 +859,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   const [undoBusy,setUndoBusy]=useState(false);
   const undoBusyRef=useRef(false);
   const [lastCompletion,setLastCompletion]=useState<{history:string;row:WorkoutExercise;index:number;setIndex:number;sets:typeof activeSetsData;setsAfter:typeof activeSetsData;completed:number[];previous:LastSetData|null}|null>(null);
-  const [newWorkoutName, setNewWorkoutName] = useState("Nova ficha do treino");
+  const [newWorkoutName, setNewWorkoutName] = useState("");
   const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [addSelectedMuscleGroup, setAddSelectedMuscleGroup] = useState<string>('Tudo');
@@ -1219,6 +1226,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     setWorkoutPerformance(prev => shift(prev, performance));
     setCompletedSetsByExercise(prev => shift(prev, completed));
     removedExecution.current = removedExecution.current.filter(item => item !== archived);
+    finalSessionOnlyRemoved.current=finalSessionOnlyRemoved.current.filter(row=>row.id!==exercise.id);
     removedExerciseIdsRef.current.delete(exercise.id);
     remapExecutionRefs(exercises,updated);
     confirmedSetsRef.current[index]=[...completed];
@@ -1239,7 +1247,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     const exName = exerciseToRemove?.exercise_name || "Exercício";
     const completed = new Set([...(completedSetsByExercise[index] || []), ...(index === currentIndex ? [...completedSetIndices] : [])]);
     const performance = index === currentIndex ? activeSetsData : (workoutPerformance[index] || []);
-    const archived = { exercise: exerciseToRemove, sets: performance.map((set: any, setIndex: number) => ({ ...set, set_number: setIndex + 1 })).filter((_: any, setIndex: number) => completed.has(setIndex)) };
+    const archived = { exercise: exerciseToRemove, sets: performance.map((set: any, setIndex: number) => ({ ...set, rest_time_actual:set.rest_time_actual??restActualBySetRef.current[`${index}:${setIndex}`],set_number: setIndex + 1 })).filter((_: any, setIndex: number) => completed.has(setIndex)) };
     if (archived.sets.length) removedExecution.current.push(archived);
     setRemovedBackup({ index, exercise: exerciseToRemove, performance, completed, archived });
     if (exerciseToRemove?.id && !exerciseToRemove.id.startsWith('ex-live-')) {
@@ -1841,12 +1849,14 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
       let localState: any = null;
       let remoteLogs: any[] = [];
-      removedExecution.current=[];removedExerciseIdsRef.current=new Set();manuallyEditedFields.current={};restActualBySetRef.current={};
+      removedExecution.current=[];finalSessionOnlyRemoved.current=[];finalReviewCorrections.current={};removedExerciseIdsRef.current=new Set();manuallyEditedFields.current={};restActualBySetRef.current={};
 
       // 1. Read only this account's active session, then align indexed state.
       localState = remapRecoveryRecord(readRecoveryRecord(localStorage,{workoutId,historyId,ownerId:user.id}),exercises,{currentIndex,currentSet});
       if (localState) {
         removedExecution.current = localState.removedExecution || [];
+        finalSessionOnlyRemoved.current=Array.isArray(localState.finalSessionOnlyRemoved)?localState.finalSessionOnlyRemoved:[];
+        finalReviewCorrections.current=localState.finalReviewCorrections&&typeof localState.finalReviewCorrections==='object'?localState.finalReviewCorrections:{};
         removedExerciseIdsRef.current = new Set(localState.removedExerciseIds || []);
         manuallyEditedFields.current = Object.fromEntries(Object.entries(localState.manuallyEditedFields || {}).map(([key, fields]) => [key, new Set(fields as string[])]));
         restActualBySetRef.current = localState.restActualBySet || {};
@@ -1931,6 +1941,12 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
               type: l.set_type || reconciledPerf[exIdx][sIdx].type || SetType.NORMAL,
               rest_time_actual: l.rest_time_actual ?? reconciledPerf[exIdx][sIdx].rest_time_actual,
             };
+          }
+          // A reviewed correction belongs to the existing history + exact exercise/series.
+          // On resume, retain the validated local draft until final upsert succeeds.
+          const correction=finalReviewCorrections.current[JSON.stringify([l.exercise_id,l.set_number])];
+          if(correction&&Number.isFinite(correction.weight)&&correction.weight>=0&&correction.weight<=500&&Number.isInteger(correction.reps)&&correction.reps>0&&correction.reps<=1000){
+            reconciledPerf[exIdx][sIdx]={...reconciledPerf[exIdx][sIdx],weight:correction.weight,reps:correction.reps,...(correction.rpe!==undefined&&Number.isFinite(correction.rpe)&&correction.rpe>=1&&correction.rpe<=10?{rpe:correction.rpe}:{}),...(correction.rest_time_actual!==undefined&&Number.isInteger(correction.rest_time_actual)&&correction.rest_time_actual>=0&&l.rest_time_actual!=null?{rest_time_actual:correction.rest_time_actual}:{})};
           }
           (reconciledPerf[exIdx][sIdx] as { note?: string }).note = resolveSetNote(previousNote, l.notes, storedNote);
 
@@ -2018,6 +2034,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         restStartAt:restStartedAtRef.current,restEndAt:restEndTimestampRef.current,restActualBySet:restActualBySetRef.current,
         repeatUpcomingSeries,
         removedExecution: removedExecution.current,
+        finalSessionOnlyRemoved:finalSessionOnlyRemoved.current,
+        finalReviewCorrections:finalReviewCorrections.current,
         removedExerciseIds: [...removedExerciseIdsRef.current],
         manuallyEditedFields: Object.fromEntries(Object.entries(manuallyEditedFields.current).map(([key, fields]) => [key, [...(fields as Set<string>)]])),
         currentIndex,
@@ -2510,10 +2528,29 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     [originalExercises, exercises],
   );
 
-  const incompleteSummary = useMemo(() => {
-    const completedMap: Record<number, Set<number>> = { ...completedSetsByExercise, [currentIndex]: completedSetIndices };
-    return computeWorkoutCompletionSummary(exercises, completedMap);
-  }, [exercises, completedSetsByExercise, currentIndex, completedSetIndices]);
+  const finalPerformance={...workoutPerformance,[currentIndex]:activeSetsData};
+  const confirmedForFinal=Object.fromEntries(exercises.map((_,i)=>[i,new Set<number>([...(confirmedSetsRef.current[i]||[]),...(completedSetsByExercise[i]||[]),...(i===currentIndex?completedSetIndices:[])])]));
+  const completedRows=collectedCompletedRows(exercises,finalPerformance,confirmedForFinal,removedExecution.current,restActualBySetRef.current);
+  const finalVolume=volumeKg(completedRows);
+  const expectedFinalRows=Object.values(confirmedForFinal).reduce((sum,indices)=>sum+indices.size,0)+removedExecution.current.reduce((sum,item)=>sum+item.sets.length,0);
+  const invalidFinalRows=expectedFinalRows!==completedRows.length||hasAmbiguousCompletedIdentity(completedRows);
+  const summaryBase=computeWorkoutCompletionSummary(exercises,confirmedForFinal);
+  const incompleteSummary={...summaryBase,complete:summaryBase.complete&&finalSessionOnlyRemoved.current.length===0&&removedExerciseIdsRef.current.size===0};
+  const pendingRows=exercises.map((exercise,index)=>({id:exercise.id,name:exercise.exercise_name_snapshot||exercise.exercise_name||'Exercício',remainingSets:Math.max(0,planSetCount(exercise)-confirmedForFinal[index].size),removable:confirmedForFinal[index].size===0&&exercises.length>1})).filter(row=>row.remainingSets>0);
+  const finalComparison=comparisonLogs?equivalentVolume(completedRows,comparisonLogs):undefined;
+  useEffect(()=>{
+    if(!showExitModal||!user?.id)return;
+    let cancelled=false;setComparisonLogs(undefined);
+    void (async()=>{
+      try{
+        const history=isGuestWorkout?getGuestDashboard().history:await workoutApi.getWorkoutHistory(user.id);
+        const prior=history.filter((row:any)=>row.id!==historyId&&row.completed_at&&(row.category_id===workoutId||row.workout_id===workoutId)).sort((a:any,b:any)=>new Date(b.completed_at).getTime()-new Date(a.completed_at).getTime())[0];
+        if(!prior)return;
+        const past=isGuestWorkout?prior.workout_sets_logs||[]:await workoutApi.getWorkoutDetails(prior.id);
+        if(!cancelled)setComparisonLogs(past);
+      }catch{/* Comparison unavailable; never fabricate. */}
+    })();return()=>{cancelled=true};
+  },[showExitModal,user?.id,workoutId,historyId,isGuestWorkout]);
 
   // Failsafe & Consistency Guard
   useEffect(() => {
@@ -3297,6 +3334,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       setCompletedSetsByExercise(prev=>({...prev,[target]:restored}));
       confirmedSetsRef.current={...confirmedSetsRef.current,[target]:(confirmedSetsRef.current[target]||[]).filter(i=>i!==last.setIndex)};
       delete restActualBySetRef.current[`${target}:${last.setIndex}`];
+      delete finalReviewCorrections.current[JSON.stringify([last.row.exercise_id,last.setIndex+1])];
       activeSetsDataRef.current=restoredData;setActiveSetsData(restoredData);
       currentIndexRef.current=target;setCurrentIndex(target);
       currentSetRef.current=last.setIndex+1;setCurrentSet(last.setIndex+1);setCompletedSetIndices(restored);
@@ -3310,66 +3348,48 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     }catch(error){hasTriggeredRef.current=false;showError(error);}finally{undoBusyRef.current=false;setUndoBusy(false);}
   };
 
+  const removePendingFromFinish=(id:string)=>{
+    const index=exercises.findIndex(ex=>ex.id===id);
+    if(index<0||confirmedForFinal[index]?.size||exercises.length<=1)return;
+    const row=exercises[index];
+    finalSessionOnlyRemoved.current.push(structuredClone(row));
+    handleRemoveExerciseFromSession(index);
+    removedExerciseIdsRef.current.delete(id);
+  };
+  const reviewConfirmedRows=(rows:ReviewRow[])=>{
+    if(!validReview(completedRows,rows)||invalidFinalRows){showError(new Error('Revise os valores e a identidade das séries. Nenhuma correção foi aplicada.'));return}
+    const next=structuredClone(finalPerformance);
+    const updatedArchives=structuredClone(removedExecution.current);
+    const edits=new Map(rows.map(r=>[r.key,r]));
+    for(const row of completedRows){
+      const edit=edits.get(row.key)!;
+      const patch={weight:edit.weight,reps:edit.reps,...(edit.rpe!==undefined?{rpe:edit.rpe}:{}),...(edit.restActual!==undefined?{rest_time_actual:edit.restActual}:{})};
+      finalReviewCorrections.current[JSON.stringify([row.exerciseId,row.setNumber])]=patch;
+      if(row.exerciseIndex!==undefined){
+        next[row.exerciseIndex][row.setIndex]={...next[row.exerciseIndex][row.setIndex],...patch};
+        if(edit.restActual!==undefined)restActualBySetRef.current[`${row.exerciseIndex}:${row.setIndex}`]=edit.restActual;
+      }else if(row.archiveIndex!==undefined){
+        updatedArchives[row.archiveIndex].sets[row.setIndex]={...updatedArchives[row.archiveIndex].sets[row.setIndex],...patch};
+      }
+    }
+    const nextRows=exercises.map((ex,i)=>{
+      const sets=resolveSavedSets(ex,next[i]||[],confirmedForFinal[i]);
+      return {...ex,sets_json:sets,sets:sets.length,reps:sets[0]?.reps,weight:sets[0]?.weight,rest_time:sets[0]?.rest_time,default_rpe:sets[0]?.rpe};
+    });
+    removedExecution.current=updatedArchives;
+    setWorkoutPerformance(next);
+    activeSetsDataRef.current=next[currentIndex];setActiveSetsData(next[currentIndex]);
+    exercisesRef.current=nextRows;useWorkoutStore.setState({exercises:nextRows});
+    if(isGuestWorkout)saveGuestWorkoutTemp(workoutId,nextRows);
+    setReviewRows(null);showSuccess('Correções aplicadas nesta sessão. Revise o resumo antes de salvar.');
+  };
+
   const saveWorkoutExecution = async (histId: string, userId: string) => {
     log("[SAVE_WORKOUT_START]");
     
-    // 1. Preparelogs for all completed exercises/sets
-    const logs: any[] = [];
-    const progressions: {exerciseId: string, weight: number, reps: number, rpe: number}[] = [];
+    if(hasAmbiguousCompletedIdentity(completedRows))throw new Error('Séries com identidade duplicada. Resolva antes de registrar o treino.');
+    const logs=completedRows.map(row=>({history_id:histId,user_id:userId,exercise_id:row.exerciseId,set_number:row.setNumber,weight_achieved:row.weight,reps_achieved:row.reps,rpe:row.rpe??null,rest_time:Number(row.source.rest_time??(row.exerciseIndex!==undefined?exercises[row.exerciseIndex]?.rest_time:removedExecution.current[row.archiveIndex!]?.exercise?.rest_time)??60),rest_time_actual:row.restActual??null,set_type:row.source.type||SetType.NORMAL,notes:normalizeSetNote(row.source.note as string)||null}));
 
-    // Ensure we have the latest activeSetsData for the current exercise merged into the map
-    const finalPerformance = {
-      ...workoutPerformance,
-      [currentIndex]: activeSetsData
-    };
-
-    Object.entries(finalPerformance).forEach(([exIdxStr, setsUntyped]) => {
-      const exIdx = parseInt(exIdxStr);
-      const ex = exercises[exIdx];
-      if (!ex) return;
-      
-      const sets = setsUntyped as {weight: number, reps: number, rpe: number}[];
-      const completedForExercise = new Set(confirmedSetIndexes([
-        ...(confirmedSetsRef.current[exIdx] || []),
-        ...Array.from<number>(completedSetsByExercise[exIdx] || new Set<number>()),
-        ...(exIdx === currentIndex ? Array.from<number>(completedSetIndices) : []),
-      ], sets.length));
-
-      const completedPerformance: { set: {weight: number, reps: number, rpe: number}, setIdx: number }[] = [];
-      sets.forEach((set, setIdx) => {
-        if (!completedForExercise.has(setIdx)) return;
-        if (set.reps > 0 || set.weight > 0) {
-          logs.push({
-            history_id: histId,
-            user_id: userId,
-            exercise_id: ex.exercise_id,
-            set_number: setIdx + 1,
-            weight_achieved: typeof set.weight === 'string' ? parseFloat(set.weight) : set.weight,
-            reps_achieved: typeof set.reps === 'string' ? parseInt(set.reps) : set.reps,
-            rpe: set.rpe,
-            rest_time: Number((set as any).rest_time ?? ex.rest_time ?? 60),
-            rest_time_actual: Number((set as any).rest_time_actual ?? restActualBySetRef.current[`${exIdx}:${setIdx}`] ?? 0) || null,
-            set_type: (set as any).type || SetType.NORMAL,
-            notes: normalizeSetNote((set as any).note) || null,
-          });
-          completedPerformance.push({ set, setIdx });
-        }
-      });
-
-      if (completedPerformance.length > 0) {
-        const lastSetVal = completedPerformance[completedPerformance.length - 1].set;
-        if (lastSetVal.reps > 0) {
-          progressions.push({
-            exerciseId: ex.exercise_id,
-            weight: typeof lastSetVal.weight === 'string' ? parseFloat(lastSetVal.weight) : lastSetVal.weight,
-            reps: typeof lastSetVal.reps === 'string' ? parseInt(lastSetVal.reps) : lastSetVal.reps,
-            rpe: lastSetVal.rpe
-          });
-        }
-      }
-    });
-
-    removedExecution.current.forEach(({ exercise, sets }) => sets.forEach((set: any) => logs.push({ history_id: histId, user_id: userId, exercise_id: exercise.exercise_id, set_number: set.set_number, weight_achieved: Number(set.weight), reps_achieved: Number(set.reps), rpe: set.rpe, rest_time: set.rest_time || null, rest_time_actual: set.rest_time_actual || null, set_type: set.type || SetType.NORMAL })));
     if (logs.length === 0) {
       log("[SAVE_WORKOUT_EMPTY] No sets to save");
       return logs;
@@ -3418,6 +3438,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   },[historyId,isSessionReady,isHydrating,isFinished,showEvolutionModal]);
 
   const finishWorkout = async (isSuccess: boolean, completedNaturally = false, forcePartial = false) => {
+    if(sessionClosedRef.current||finishing)return;
+    if(isSuccess&&(!completedRows.length||invalidFinalRows)){showError(new Error('Não há séries válidas ou existe uma identidade de série duplicada. Revise antes de salvar.'));return}
     sessionClosedRef.current = true;
 
     const currentStore = useWorkoutStore.getState();
@@ -3434,20 +3456,18 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     let resolved=false;
     setFinishing(true);
     try {
+      if(isSuccess&&!isGuestWorkout){
+        if(!navigator.onLine||useAppStore.getState().isSyncing)throw new Error('Aguarde a conexão e a sincronização para registrar com segurança.');
+        const snapshot=await offlineQueue.getSnapshot();
+        const pending=(item:any)=>item.payload?.history_id===currentHistoryId;
+        if(snapshot.queue.some(pending)||snapshot.deadLetters.some(pending))throw new Error('Há séries aguardando sincronização; resolva antes de registrar.');
+      }
       if (isGuestWorkout) {
         const finalDuration = Math.round((endedAt - (currentStartTime || endedAt)) / 60000);
         if (isSuccess) {
-          const completionMap = { ...completedSetsByExercise, [currentIndex]: completedSetIndices };
-          const localPerformance = Object.fromEntries(Object.entries({
-            ...workoutPerformance,
-            [currentIndex]: activeSetsData,
-          }).map(([exerciseIndex, sets]: [string, any]) => {
-            const completed = completionMap[Number(exerciseIndex)] || new Set<number>();
-            const confirmed=new Set([...(confirmedSetsRef.current[Number(exerciseIndex)]||[]),...Array.from<number>(completed)]);
-            return [exerciseIndex,(sets || []).filter((_: any, setIndex: number) => confirmed.has(setIndex))];
-          }).filter(([, sets]: [string, any]) => sets.length > 0));
-          if (Object.keys(localPerformance).length === 0 && !removedExecution.current.length) {
-            throw new Error('Conclua ao menos uma série antes de salvar esta sessão.');
+          const localPerformance:Record<number,any[]>={};
+          for(const row of completedRows)if(row.exerciseIndex!==undefined){
+            (localPerformance[row.exerciseIndex]??=[]).push({...row.source,weight:row.weight,reps:row.reps,rpe:row.rpe,set_number:row.setNumber,rest_time_actual:row.restActual});
           }
           const savedDashboard=finishGuestWorkout(workoutId, {
             duration_seconds: Math.max(0, Math.round((endedAt - (currentStartTime || endedAt)) / 1000)),
@@ -3460,7 +3480,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
           setFinalWasPartial(forcePartial || !incompleteSummary.complete);
           setWorkoutDuration(finalDuration);
           setFinalDurationMinutes(finalDuration);
-          if (exercises.length) setShowEvolutionModal(true);
+          if (exercises.length) {setFinalChoice("data");setShowEvolutionModal(true)}
           else {
             setIsWorkoutComplete(true);
             setIsFinished(true);
@@ -3536,7 +3556,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
           setWorkoutDuration(finalDuration);
           setFinalDurationMinutes(finalDuration);
           if (exercises.length) {
-            setShowEvolutionModal(true);
+            setFinalChoice("data");setShowEvolutionModal(true);
           } else {
             setIsWorkoutComplete(true);
             setIsFinished(true);
@@ -3574,16 +3594,14 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     }
   };
 
-  const resolveFinalExercises = () => exercises.map((exercise, index) => {
-    const completed = new Set<number>([
-      ...Array.from<number>(completedSetsByExercise[index] || new Set<number>()),
-      ...(index === currentIndex ? Array.from<number>(completedSetIndices) : []),
-    ]);
-    const sets = resolveSavedSets(exercise, workoutPerformance[index] || [], completed);
-    return { ...exercise, sets_json: sets, sets: sets.length,
-      reps: sets[0]?.reps, weight: sets[0]?.weight,
-      rest_time: sets[0]?.rest_time, default_rpe: sets[0]?.rpe };
-  });
+  const resolveFinalExercises=()=>{
+    const rows=exercises.map((exercise,index)=>{
+      const sets=resolveSavedSets(exercise,finalPerformance[index]||[],confirmedForFinal[index]);
+      return {...exercise,sets_json:sets,sets:sets.length,reps:sets[0]?.reps,weight:sets[0]?.weight,rest_time:sets[0]?.rest_time,default_rpe:sets[0]?.rpe};
+    });
+    const preserved=finalSessionOnlyRemoved.current.filter(row=>originalExercises.some(orig=>orig.id===row.id)&&!rows.some(active=>active.id===row.id)).map(row=>originalExercises.find(orig=>orig.id===row.id)!);
+    return preserved.length?preserveTemplateOrder([...rows,...preserved],originalExercises.map(ex=>ex.id)):rows;
+  };
 
   const handleSaveSeparateDestination = async (destination: 'new' | 'data') => {
     setSaving(true);
@@ -3657,8 +3675,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       if (!u) throw new Error("Usuário não autenticado");
 
       const prescriptionRows: { exercise_id: string; sets_json: any[] }[] = [];
-      const templateSequence=prepOrderOnlyRef.current?preserveTemplateOrder(exercises,originalExercises.map(ex=>ex.id)):exercises;
-      const templatePosition=new Map(templateSequence.map((ex,index)=>[ex.id,index]));
+      const templateSequence=prepOrderOnlyRef.current?preserveTemplateOrder(resolveFinalExercises(),originalExercises.map(ex=>ex.id)):resolveFinalExercises();
+      const templatePosition=new Map(templateSequence.map((ex,index)=>[ex.id,index] as const));
       // Keep session-indexed performance while writing original template order.
       for (let index = 0; index < exercises.length; index++) {
         const ex = exercises[index];
@@ -3671,11 +3689,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
         // Resolve individual, non-uniform sets_json. Executed data wins only
         // for sets that were actually completed; untouched sets keep their target.
-        const perfSets = workoutPerformance[index] || [];
-        const completedForExercise = new Set<number>([
-          ...Array.from<number>(completedSetsByExercise[index] || new Set<number>()),
-          ...(index === currentIndex ? Array.from<number>(completedSetIndices) : [])
-        ]);
+        const perfSets = finalPerformance[index] || [];
+        const completedForExercise = confirmedForFinal[index];
         const finalSetsJson = resolveSavedSets(ex, perfSets, completedForExercise);
 
         if (completedForExercise.size) prescriptionRows.push({ exercise_id: ex.exercise_id, sets_json: finalSetsJson });
@@ -3740,7 +3755,6 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
         }
       }
 
-      removedExecution.current.forEach(({ exercise, sets }) => prescriptionRows.push({ exercise_id: exercise.exercise_id, sets_json: sets.map(({ set_number, ...set }: any) => ({ ...set, reps: String(set.reps), rest_time: set.rest_time ?? exercise.rest_time ?? 60 })) }));
       if (prescriptionRows.length) {
         await workoutApi.savePlanExerciseTargets(workoutId, prescriptionRows);
       }
@@ -4014,7 +4028,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
           historyId={historyId!} 
           duration={finalDurationMinutes ?? Math.max(1, Math.round(workoutDuration / 60))}
           exercisesCount={exercises.length}
-          knownVolume={liveTelemetry.volume}
+          knownVolume={finalSavedLogs?volumeKg(finalSavedLogs):finalVolume}
           savedLogs={finalSavedLogs}
           partial={finalWasPartial}
           onDone={() => { resetWorkout(); navigate('dashboard'); }}
@@ -5774,156 +5788,10 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
       <h3 className="text-lg font-bold">{addDraft.exercise.name}</h3><p className="text-sm text-slate-500 mt-1">Adicione ao final desta sessão. A ficha original permanece igual.</p>
       <div className="grid grid-cols-2 gap-3 mt-4">{([{key:'sets',label:'Séries',min:1,max:20,step:1},{key:'reps',label:'Repetições',min:1,max:100,step:1},{key:'weight',label:'Carga (kg)',min:0,max:500,step:'any'},{key:'rest',label:'Descanso (s)',min:0,max:600,step:1}] as const).map(field=><label key={field.key} className="text-xs font-semibold">{field.label}<input aria-label={field.label} type="number" required min={field.min} max={field.max} step={field.step} value={addDraft[field.key]} onChange={event=>setAddDraft(previous=>previous?{...previous,[field.key]:Number(event.target.value)}:null)} className="mt-1 block w-full min-h-11 rounded-xl border border-slate-200 px-3 text-base"/></label>)}</div>
       <div className="flex gap-2 mt-5"><button type="button" onClick={()=>setAddDraft(null)} className="min-h-11 flex-1 rounded-xl border border-slate-200 font-semibold">Cancelar</button><button type="submit" disabled={selectorBusy} className="min-h-11 flex-1 rounded-xl bg-blue-700 text-white font-semibold">Adicionar à sessão</button></div></form></div>}
-      {/* MODAL DE SAÍDA */}
-      <AnimatePresence>
-        {showExitModal && (
-          <div className="fixed inset-0 z-[1300] flex items-center justify-center p-6">
-            <motion.div 
-              initial={{ opacity: 0 }} 
-              animate={{ opacity: 1 }} 
-              exit={{ opacity: 0 }} 
-              onClick={() => {if(!naturalFinishPending)setShowExitModal(false)}} 
-              className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" 
-            />
-            <motion.div role="dialog" aria-modal="true" aria-label={naturalFinishPending?"Escolha de finalização":"Interromper treino"}
-              initial={{ scale: 0.9, opacity: 0, y: 20 }} 
-              animate={{ scale: 1, opacity: 1, y: 0 }} 
-              exit={{ scale: 0.9, opacity: 0, y: 20 }} 
-              className="w-full max-w-sm bg-white rounded-[2.5rem] p-8 shadow-2xl relative z-10 border border-slate-50 overflow-hidden"
-            >
-              <div className="flex flex-col items-center text-center">
-                <div className="w-16 h-16 bg-[#7BA7FF]/10 rounded-full flex items-center justify-center mb-6">
-                  <Target size={32} className="text-[#7BA7FF]" />
-                </div>
-                <h3 className="text-xl font-[1000] text-slate-900 uppercase tracking-tighter mb-2">{naturalFinishPending?"Treino encerrado":"Interromper Treino?"}</h3>
-                <p className="text-sm text-slate-500 font-medium leading-relaxed mb-8">
-                  {incompleteSummary.complete
-                    ? 'Todas as séries foram concluídas. Deseja salvar e encerrar esta sessão?'
-                    : `Sessão parcial: faltam ${incompleteSummary.remainingSets} séries em ${incompleteSummary.incompleteExercises} exercícios. Somente séries concluídas serão salvas.`}
-                </p>
-                {!incompleteSummary.complete && (
-                  <ul className="w-full mb-6 text-left space-y-2 max-h-40 overflow-y-auto" aria-label="Séries pendentes">
-                    {incompleteSummary.details.map((item) => (
-                      <li key={item.name} className="text-xs font-bold text-slate-600 flex justify-between gap-4">
-                        <span>{item.name}</span>
-                        <span className="text-amber-600 whitespace-nowrap">{item.remainingSets} pendente{item.remainingSets === 1 ? '' : 's'}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                
-                <div className="w-full space-y-3">
-                  <button 
-                    onClick={() => finishWorkout(true, naturalFinishPending&&incompleteSummary.complete, !incompleteSummary.complete)}
-                    disabled={finishing || undoBusy || incompleteSummary.completedSets === 0}
-                    className="w-full py-4 bg-[#7BA7FF] text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg shadow-[#7BA7FF]/25 active:scale-95 transition-all flex items-center justify-center gap-2"
-                  >
-                    {finishing
-                      ? <Loader2 className="w-4 h-4 animate-spin" />
-                      : incompleteSummary.complete ? 'Salvar e Sair' : 'Finalizar sessão parcial'}
-                  </button>
-                  <button 
-                    onClick={() => finishWorkout(false)} 
-                    disabled={finishing||undoBusy}
-                    className="w-full py-4 bg-white border border-slate-100 text-slate-400 rounded-2xl font-black text-xs uppercase tracking-widest active:scale-95 transition-all flex items-center justify-center"
-                  >
-                    Descartar
-                  </button>
-                  {lastCompletion&&<button type="button" onClick={()=>void undoLastCompletion()} disabled={saving||undoBusy||isTransitioning||finishing} className="w-full min-h-11 rounded-2xl border border-blue-200 text-blue-700 font-semibold">Desfazer última série</button>}
-                  {!naturalFinishPending&&<button 
-                    onClick={() => setShowExitModal(false)}
-                    className="w-full py-2 text-slate-300 font-black text-[10px] uppercase tracking-widest hover:text-slate-500 transition-colors"
-                  >
-                    Cancelar
-                  </button>}
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* MODAL DE EVOLUÇÃO DA FICHA */}
-      <AnimatePresence>
-        {showEvolutionModal && (
-          <div className="fixed inset-0 z-[1400] flex items-center justify-center p-6">
-            <motion.div 
-              initial={{ opacity: 0 }} 
-              animate={{ opacity: 1 }} 
-              exit={{ opacity: 0 }} 
-              className="absolute inset-0 bg-slate-900/60 backdrop-blur-md" 
-            />
-            <motion.div 
-              initial={{ scale: 0.9, opacity: 0, y: 20 }} 
-              animate={{ scale: 1, opacity: 1, y: 0 }} 
-              exit={{ scale: 0.9, opacity: 0, y: 20 }} 
-              className="w-full max-w-sm bg-white rounded-[2.5rem] p-6 shadow-2xl relative z-10 border border-slate-100/50 max-h-[90dvh] overflow-y-auto"
-            >
-              <div className="flex flex-col items-center text-center">
-                <div className="w-16 h-16 bg-violet-50 border border-violet-100 rounded-full flex items-center justify-center mb-6 shadow-inner relative">
-                  <Sparkles size={28} className="text-violet-600 animate-pulse" />
-                  <span className="absolute -top-1 -right-1 bg-violet-600 text-[8px] font-black uppercase text-white px-2 py-0.5 rounded-full tracking-wider animate-bounce">
-                    Novo
-                  </span>
-                </div>
-                
-                <h3 className="text-xl font-[1000] text-slate-800 tracking-tight leading-6 mb-2">
-                  Como deseja salvar as alterações?
-                </h3>
-                
-                <p className="text-xs text-slate-500 font-semibold leading-relaxed mb-6">
-                  O treino já foi registrado no histórico. Escolha o que deseja manter para os próximos treinos.
-                </p>
-
-                {/* Box de Resumo de Mudanças */}
-                <div className="w-full bg-slate-50 border border-slate-200/50 rounded-3xl p-4 mb-8 text-left space-y-2.5 max-h-[160px] overflow-y-auto custom-scrollbar">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
-                    <Dumbbell size={11} className="text-violet-500" strokeWidth={3} /> Alterações detectadas:
-                  </p>
-                  {sessionDiff.diffs.map((diff, dIdx) => (
-                    <motion.div 
-                      key={dIdx} 
-                      initial={{ opacity: 0, x: -10 }} 
-                      animate={{ opacity: 1, x: 0 }} 
-                      transition={{ delay: dIdx * 0.08 }}
-                      className="flex items-start gap-2 text-slate-700 text-xs font-bold animate-fadeIn"
-                    >
-                      <Check size={14} className="text-violet-500 shrink-0 mt-0.5" strokeWidth={3} />
-                      <span className="leading-tight text-slate-655">{diff}</span>
-                    </motion.div>
-                  ))}
-                </div>
-                
-                <div className="w-full space-y-3">
-                  <button 
-                    onClick={() => handleApplyTemplateEvolution()} 
-                    disabled={saving}
-                    className="w-full py-4 bg-violet-600 hover:bg-violet-700 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl shadow-violet-500/20 active:scale-95 transition-all flex items-center justify-center gap-2 border border-violet-700/10"
-                  >
-                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : "Atualizar ficha"}
-                  </button>
-                  <label className="block text-left text-xs font-semibold text-slate-600">
-                    Nome da nova ficha
-                    <input value={newWorkoutName} onChange={event => setNewWorkoutName(event.target.value)} disabled={saving}
-                      maxLength={100} className="mt-1 w-full rounded-xl border border-slate-200 p-3" />
-                  </label>
-                  <button onClick={() => handleSaveSeparateDestination('new')} disabled={saving || !newWorkoutName.trim()}
-                    className="w-full py-3 rounded-2xl bg-violet-50 text-violet-700 font-bold text-xs">Salvar como nova ficha</button>
-                  <button onClick={() => handleSaveSeparateDestination('data')} disabled={saving}
-                    className="w-full py-3 rounded-2xl bg-slate-100 text-slate-700 font-bold text-xs">Só o histórico, sem mudar a ficha</button>
-                  <p className="text-[11px] text-slate-500">Essa opção não altera a ficha. As séries que você concluiu já estão no histórico. Atualizar ficha muda o plano. Nova ficha cria outra e mantém esta.</p>
-                  <button onClick={() => handleDiscardTemplateEvolution()}
-                    disabled={saving}
-                    className="w-full py-4 bg-white border border-slate-100 hover:bg-slate-50 text-slate-400 hover:text-slate-500 rounded-2xl font-black text-xs uppercase tracking-widest active:scale-95 transition-all flex items-center justify-center"
-                  >
-                    Não salvar alterações
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      {/* Finalization is shared by Classic and Modern; review precedes storage. */}
+      {showExitModal&&!reviewRows&&<EndWorkoutScreen dark={modernDark} title={naturalFinishPending?"Treino encerrado":"Encerrar treino?"} partial={!incompleteSummary.complete} volume={finalVolume} comparison={finalComparison} pending={pendingRows} canSave={completedRows.length>0&&!invalidFinalRows} invalidRows={invalidFinalRows} busy={finishing||undoBusy||saving||isTransitioning} canUndo={!!lastCompletion} canReview={completedRows.length>0&&!invalidFinalRows} onSave={()=>void finishWorkout(true,naturalFinishPending&&incompleteSummary.complete,!incompleteSummary.complete)} onContinue={()=>{setShowExitModal(false);setNaturalFinishPending(false);finishDecisionAt.current=null;try{localStorage.removeItem('kyron:finish-choice:'+historyId)}catch{}}} onUndo={()=>void undoLastCompletion()} onDiscard={()=>void finishWorkout(false)} onReview={()=>setReviewRows(completedRows.map(({key,exerciseName,setNumber,weight,reps,rpe,restActual})=>({key,exerciseName,setNumber,weight,reps,rpe,restActual})))} onRemovePending={removePendingFromFinish}/>}
+      {showExitModal&&reviewRows&&<ReviewWorkoutScreen rows={reviewRows} onSave={reviewConfirmedRows} onBack={()=>setReviewRows(null)} dark={modernDark} busy={finishing}/>}
+      {showEvolutionModal&&<SavedWorkoutScreen dark={modernDark} volume={finalSavedLogs?volumeKg(finalSavedLogs):finalVolume} comparison={finalComparison} diffs={[...computeSessionExerciseDiff(originalExercises,resolveFinalExercises()).diffs,...finalSessionOnlyRemoved.current.map(row=>`${row.exercise_name_snapshot||row.exercise_name||'Exercício'}: removido só do treino de hoje`)]} choice={finalChoice} onChoice={setFinalChoice} newName={newWorkoutName} onName={setNewWorkoutName} busy={saving} onConfirm={()=>finalChoice==='update'?void handleApplyTemplateEvolution():void handleSaveSeparateDestination(finalChoice)}/>}
 
       {/* MODAL PARA SALVAR PADRÕES DE EXERCÍCIO */}
       {removedBackup && !isFinished && !showEvolutionModal && <div className="fixed bottom-28 left-1/2 -translate-x-1/2 z-[250] bg-white shadow-lg rounded-xl p-3 flex gap-3 items-center"><span>Exercício removido</span><button className="text-blue-600 font-bold" onClick={undoRemoval}>Desfazer</button><button aria-label="Fechar aviso" onClick={() => setRemovedBackup(null)}>×</button></div>}

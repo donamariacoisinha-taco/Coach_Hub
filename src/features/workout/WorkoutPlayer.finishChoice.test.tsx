@@ -26,11 +26,12 @@ async function reachFinish(){
  const rest=screen.queryByRole('button',{name:'Pular descanso'});
  if(rest){fireEvent.click(rest);}
  await screen.findByRole('heading',{name:'Treino encerrado'},{timeout:5000});
+ await waitFor(()=>expect((screen.getByRole('button',{name:'Salvar e Sair'}) as HTMLButtonElement).disabled).toBe(false));
  expect(getGuestDashboard().history).toHaveLength(0);
  return w;
 }
 it('última série exige escolha antes de persistir; descartar não cria histórico',async()=>{
- await reachFinish();fireEvent.click(screen.getByRole('button',{name:'Descartar'}));
+ await reachFinish();fireEvent.click(screen.getByRole('button',{name:'Descartar'}));fireEvent.click(screen.getByRole('button',{name:'Confirmar descarte'}));
  await waitFor(()=>expect(mocks.navigate).toHaveBeenCalledWith('dashboard'));expect(getGuestDashboard().history).toHaveLength(0);
 },15000);
 it('salvar grava a sessão exatamente depois da escolha e somente as séries registradas',async()=>{
@@ -43,8 +44,9 @@ it('reabrir o jogador durante a escolha continua sem gravar sessão e mantém a 
  const w=await reachFinish();cleanup();
  render(<WorkoutPlayer workoutId={w.id}/>);
  await screen.findByRole('heading',{name:'Treino encerrado'},{timeout:5000});
+ await waitFor(()=>expect((screen.getByRole('button',{name:'Salvar e Sair'}) as HTMLButtonElement).disabled).toBe(false));
  expect(getGuestDashboard().history).toHaveLength(0);
- fireEvent.click(screen.getByRole('button',{name:'Descartar'}));
+ fireEvent.click(screen.getByRole('button',{name:'Descartar'}));fireEvent.click(screen.getByRole('button',{name:'Confirmar descarte'}));
  await waitFor(()=>expect(mocks.navigate).toHaveBeenCalledWith('dashboard'));
  expect(getGuestDashboard().history).toHaveLength(0);
 },15000);
@@ -57,6 +59,7 @@ it('desfaz a série terminal antes de salvar e permite concluir novamente, sem d
  const finish=await screen.findByRole('button',{name:'Finalizar treino'});await waitFor(()=>expect((finish as HTMLButtonElement).disabled).toBe(false));
  fireEvent.click(finish);const rest=await screen.findByRole('button',{name:'Pular descanso'});fireEvent.click(rest);
  await screen.findByRole('heading',{name:'Treino encerrado'},{timeout:5000});
+ await waitFor(()=>expect((screen.getByRole('button',{name:'Salvar e Sair'}) as HTMLButtonElement).disabled).toBe(false));
  fireEvent.click(screen.getByRole('button',{name:'Salvar e Sair'}));
  await waitFor(()=>expect(getGuestDashboard().history).toHaveLength(1));expect(getGuestDashboard().history[0].workout_sets_logs).toHaveLength(1);
 },20000);
@@ -240,3 +243,58 @@ it('Clássico: resumo único acima das séries acompanha edição, confirmação
  await screen.findByText('Atual (prévia) 240 kg');
  expect(getGuestDashboard().history).toHaveLength(0);
 },20000);
+
+it('substitui A por B, retoma, remove pendência só de hoje, corrige 200 para 220, grava uma vez e preserva a ficha',async()=>{
+ const mk={reps:'10',weight:20,rest_time:60,type:SetType.NORMAL,rpe:8};
+ const w=createGuestWorkout({name:'QA revisão segura',exercises:[
+  {exercise_id:'chest-a',exercise_name:'Supino QA',muscle_group:'Peito',sets:2,reps:'10',weight:20,rest_time:60,sets_json:[mk,mk]},
+  {exercise_id:'demo2',exercise_name:'Agachamento QA',muscle_group:'Pernas',sets:2,reps:'10',weight:20,rest_time:60,sets_json:[mk,mk]}]});
+ render(<WorkoutPlayer workoutId={w.id}/>);
+ fireEvent.click(await screen.findByRole('button',{name:'Substituir exercício'}));fireEvent.click(await screen.findByRole('button',{name:'Selecionar Supino inclinado QA'}));
+ await waitFor(()=>expect(useWorkoutStore.getState().exercises[0]?.exercise_id).toBe('chest-b'));
+ await waitFor(()=>expect(useWorkoutStore.getState().historyId).toBeTruthy());
+ // Replacement uses its own history/default; actual values are entered via real controls.
+ const up=await screen.findByRole('button',{name:'Aumentar carga em 2 kg'});
+ await waitFor(()=>expect((up as HTMLButtonElement).disabled).toBe(false));
+ const current=Number(useWorkoutStore.getState().exercises[0].sets_json?.[0]?.weight||0);
+ for(let i=current;i<20;i+=2)fireEvent.click(up);
+ const down=screen.getByRole('button',{name:'Reduzir repetições'});const reps=Number(useWorkoutStore.getState().exercises[0].sets_json?.[0]?.reps||12);
+ for(let i=reps;i>10;i--)fireEvent.click(down);
+ expect(useWorkoutStore.getState().exercises[0].sets_json?.[0]).toMatchObject({weight:20,reps:'10'});
+ fireEvent.click(screen.getByRole('button',{name:'Concluir série'}));
+ await screen.findByRole('button',{name:'Desfazer última série'});
+ const historyId=useWorkoutStore.getState().historyId;
+ const key='workout_continuity_state_'+historyId;
+ await waitFor(()=>expect(JSON.parse(localStorage.getItem(key)||'{}').completedSetsByExercise['0']).toEqual([0]));
+ cleanup();useWorkoutStore.getState().resetWorkout();
+ render(<WorkoutPlayer workoutId={w.id}/>);
+ await screen.findByRole('button',{name:'Desfazer última série'});
+ expect(useWorkoutStore.getState().historyId).toBe(historyId);
+ fireEvent.click(await screen.findByRole('button',{name:'Sair ou encerrar treino'}));
+ await screen.findByRole('heading',{name:'Encerrar treino?'});
+ expect(screen.getByTestId('final-volume').textContent).toBe('200 kg');
+ fireEvent.click(screen.getByRole('button',{name:'Remover séries pendentes de Agachamento QA do treino de hoje'}));
+ await waitFor(()=>expect(useWorkoutStore.getState().exercises.map(e=>e.exercise_id)).toEqual(['chest-b']));
+ expect(screen.getByTestId('final-volume').textContent).toBe('200 kg');
+ fireEvent.click(screen.getByRole('button',{name:'Revisar séries concluídas'}));
+ const field=await screen.findByRole('spinbutton',{name:'Supino inclinado QA série 1: Carga (kg)'});
+ fireEvent.change(field,{target:{value:'22'}});
+ expect(screen.getByTestId('review-volume').textContent).toBe('220 kg');
+ fireEvent.click(screen.getByRole('button',{name:'Salvar correções'}));
+ expect(screen.getByTestId('final-volume').textContent).toBe('220 kg');
+ expect(getGuestDashboard().history).toHaveLength(0);
+ fireEvent.click(screen.getByRole('button',{name:'Finalizar sessão parcial'}));
+ await screen.findByRole('heading',{name:'Treino registrado'});
+ expect(screen.getByTestId('final-volume').textContent).toBe('220 kg');
+ expect((screen.getByRole('radio',{name:/Manter apenas no histórico/}) as HTMLInputElement).checked).toBe(true);
+ fireEvent.click(screen.getByRole('button',{name:'Confirmar escolha'}));
+ await waitFor(()=>expect(getGuestDashboard().history).toHaveLength(1));
+ const entry=getGuestDashboard().history[0];
+ expect(entry.partial).toBe(true);expect(entry.total_volume).toBe(220);expect(entry.workout_sets_logs).toHaveLength(1);
+ expect(entry.workout_sets_logs[0]).toMatchObject({exercise_id:'chest-b',set_number:1,weight_achieved:22,reps_achieved:10});
+ expect(getGuestDashboard().workouts.find((x:any)=>x.id===w.id)?.exercises.map((e:any)=>e.exercise_id)).toEqual(['chest-a','demo2']);
+ cleanup();useWorkoutStore.getState().resetWorkout();render(<WorkoutPlayer workoutId={w.id}/>);
+ await screen.findByRole('button',{name:'Substituir exercício'});
+ expect(getGuestDashboard().history).toHaveLength(1);
+ expect(getGuestDashboard().history[0].workout_sets_logs).toHaveLength(1);
+},25000);

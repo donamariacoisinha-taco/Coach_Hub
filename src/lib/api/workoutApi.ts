@@ -1098,17 +1098,20 @@ export const workoutApi = {
 
     const write = async () => {
       currentPayload = rowForTable('workout_sets_log', currentPayload);
+      if (!currentPayload.user_id || !currentPayload.history_id || !currentPayload.exercise_id || !Number.isInteger(Number(currentPayload.set_number)) || Number(currentPayload.set_number) < 1) return {error:{message:'Identidade da série inválida; registro não alterado.'}};
       const existing = await supabase.from('workout_sets_log').select('id')
         .eq('history_id', currentPayload.history_id)
+        .eq('user_id', currentPayload.user_id)
         .eq('exercise_id', currentPayload.exercise_id)
         .eq('set_number', currentPayload.set_number)
         .order('created_at', { ascending: false })
-        .limit(1);
+        .limit(2);
       if (existing.error) return existing;
+      if ((existing.data?.length || 0) > 1) return {error:{message:'Há séries duplicadas com a mesma identidade; registro não alterado.'}};
       const existingId = existing.data?.[0]?.id;
       if (existingId) {
         const { created_at: _createdAt, ...updates } = currentPayload;
-        return supabase.from('workout_sets_log').update(updates).eq('id', existingId);
+        return supabase.from('workout_sets_log').update(updates).eq('id', existingId).eq('user_id', currentPayload.user_id).eq('history_id',currentPayload.history_id);
       }
       return supabase.from('workout_sets_log').insert([currentPayload]);
     };

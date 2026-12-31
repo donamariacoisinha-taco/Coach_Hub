@@ -611,14 +611,16 @@ export const finishGuestWorkout = (workoutId: string, result: Record<string, any
     (sets || []).map((set: any, setIndex: number) => ({
       exercise_id: (result.exercises || workout?.exercises)?.[Number(exerciseIndex)]?.exercise_id,
       exercise_name: (result.exercises || workout?.exercises)?.[Number(exerciseIndex)]?.exercise_name_snapshot,
-      set_number: setIndex + 1,
+      set_number: Number.isInteger(set.set_number)&&set.set_number>0?set.set_number:setIndex + 1,
       weight_achieved: Number(set.weight || 0),
       reps_achieved: Number(set.reps || 0),
       rpe: Number(set.rpe || 0),
       rest_time: Number(set.rest_time || 0),
+      rest_time_actual: set.rest_time_actual ?? null,
+      notes: set.note || null,
     }))
   );
-  (result.removedExecution || []).forEach(({ exercise, sets }: any) => sets.forEach((set: any) => workoutSetsLogs.push({ exercise_id: exercise.exercise_id, exercise_name: exercise.exercise_name, set_number: set.set_number, weight_achieved: Number(set.weight), reps_achieved: Number(set.reps), rpe: Number(set.rpe), rest_time: Number(set.rest_time || 0) })));
+  (result.removedExecution || []).forEach(({ exercise, sets }: any) => sets.forEach((set: any) => workoutSetsLogs.push({ exercise_id: exercise.exercise_id, exercise_name: exercise.exercise_name, set_number: set.set_number, weight_achieved: Number(set.weight), reps_achieved: Number(set.reps), rpe: Number(set.rpe), rest_time: Number(set.rest_time || 0), rest_time_actual: set.rest_time_actual ?? null, notes:set.note||null })));
   const totalVolume = workoutSetsLogs.reduce((sum: number, set: any) =>
     sum + set.weight_achieved * set.reps_achieved, 0);
   const durationMinutes = result.duration_seconds !== undefined
@@ -662,6 +664,7 @@ export const updateGuestSessionSet = (
   if (idx === -1) return;
   logs[idx] = { ...logs[idx], ...updates };
   entry.workout_sets_logs = logs;
+  entry.total_volume=logs.reduce((sum:number,log:any)=>sum+Math.max(0,Number(log.weight_achieved)||0)*Math.max(0,Number(log.reps_achieved)||0),0);
   localStorage.setItem(GUEST_DASHBOARD_KEY, JSON.stringify(dashboard));
   localStorage.setItem(`rubi_dashboard_cache_${GUEST_USER_ID}`, JSON.stringify(dashboard));
 };
