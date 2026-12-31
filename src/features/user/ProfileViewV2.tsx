@@ -1,3 +1,4 @@
+import DashboardAppearancePicker from '../dashboard/DashboardAppearancePicker';
 import React, { useEffect, useState, useRef } from 'react';
 import { useUserStore } from '../../store/userStore';
 import { useAuthStore } from '../../store/authStore';
@@ -625,6 +626,8 @@ export default function ProfileViewV2({ ownerId }: { ownerId?: string } = {}) {
           </button>
         </div>
       </div>
+
+      <div className="max-w-md mx-auto px-6 pt-4 relative z-10"><DashboardAppearancePicker owner={expectedOwner}/></div>
 
       {/* Install shortcut within Identity; no misleading installation claims. */}
       <div className="max-w-md mx-auto px-6 pt-4 relative z-10">

@@ -3,7 +3,7 @@ import { WorkoutCategory, UserProfile, WorkoutFolder, WorkoutHistory } from '../
 import { authApi, isGuestSession, GUEST_USER_ID } from '../../lib/api/authApi';
 import { workoutApi } from '../../lib/api/workoutApi';
 import { useNavigation } from '../../navigation/navigation';
-import { MoreVertical, Plus, Flame, Play, Layers3, TrendingUp, FileText, Edit2, Trash2, Dumbbell, Copy, Calendar, Award, Compass, Heart, FolderPlus, Globe, RefreshCw } from 'lucide-react';
+import { MoreVertical, Plus, Flame, Play, Layers3, TrendingUp, FileText, Edit2, Trash2, Dumbbell, Copy, Calendar, Award, Compass, Heart, FolderPlus, Globe, RefreshCw, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ScreenState } from '../../components/ui/ScreenState';
 import { DashboardSkeleton } from '../../components/ui/Skeleton';
@@ -37,8 +37,14 @@ import { playHapticFeedback } from '../../services/athleteMemoryEngine';
 import { buildCalendarDays, buildEmotionalGuidance } from './dashboardDayState';
 import { profileDaysPerWeek } from '../../domain/profile/weeklyFrequency';
 import { getWorkoutCardAvgDuration, getWorkoutCardEvolutionInsight } from './workoutCardInsights';
+import { DashboardHomeModes, DashboardSectionHeader, EditorialCalendar, GuidedSecondary } from './DashboardExperience';
+import { useDashboardAppearance, type DashboardSection } from './dashboardPreferences';
+import './dashboardExperience.css';
 
-const Dashboard: React.FC<{ ownerId: string; initialFolderId?: string | null }> = ({ ownerId, initialFolderId }) => {
+const Dashboard: React.FC<{ ownerId: string; initialFolderId?: string | null; section?: DashboardSection }> = ({ ownerId, initialFolderId, section: requestedSection }) => {
+  const section=requestedSection==='guided'||requestedSection==='muscle'?requestedSection:initialFolderId?'muscle':'home';
+  const {style,dark}=useDashboardAppearance(ownerId);
+  const isEditorial=style==='C';
   const { navigate } = useNavigation();
   const { showError, showSuccess } = useErrorHandler();
   const prefetch = usePrefetch();
@@ -75,11 +81,16 @@ const Dashboard: React.FC<{ ownerId: string; initialFolderId?: string | null }> 
   }, [activeFolderId]);
   const [activeTab, setActiveTab] = useState<'protocols' | 'evolution' | 'premium'>('protocols');
   const workoutPickerHeading = useRef<HTMLHeadingElement>(null);
+  const dashboardStart=useRef<HTMLDivElement>(null);
+  const calendarAnchor=useRef<HTMLDivElement>(null);
+  const activeContent=useRef<HTMLDivElement>(null);
+  useEffect(()=>{setActiveTab('protocols');dashboardStart.current?.scrollIntoView?.({block:'start'});},[section]);
   const openWorkoutPicker = () => {
+    if(section!=='muscle'){navigate('dashboard',{dashboardSection:'muscle'});return;}
     setActiveTab('protocols');
     requestAnimationFrame(() => {
       workoutPickerHeading.current?.focus({ preventScroll: true });
-      workoutPickerHeading.current?.scrollIntoView({ block: 'start' });
+      workoutPickerHeading.current?.scrollIntoView?.({ block: 'start' });
     });
   };
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
@@ -571,7 +582,7 @@ const Dashboard: React.FC<{ ownerId: string; initialFolderId?: string | null }> 
     nextMonday.setDate(nextMonday.getDate() + 7);
     const completedDays = new Set(
       history.filter(h => {
-        if (!h.completed_at) return false;
+        if (!h.completed_at || h.partial) return false;
         const completed = new Date(h.completed_at);
         return !Number.isNaN(completed.getTime()) && completed >= monday && completed < nextMonday && completed <= now;
       }).map(h => new Date(h.completed_at!).toLocaleDateString('en-CA'))
@@ -581,13 +592,13 @@ const Dashboard: React.FC<{ ownerId: string; initialFolderId?: string | null }> 
 
   return (
     <div 
-      className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-32 relative overflow-hidden"
+      className="dash-experience min-h-screen pb-32 relative overflow-hidden" data-dashboard-style={style} data-dashboard-dark={dark} data-dashboard-section={section}
       onClick={() => setActiveMenuId(null)}
     >
       {/* Ondas leves da identidade Kyron OS, decorativas e sem bloquear interação */}
-      <div className="absolute inset-x-0 top-0 h-[295px] opacity-80 pointer-events-none z-0 bg-[url('/brand/kyron-dashboard-waves.svg')] bg-top bg-cover bg-no-repeat" aria-hidden="true" />
+      <div className="dash-waves absolute inset-x-0 top-0 h-[195px] opacity-80 pointer-events-none z-0 bg-[url('/brand/kyron-dashboard-waves.svg')] bg-top bg-cover bg-no-repeat" aria-hidden="true" />
 
-      <div className="max-w-md mx-auto px-6 pt-12 relative z-10">
+      <div ref={dashboardStart} className="dash-inner mx-auto relative z-10">
         
         <div className="mb-5 flex items-center justify-between border-b border-blue-100/40 pb-4" aria-label="Identidade KYRON OS">
           <span className="flex items-center gap-2">
@@ -598,7 +609,7 @@ const Dashboard: React.FC<{ ownerId: string; initialFolderId?: string | null }> 
         </div>
 
         {/* PREMIUM ADAPTIVE HEADER */}
-        <header className="mb-6">
+        {section==='home'&&<header className="mb-4">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <button 
@@ -702,50 +713,23 @@ const Dashboard: React.FC<{ ownerId: string; initialFolderId?: string | null }> 
                 </div>
               </motion.button>
 
-              {/* Discovery Tooltip */}
-              <AnimatePresence>
-                {showDiscoveryTooltip && (
-                  <motion.div 
-                    initial={{ opacity: 0, scale: 0.9, y: 10 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.9, y: 10 }}
-                    transition={{ type: "spring", damping: 15 }}
-                    className="absolute right-0 top-14 z-[50] w-[210px] bg-slate-900 border border-slate-800 text-white p-3 rounded-2xl shadow-xl flex flex-col items-start gap-1 font-sans cursor-pointer"
-                    onClick={() => {
-                      try {
-                        playHapticFeedback('light');
-                      } catch (e) {
-                        console.warn(e);
-                      }
-                      if (typeof window !== 'undefined') {
-                        localStorage.setItem('eke_discovered', 'true');
-                      }
-                      setShowDiscoveryTooltip(false);
-                      setShowMagicModal(true);
-                    }}
-                  >
-                    <div className="flex items-center gap-1.5 text-indigo-300">
-                      <Sparkles size={11} className="text-[#7BA7FF]" />
-                      <span className="text-[9px] font-black uppercase tracking-widest">KYRON OS Engine</span>
-                    </div>
-                    <p className="text-[10px] font-bold text-slate-100 tracking-tight leading-tight mt-1">
-                      ✨ Descubra exercícios ideais para o seu objetivo
-                    </p>
-                    <span className="text-[8px] font-normal text-slate-400 mt-1">
-                      Toque para iniciar
-                    </span>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {/* Discovery guidance occupies normal flow below the header. */}
             </div>
           </div>
-        </header>
+        </header>}
+        {section==='home'&&showDiscoveryTooltip&&<button type="button" className="dash-discovery-hint" onClick={()=>{
+          try {playHapticFeedback('light');} catch {}
+          try {localStorage.setItem('eke_discovered','true');} catch {}
+          setShowDiscoveryTooltip(false);setShowMagicModal(true);
+        }}><Sparkles size={16}/><span>Descubra exercícios ideais para seu objetivo</span><ChevronRight size={16}/></button>}
+        {section!=='home'&&<DashboardSectionHeader section={section} navigate={navigate}/>}
+        {section==='home'&&isEditorial&&<div><p className="dash-editorial-date">Hoje · {localizedDateStr}</p><h1 className="dash-editorial-title">Seu ritmo.<br/>Sua evolução.</h1></div>}
 
         {openSession && (
-          <section aria-label="Treino em andamento" className="mb-4 rounded-[24px] border border-amber-200 bg-amber-50 p-4 text-slate-900">
-            <p className="text-sm font-bold">{partialSessionBanner(openSession.updated_at || openSession.start_time)}: Retomar/Descartar</p>
+          <section aria-label="Treino em andamento" className={isEditorial?"dash-hero mb-4":"mb-4 rounded-[24px] border border-amber-200 bg-amber-50 p-4 text-slate-900"} data-editorial={isEditorial}>
+            <p className="dash-hero-kicker text-sm font-bold">{partialSessionBanner(openSession.updated_at || openSession.start_time)}: Retomar/Descartar</p>{isEditorial&&<h2 className="my-3 text-2xl font-black">{workouts.find(w=>w.id===openSession.workout_id)?.name||"Treino em andamento"}</h2>}
             <div className="mt-3 flex gap-2">
-              <button type="button" onClick={() => {cacheStore.clear('workout_init_'+openSession.workout_id);navigate('workout', { id: openSession.workout_id });}} className="rounded-xl bg-[#7BA7FF] px-4 py-3 text-sm font-black text-white">Retomar</button>
+              <button type="button" onClick={() => {cacheStore.clear('workout_init_'+openSession.workout_id);navigate('workout', { id: openSession.workout_id });}} className={isEditorial?"dash-primary flex-1":"rounded-xl bg-blue-700 px-4 py-3 text-sm font-black text-white"}>Retomar</button>
               <button type="button" onClick={async () => {
                 try{
                   if(!isGuestMode){
@@ -770,50 +754,29 @@ const Dashboard: React.FC<{ ownerId: string; initialFolderId?: string | null }> 
             </div>
           </section>
         )}
-        {/* Start with today’s workout; weekly summaries come after the active tab. */}
-        <section aria-label="Treino de hoje" className="mb-4 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#f3f8ff] via-[#e9f2ff] to-[#dceaff] border border-[#d7e6fb] p-5 text-slate-900 shadow-sm relative">
-          <div className="absolute -right-12 -top-16 h-48 w-48 rounded-full bg-sky-200/40 blur-3xl pointer-events-none" />
+        {/* The suggested and resumable workouts retain their existing actions. */}
+        {!openSession&&(section==='home'||section==='muscle'&&isEditorial)&&<section aria-label="Treino de hoje" data-editorial={isEditorial} className="dash-hero mb-4 overflow-hidden relative">
           <div className="relative">
-            <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#4b7fbd]">TREINO DE HOJE</p>
-            <h2 className="mt-3 text-[27px] font-black leading-tight">{suggestedWorkout?.name || nextAction?.title || 'Seu próximo treino'}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">{nextAction?.description || 'Escolha seu próximo treino para continuar evoluindo.'}</p>
-            <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold">
-              {suggestedWorkoutAvgDuration != null && <span className="rounded-xl border border-blue-100 bg-white/75 px-3 py-2 text-slate-700">{suggestedWorkoutAvgDuration} min em média</span>}
-              {suggestedWorkoutExercisesCount != null && <span className="rounded-xl border border-blue-100 bg-white/75 px-3 py-2 text-slate-700">{suggestedWorkoutExercisesCount} exercícios</span>}
-            </div>
-            {suggestedWorkout ? (
-              <button type="button" onClick={() => startWorkoutSession(suggestedWorkout.id)} className="mt-5 w-full rounded-2xl bg-[#7BA7FF] px-4 py-4 text-base font-black text-white shadow-lg active:scale-[0.98] transition-transform">Iniciar treino</button>
-            ) : !trainingContext?.completedToday ? (
-              <button type="button" onClick={openWorkoutPicker} className="mt-5 w-full rounded-2xl bg-[#7BA7FF] px-4 py-4 text-base font-black text-white">Escolher treino</button>
-            ) : null}
+            <p className="dash-hero-kicker">TREINO DE HOJE</p>
+            <h2 className="mt-2 text-[27px] font-black leading-tight break-words">{suggestedWorkout?.name || nextAction?.title || 'Seu próximo treino'}</h2>
+            <p className="dash-hero-sub mt-2 text-sm leading-relaxed">{history.some(h=>h.completed_at)?(nextAction?.description||'Escolha seu próximo treino para continuar evoluindo.'):'Escolha seu próximo treino para continuar evoluindo.'}</p>
+            {(suggestedWorkoutAvgDuration!=null||suggestedWorkoutExercisesCount!=null)&&<div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
+              {suggestedWorkoutAvgDuration != null && <span>{suggestedWorkoutAvgDuration} min em média</span>}
+              {suggestedWorkoutExercisesCount != null && <span>{suggestedWorkoutExercisesCount} exercícios</span>}
+            </div>}
+            {suggestedWorkout ? <button type="button" onClick={() => startWorkoutSession(suggestedWorkout.id)} className="dash-primary mt-3"><Play size={17}/>Iniciar treino</button> : !trainingContext?.completedToday ? <button type="button" onClick={openWorkoutPicker} className="dash-primary mt-3">Escolher treino</button> : null}
           </div>
-        </section>
-        <button type="button" onClick={() => navigate('hybrid15')} className="mb-4 flex w-full min-w-0 items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-white px-4 py-3 text-left shadow-sm focus-visible:outline-2 focus-visible:outline-blue-600">
-          <span className="min-w-0"><span className="block text-sm font-bold text-slate-900">Híbrido 15 — Calistenia + HIIT</span><span className="block text-xs text-slate-600">15 min · Iniciante · Sem impacto</span></span>
-          <span className="shrink-0 text-xs font-semibold text-blue-700">Ver programa</span>
-        </button>
-        <button type="button" onClick={() => navigate('hiit15')} className="mb-4 flex w-full min-w-0 items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-white px-4 py-3 text-left shadow-sm focus-visible:outline-2 focus-visible:outline-blue-600">
-          <span className="min-w-0"><span className="block text-sm font-bold text-slate-900">HIIT 15 — Cardio Intenso</span><span className="block text-xs text-slate-600">15 min · 3 intensidades · Ficha editável</span></span>
-          <span className="shrink-0 text-xs font-semibold text-blue-700">Ver programa</span>
-        </button>
-        <button type="button" onClick={() => navigate('funcional15')} className="mb-4 flex w-full min-w-0 items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-white px-4 py-3 text-left shadow-sm focus-visible:outline-2 focus-visible:outline-blue-600">
-          <span className="min-w-0"><span className="block text-sm font-bold text-slate-900">Funcional 15 — Corpo inteiro</span><span className="block text-xs text-slate-600">15 min de circuito · 25 min total · 3 intensidades</span></span>
-          <span className="shrink-0 text-xs font-semibold text-blue-700">Ver programa</span>
-        </button>
-        <button type="button" onClick={() => navigate('gymplan15')} className="mb-4 flex w-full min-w-0 items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-white px-4 py-3 text-left shadow-sm focus-visible:outline-2 focus-visible:outline-blue-600">
-          <span className="min-w-0"><span className="block text-sm font-bold text-slate-900">GymPlan 15 — Força e mobilidade</span><span className="block text-xs text-slate-600">15 min total · Halteres leves · Vídeos GymPlan CC0</span></span>
-          <span className="shrink-0 text-xs font-semibold text-blue-700">Ver programa</span>
-        </button>
-        <button type="button" onClick={() => navigate('garmin15')} className="mb-4 flex w-full min-w-0 items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-white px-4 py-3 text-left shadow-sm focus-visible:outline-2 focus-visible:outline-blue-600">
-          <span><span className="block text-sm font-bold text-slate-900">Garmin</span><span className="block text-xs text-slate-600">2 voltas · 7 exercícios · 15 min</span></span><span className="text-xs font-semibold text-blue-700">Ver programa</span>
-        </button>
-        <nav aria-label="Acessos rápidos" className="mb-6 grid grid-cols-4 gap-2">
+        </section>}
+        {section==='home'&&isEditorial&&<EditorialCalendar days={calendarDays} onCalendar={()=>{setActiveTab('protocols');requestAnimationFrame(()=>calendarAnchor.current?.scrollIntoView?.({block:'start'}))}}/>}
+        {section==='home'&&<DashboardHomeModes style={style} navigate={navigate} workouts={workouts} start={startWorkoutSession} loading={status==='loading'} unavailable={status==='error'&&!data}/>}
+        {section==='guided'&&<GuidedSecondary navigate={navigate}/>}
+        {section!=='guided'&&<nav aria-label="Acessos rápidos" className="mb-6 grid grid-cols-4 gap-2">
           {([
             { id: 'protocols', label: 'Protocolos', Icon: Layers3 },
             { id: 'evolution', label: 'Evolução', Icon: TrendingUp },
             { id: 'premium', label: 'Premium', Icon: Crown },
           ] as const).map(({ id, label, Icon }) => (
-            <button key={id} type="button" aria-pressed={activeTab === id} onClick={() => setActiveTab(id)}
+            <button key={id} type="button" aria-pressed={activeTab === id} onClick={() => {if(id==='protocols'){openWorkoutPicker();return;}setActiveTab(id);requestAnimationFrame(()=>activeContent.current?.scrollIntoView?.({block:'start'}));}}
               className={`flex min-h-16 min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border px-1 py-2 text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${activeTab === id ? 'border-blue-300 bg-blue-100 text-blue-950 ring-1 ring-inset ring-blue-300' : 'border-blue-100 bg-blue-50 text-slate-800'}`}>
               <Icon size={21} strokeWidth={2} aria-hidden="true" />{label}
             </button>
@@ -822,8 +785,9 @@ const Dashboard: React.FC<{ ownerId: string; initialFolderId?: string | null }> 
             className="flex min-h-16 min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border border-blue-100 bg-blue-50 px-1 py-2 text-[11px] font-semibold text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
             <FileText size={21} strokeWidth={2} aria-hidden="true" />Fichas
           </button>
-        </nav>
+        </nav>}
 
+        {section!=='guided'&&<div ref={activeContent} data-dashboard-legacy>
         {activeTab === 'premium' ? (
           <PremiumLibraryV3 
             profile={profile || null} 
@@ -834,11 +798,11 @@ const Dashboard: React.FC<{ ownerId: string; initialFolderId?: string | null }> 
         ) : activeTab === 'protocols' ? (
           <>
 
-            {/* PROTOCOLS SECTIONS */}
-            <section className="space-y-4">
+            {/* Full personal workout management, including folders, editing and import. */}
+            {section==='muscle'&&<section className="space-y-4">
               <div className="flex items-center justify-between px-1">
-                <h2 ref={workoutPickerHeading} tabIndex={-1} className="scroll-mt-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.25em]">
-                  Seus Protocolos
+                <h2 ref={workoutPickerHeading} tabIndex={-1} className="scroll-mt-4 text-xl font-extrabold tracking-tight text-slate-900">
+                  Minhas fichas
                 </h2>
                 <div className="flex items-center gap-2">
                   <button 
@@ -848,9 +812,9 @@ const Dashboard: React.FC<{ ownerId: string; initialFolderId?: string | null }> 
                       if (!user) return null;
                       return workoutApi.getWorkoutEditorData(user.id);
                     })}
-                    className="flex items-center gap-2 text-indigo-400 hover:text-indigo-500 transition-colors bg-white hover:bg-indigo-50/50 py-1.5 px-3.5 rounded-full border border-slate-100 shadow-[0_2px_6px_rgba(0,0,0,0.01)] cursor-pointer"
+                    className="flex min-h-11 items-center gap-2 text-blue-700 hover:text-blue-800 transition-colors bg-white py-1.5 px-3 rounded-xl border border-slate-100 cursor-pointer"
                   >
-                    <span className="text-[9.5px] font-black uppercase tracking-wider">Criar Nova</span>
+                    <span className="text-xs font-bold">Criar ficha</span>
                     <Plus size={14} strokeWidth={2.5} />
                   </button>
                 </div>
@@ -1043,7 +1007,7 @@ const Dashboard: React.FC<{ ownerId: string; initialFolderId?: string | null }> 
                             stiffness: 180,
                             damping: 22
                           }}
-                          className="w-full flex flex-col justify-between p-5 rounded-[1.75rem] bg-white/75 backdrop-blur-xl border border-white/40 hover:border-slate-200 transition-all cursor-pointer shadow-[0_10px_30px_rgba(15,23,42,0.04)] text-left h-auto min-h-[130px]"
+                          className="dash-ficha-card w-full flex flex-col justify-between p-5 rounded-[1.75rem] bg-white/75 backdrop-blur-xl border border-white/40 hover:border-slate-200 transition-all cursor-pointer shadow-[0_10px_30px_rgba(15,23,42,0.04)] text-left h-auto min-h-[130px]"
                         >
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-3 mb-1">
@@ -1115,11 +1079,12 @@ const Dashboard: React.FC<{ ownerId: string; initialFolderId?: string | null }> 
                                     e.stopPropagation();
                                     startWorkoutSession(workout.id);
                                   }}
-                                  className="flex items-center gap-1.5 text-[9.5px] font-black text-[#7BA7FF] uppercase tracking-widest bg-[#7BA7FF]/8 hover:bg-[#7BA7FF]/15 px-3 py-1.5 rounded-full transition-all"
+                                  className="dash-start-ficha flex items-center gap-1.5 text-[11px] font-bold text-blue-700 px-3 py-1.5 rounded-xl transition-all"
                                 >
                                   <Play size={10} fill="currentColor" />
-                                  <span>Iniciar</span>
+                                  <span>{isEditorial?'Abrir ficha':'Iniciar'}</span>
                                 </button>
+                                {isEditorial&&<button type="button" onClick={e=>{e.stopPropagation();navigate('editor',{id:workout.id})}} className="dash-edit-ficha px-2 text-xs font-bold text-blue-700" aria-label={'Editar '+workout.name}>Editar</button>}
                               </div>
                               <div className="flex items-center gap-1">
                                 <button 
@@ -1256,10 +1221,10 @@ const Dashboard: React.FC<{ ownerId: string; initialFolderId?: string | null }> 
                   })}
                 </ScreenState>
               </div>
-            </section>
+            </section>}
 
             {/* Context after the workout list. */}
-            <div className="mt-4 space-y-6">
+            <div ref={calendarAnchor} className="mt-4 space-y-6">
               <div className="flex items-center justify-between">
                 <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.15em] leading-none flex items-center gap-1.5 ml-1">
                   <Calendar size={12} className="text-slate-400" />
@@ -1271,7 +1236,7 @@ const Dashboard: React.FC<{ ownerId: string; initialFolderId?: string | null }> 
               </div>
 
               {/* EDITORIAL CALENDAR STRIP PILLS */}
-              <div className="flex items-center justify-between gap-2.5 bg-white/70 backdrop-blur-xl p-2 rounded-[2rem] border border-white/50 overflow-x-auto no-scrollbar">
+              {!(section==='home'&&isEditorial)&&<div className="flex items-center justify-between gap-2.5 bg-white/70 backdrop-blur-xl p-2 rounded-[2rem] border border-white/50 overflow-x-auto no-scrollbar">
                 {calendarDays.map((day) => {
                   let cellClass = "bg-white/40 border-transparent text-slate-400 hover:bg-white/90";
                   let indicatorLabel = null;
@@ -1321,7 +1286,7 @@ const Dashboard: React.FC<{ ownerId: string; initialFolderId?: string | null }> 
                     </motion.div>
                   );
                 })}
-              </div>
+              </div>}
 
               {calendarDays.some(day => day.state === 'partial') && (
                 <div className="flex items-center gap-2 -mt-3 ml-1">
@@ -1394,6 +1359,7 @@ const Dashboard: React.FC<{ ownerId: string; initialFolderId?: string | null }> 
             <p className="mt-1 text-xs leading-relaxed text-slate-500">{weeklyGoal == null ? 'A frequência semanal ainda não está no perfil.' : weeklyCompleted >= weeklyGoal ? 'Você já atingiu sua meta de dias de treino.' : `Faltam ${Math.max(0, weeklyGoal - weeklyCompleted)} dias de treino para sua meta.`}</p>
           </section>
         </div>
+        </div>}
 
         <MagicBuildModal 
             isOpen={showMagicModal}
