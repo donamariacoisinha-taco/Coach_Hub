@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useUserStore } from '../../store/userStore';
 import { useAuthStore } from '../../store/authStore';
 import { profileApi } from '../../lib/api/profileApi';
-import { authApi, isGuestSession } from '../../lib/api/authApi';
+import { authApi, GUEST_USER_ID, isGuestSession } from '../../lib/api/authApi';
 import { cloudinaryService } from '../../services/cloudinaryService';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -82,11 +82,13 @@ interface CheckInLog {
   hydration: boolean;
 }
 
-export default function ProfileViewV2() {
+export default function ProfileViewV2({ ownerId }: { ownerId?: string } = {}) {
   const { profile: storeProfile, setProfile, updateProfile, loading: storeLoading } = useUserStore();
-  const { logout } = useAuthStore();
+  const { logout, session } = useAuthStore();
+  const expectedOwner = ownerId || session?.user?.id || null;
+  const isCurrentOwner = (id: string) => useAuthStore.getState().session?.user?.id === id;
   const { goBack, navigate } = useNavigation();
-  const isGuestMode = Boolean(localStorage.getItem('kyron_guest_session'));
+  const isGuestMode = expectedOwner === GUEST_USER_ID;
 
   // Browser-managed PWA installation is only available when the browser offers it.
   const installPromptRef = useRef<any>(null);
@@ -140,7 +142,7 @@ export default function ProfileViewV2() {
 
   // Local safety loader and session indicator
   const [localLoading, setLocalLoading] = useState(true);
-  const [userIdRef, setUserIdRef] = useState<string>('local_athlete');
+  const [userIdRef, setUserIdRef] = useState<string>(expectedOwner || 'local_athlete');
 
   // Local Form States
   const [name, setName] = useState('');
@@ -225,12 +227,11 @@ export default function ProfileViewV2() {
   };
 
   // Let's have a fallback profile in case the server is offline or slow
-  const getFallbackProfile = (): any => {
-    const cached = localStorage.getItem(`rubi_cached_profile_${userIdRef}`);
+  const getFallbackProfile = (id = expectedOwner || userIdRef): any => {
+    const cached = localStorage.getItem(`rubi_cached_profile_${id}`);
     if (cached) {
       try {
         return {
-          id: userIdRef,
           name: 'Atleta Rubi',
           full_name: 'Atleta Rubi',
           goal: 'Hipertrofia',
@@ -244,12 +245,13 @@ export default function ProfileViewV2() {
           workout_streak: 3,
           workouts_completed: 6,
           avatar_url: '',
-          ...JSON.parse(cached)
+          ...JSON.parse(cached),
+          id
         };
       } catch (e) {}
     }
     return {
-      id: userIdRef,
+      id,
       name: 'Atleta Rubi',
       full_name: 'Atleta Rubi',
       goal: 'Hipertrofia',
@@ -266,66 +268,63 @@ export default function ProfileViewV2() {
     };
   };
 
-  const profile = storeProfile || getFallbackProfile();
+  const ownerProfile = storeProfile?.id === expectedOwner ? storeProfile : null;
+  const profile = ownerProfile || getFallbackProfile();
   const countedWorkouts = useCompletedWorkoutCount(profile?.id);
 
-  // Sync profile details into state on mount
+  // The route is keyed by owner. An unmounted/older request must never replace
+  // the shared user store (including a rapid A → B → A transition).
   useEffect(() => {
+    let active = true;
+    let requestedOwner = expectedOwner;
+    const current = () => active && requestedOwner != null && isCurrentOwner(requestedOwner);
     const fetchCoreProfile = async () => {
       try {
-        const session = await authApi.getSession();
-        const user = session?.user || null;
-        if (user) {
-          setUserIdRef(user.id);
-          const profileData = isGuestSession(session) ? getGuestProfile() : await profileApi.getProfile(user.id);
-          if (profileData) {
-            setProfile(profileData);
-            // Cache it locally
-            localStorage.setItem(`rubi_cached_profile_${user.id}`, JSON.stringify(profileData));
-          } else {
-            // Profile doesn't exist in DB under this userId, so set fallback under user.id
-            const fallback = {
-              id: user.id,
-              name: 'Atleta Rubi',
-              full_name: 'Atleta Rubi',
-              goal: 'Hipertrofia',
-              frequency: '3',
-              gender: 'Masculino',
-              age: 25,
-              weight: 75,
-              height: 175,
-              target_weight: 72,
-              onboarding_completed: true,
-              workout_streak: 0,
-              workouts_completed: 0,
-              avatar_url: ''
-            };
-            setProfile(fallback);
-            localStorage.setItem(`rubi_cached_profile_${user.id}`, JSON.stringify(fallback));
-          }
+        const currentSession = await authApi.getSession();
+        const user = currentSession?.user || null;
+        if (!user || (requestedOwner && requestedOwner !== user.id)) return;
+        requestedOwner = user.id;
+        if (!current()) return;
+        setUserIdRef(user.id);
+        const profileData = isGuestSession(currentSession) ? getGuestProfile() : await profileApi.getProfile(user.id);
+        if (!current()) return;
+        if (profileData?.id === user.id) {
+          setProfile(profileData);
+          localStorage.setItem(`rubi_cached_profile_${user.id}`, JSON.stringify(profileData));
         } else {
-          // Offline/no auth user: pull default/cached local athlete and set in store so it remains reactive
-          const fallback = getFallbackProfile();
+          const fallback = {
+            id: user.id,
+            name: 'Atleta Rubi',
+            full_name: 'Atleta Rubi',
+            goal: 'Hipertrofia',
+            frequency: '3',
+            gender: 'Masculino',
+            age: 25,
+            weight: 75,
+            height: 175,
+            target_weight: 72,
+            onboarding_completed: true,
+            workout_streak: 0,
+            workouts_completed: 0,
+            avatar_url: ''
+          };
           setProfile(fallback);
+          localStorage.setItem(`rubi_cached_profile_${user.id}`, JSON.stringify(fallback));
         }
       } catch (err) {
-        console.error('[PROFILE_V4][FETCH_ERROR]', err);
-        const fallback = getFallbackProfile();
-        setProfile(fallback);
+        if (current() && requestedOwner) {
+          console.error('[PROFILE_V4][FETCH_ERROR]', err);
+          setProfile(getFallbackProfile(requestedOwner));
+        }
       } finally {
-        setLocalLoading(false);
+        if (active && (!requestedOwner || current())) setLocalLoading(false);
       }
     };
 
-    fetchCoreProfile();
-
-    // 1.5 seconds safety timeout maximum for loading state
-    const timer = setTimeout(() => {
-      setLocalLoading(false);
-    }, 1500);
-
-    return () => clearTimeout(timer);
-  }, [setProfile]);
+    void fetchCoreProfile();
+    const timer = setTimeout(() => { if (active && (!requestedOwner || current())) setLocalLoading(false); }, 1500);
+    return () => { active = false; clearTimeout(timer); };
+  }, [expectedOwner, setProfile]);
 
   // Sync state when profile loads in case store modifies it
   useEffect(() => {
@@ -342,9 +341,9 @@ export default function ProfileViewV2() {
       setAvatarUrl(profile.avatar_url || '');
       setPreferredTrainingDays(profile.preferred_training_days || []);
     }
-  }, [storeProfile]);
+  }, [ownerProfile]);
 
-  if (localLoading && !storeProfile) {
+  if (localLoading && !ownerProfile) {
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6 text-center">
         <div className="w-12 h-12 border-4 border-slate-200 border-t-blue-600 rounded-full animate-spin mb-6"></div>
@@ -368,7 +367,7 @@ export default function ProfileViewV2() {
   );
 
   const handleSaveAll = async () => {
-    if (saving) return;
+    if (saving || !expectedOwner || !isCurrentOwner(expectedOwner)) return;
     setSaving(true);
     setSaveSuccess(false);
 
@@ -398,6 +397,7 @@ export default function ProfileViewV2() {
       // Save to Supabase (if online)
       const session = await authApi.getSession();
       const user = session?.user || null;
+      if (user?.id !== expectedOwner || !isCurrentOwner(expectedOwner)) return;
       if (isGuestSession(session)) {
         const localProfile = saveGuestProfile(updates);
         setProfile(localProfile);
@@ -419,12 +419,13 @@ export default function ProfileViewV2() {
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || !expectedOwner || !isCurrentOwner(expectedOwner)) return;
     setUploadingAvatar(true);
 
     try {
       let url = '';
       const session = await authApi.getSession();
+      if (session?.user?.id !== expectedOwner || !isCurrentOwner(expectedOwner)) return;
       if (!isGuestSession(session)) {
         try {
           url = await cloudinaryService.uploadImage(file, 'avatars');
@@ -441,6 +442,7 @@ export default function ProfileViewV2() {
         });
       }
       
+      if (!isCurrentOwner(expectedOwner)) return;
       const updates = { avatar_url: url };
       
       // Update local React state instantly for real-time loading
@@ -736,6 +738,7 @@ export default function ProfileViewV2() {
                     key={avatar.id}
                     type="button"
                     onClick={() => {
+                      if (!expectedOwner || !isCurrentOwner(expectedOwner)) return;
                       setAvatarUrl(avatar.url);
                       // Update instantly to provide great feedback
                       const updates = { avatar_url: avatar.url };
@@ -747,6 +750,7 @@ export default function ProfileViewV2() {
                       
                       // Save online
                       authApi.getSession().then(session => {
+                        if (session?.user?.id !== expectedOwner || !isCurrentOwner(expectedOwner)) return;
                         if (isGuestSession(session)) {
                           saveGuestProfile(updates);
                         } else if (session?.user) {
