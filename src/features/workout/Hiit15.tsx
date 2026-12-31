@@ -10,6 +10,7 @@ import { useUserStore } from '../../store/userStore';
 import './hiit15Player.css';
 import './guidedPlayerControls.css';
 import {GuidedMediaStage} from './GuidedMediaStage';
+import {GuidedUpcomingExercise,upcomingExercise} from './GuidedUpcomingExercise';
 import './hiit15Compact.css';
 import {TimedSetupRow,TimedInfoButton} from './TimedWorkoutLayout';
 import { useWorkoutCountdownCue } from './useWorkoutCountdownCue';
@@ -374,6 +375,8 @@ export default function Hiit15() {
   };
   const phase = runningPhases[clock.index];
   const nextPhase = runningPhases[clock.index + 1];
+  const upcoming=upcomingExercise(runningPhases,clock.index,clock.remainingMs);
+  const upcomingMedia=upcoming?hiitMediaCandidates(upcoming.phase,catalog)[0]:undefined;
   useEffect(() => {
     if (screen !== 'player' || !nextPhase) return;
     const next = hiitMediaCandidates(nextPhase,catalog)[0];
@@ -526,7 +529,7 @@ export default function Hiit15() {
       <section aria-label="Demonstração e execução" className="hiit-player-demonstration">
         <GuidedMediaStage key={phase.id+':'+restartRevision} data-testid="hiit-demonstration-stage" data-phase-kind={phase.kind} className="hiit-player-stage">
           <Hiit15Media phase={phase} running={running} catalog={catalog} dark={darkPlayer} compact onMediaInfo={setMediaInfo}/><TimedInfoButton open={guideOpen} disabled={confirmEnd} onClick={e=>openPlayerGuide(e.currentTarget)}/>
-        </GuidedMediaStage>
+        {upcoming&&<GuidedUpcomingExercise name={upcoming.phase.name} poster={upcomingMedia?.kind==='video'?upcomingMedia.poster:upcomingMedia?.url} afterRest={upcoming.afterRest}/>}</GuidedMediaStage>
       </section>
       <section aria-label="Indicadores do treino" data-testid="hiit-metrics" className="hiit-player-metrics grid min-w-0 grid-cols-3 gap-1.5 sm:gap-2">
         <div className={metricCard} role="progressbar" aria-label="Progresso do treino" aria-valuemin={0} aria-valuemax={900} aria-valuenow={elapsed} aria-valuetext={format(elapsed) + ' de 15 minutos programados'}>

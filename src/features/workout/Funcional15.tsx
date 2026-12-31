@@ -9,6 +9,7 @@ import { exerciseApi } from '../../lib/api/exerciseApi';
 import './funcional15Player.css';
 import './guidedPlayerControls.css';
 import {GuidedMediaStage} from './GuidedMediaStage';
+import {GuidedUpcomingExercise,upcomingExercise} from './GuidedUpcomingExercise';
 import {TimedSetupRow,TimedInfoButton,TimedWorkoutGuide} from './TimedWorkoutLayout';
 import {hiitMediaCandidates,HiitMediaAttribution,type HiitMediaInfo} from './Hiit15Media';
 import { useWorkoutCountdownCue } from './useWorkoutCountdownCue';
@@ -355,6 +356,9 @@ function TimedStrengthProgram({gymplan=false}:{gymplan?:boolean}={}) {
   const fixedRows=(group:readonly FuncionalPhase[],label:string)=><div><h3 className="timed-setup-group-title">{label}<small>{format(group.reduce((n,p)=>n+p.seconds,0))}</small></h3><ol className="timed-setup-list">{group.map(p=>{const media=fixedMedia(p);const poster=media?.kind==='video'?media.poster:media?.url;return <TimedSetupRow key={p.id} name={p.name} detail={format(p.seconds)} onClick={e=>{sheetOpener.current=e.currentTarget;setFixedPreview(p);setSetupSheet('fixed');}}>{poster?<img src={poster} alt="" loading="lazy"/>:<ShieldCheck aria-hidden="true" className="size-5"/>}</TimedSetupRow>})}</ol></div>;
 
   const nextPhase = runningPhases[clock.index + 1];
+  const upcoming=upcomingExercise<FuncionalPhase>(runningPhases,clock.index,clock.remainingMs);
+  const upcomingMedia=upcoming?(gymplan?upcoming.phase.movement?.image_url:undefined):undefined;
+  const upcomingDemo=upcoming&&!gymplan?(upcoming.phase.movement?funcionalMediaCandidates(upcoming.phase,catalog)[0]:hiitMediaCandidates(upcoming.phase,catalog)[0]):undefined;
   const gymplanRecovery = gymplan && phase?.kind === 'rest';
   const gymplanRecoveryHasNext = gymplanRecovery && Boolean(nextPhase?.movement);
   const nextMovement=runningPhases.slice(clock.index+1).find(item=>item.kind==='work');
@@ -475,7 +479,7 @@ function TimedStrengthProgram({gymplan=false}:{gymplan?:boolean}={}) {
     </>}
     {screen === 'player' && phase && <>
       <section aria-label="Demonstração e execução" className="timed-player-demonstration"><GuidedMediaStage key={phase.id+':'+restartRevision} data-testid="funcional-demonstration-stage" data-phase-kind={phase.kind} className="timed-player-stage">
-      {gymplan?<GymPlan15Media phase={phase} running={running} dark={darkPlayer} nextPhase={nextPhase} compact detailsHost={detailsHost}/>:<Funcional15Media phase={phase} running={running} catalog={catalog} dark={darkPlayer} compact detailsHost={detailsHost} onMediaInfo={setMediaInfo}/>}<TimedInfoButton open={guideOpen} disabled={confirmEnd} onClick={e=>openGuide(e.currentTarget)}/></GuidedMediaStage></section>
+      {gymplan?<GymPlan15Media phase={phase} running={running} dark={darkPlayer} nextPhase={nextPhase} compact detailsHost={detailsHost}/>:<Funcional15Media phase={phase} running={running} catalog={catalog} dark={darkPlayer} compact detailsHost={detailsHost} onMediaInfo={setMediaInfo}/>}<TimedInfoButton open={guideOpen} disabled={confirmEnd} onClick={e=>openGuide(e.currentTarget)}/>{upcoming&&<GuidedUpcomingExercise name={upcoming.phase.name} poster={upcomingMedia||(upcomingDemo?.kind==='video'?upcomingDemo.poster:upcomingDemo?.url)} afterRest={upcoming.afterRest}/>}</GuidedMediaStage></section>
       <section aria-label="Indicadores do treino" data-testid="funcional-metrics" className="timed-player-metrics grid min-w-0 grid-cols-2 gap-2 sm:gap-3">
         <div className={metricCard} role="progressbar" aria-label="Progresso do treino" aria-valuemin={0} aria-valuemax={totalSeconds} aria-valuenow={elapsed} aria-valuetext={format(elapsed) + ' de '+totalMinutes+' minutos programados'}>
           <p className={'text-[10px] font-bold leading-tight ' + playerMuted}>Posição no treino</p><div className="flex min-w-0 items-center justify-between gap-1"><p className={'text-[clamp(1rem,4.6vw,1.35rem)] font-bold tabular-nums ' + playerText}>{format(elapsed)}</p><MetricRing dark={darkPlayer} fraction={elapsed/totalSeconds}/></div><p className={'text-[10px] leading-tight ' + playerMuted}>de {totalMinutes} min</p>
