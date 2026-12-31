@@ -116,7 +116,11 @@ it('removed exercise with no execution can be re-added legitimately',async()=>{
  expect(mocks.showError).not.toHaveBeenCalled();
 },25000);
 it('removing resting active exercise requires explicit decision, keeps completed set and allows undo only',async()=>{
+ // Freeze only the wall clock: real async DOM timers keep working.
+ const now=vi.spyOn(Date,'now').mockReturnValue(1_800_000_000_000);
  const w=setup(); await completeClassic();
+ const start=readRecord().restStartAt;
+ expect(start).toBe(1_800_000_000_000);
  const confirmMock=vi.fn(()=>false);vi.stubGlobal('confirm',confirmMock);
  fireEvent.click(screen.getByTitle('Painel de Protocolo Adaptativo'));
  await screen.findByRole('button',{name:'Opções de Supino QA'});
@@ -125,12 +129,14 @@ it('removing resting active exercise requires explicit decision, keeps completed
  expect(confirmMock).toHaveBeenCalledWith(expect.stringContaining('encerrar o descanso atual'));
  expect(readRecord().isResting).toBe(true);
  expect(getState().exercises).toHaveLength(3);
+ // Simulate a user taking time to decide; preserve measured rest, not zero.
+ now.mockReturnValue(start+1500);
  confirmMock.mockReturnValue(true);
  fireEvent.click(screen.getByRole('button',{name:'Opções de Supino QA'}));
  fireEvent.click(await screen.findByRole('button',{name:'Excluir Exercício'}));
  await waitFor(()=>expect(getState().exercises.map(e=>e.exercise_id)).toEqual(['demo','demo2']));
  expect(readRecord()).toMatchObject({isResting:false,pendingSetToComplete:null,currentSet:1,currentIndex:0,timeLeft:0});
- expect(readRecord().removedExecution[0].sets[0]).toMatchObject({weight:20,reps:10,set_number:1,rest_time_actual:0});
+ expect(readRecord().removedExecution[0].sets[0]).toMatchObject({weight:20,reps:10,set_number:1,rest_time_actual:2});
  // Undo of removal should restore the series without assigning it to Remada.
  fireEvent.click(screen.getByRole('button',{name:'Desfazer'}));
  await waitFor(()=>expect(getState().exercises.map(e=>e.exercise_id)).toEqual(['chest-a','demo','demo2']));
