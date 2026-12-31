@@ -10,7 +10,6 @@ import { useUserStore } from './store/userStore';
 import { useAuthStore } from './store/authStore';
 import { ErrorProvider } from './hooks/useErrorHandler';
 import { authApi, isGuestSession } from './lib/api/authApi';
-import { workoutApi } from './lib/api/workoutApi';
 import { profileApi } from './lib/api/profileApi';
 import { exerciseApi } from './lib/api/exerciseApi';
 import { exerciseLibraryCacheKey } from './lib/exercises/libraryCache';
@@ -18,6 +17,7 @@ import { loadExerciseLibrary as loadScopedExerciseLibrary } from './lib/exercise
 import { usePrefetch } from './hooks/usePrefetch';
 import { imagePrefetcher } from './lib/utils/imagePrefetcher';
 import { cacheStore } from './lib/cache/cacheStore';
+import { dashboardCacheKey, loadOwnerDashboard } from './lib/cache/dashboardCache';
 import { useWorkoutStore } from './app/store/workoutStore';
 import { Home, Dumbbell, History as HistoryIcon, User, Shield, Flame, Apple, Lock } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -108,13 +108,31 @@ const getStateFromUrl = (): NavigationState => {
 
 const App: React.FC = () => {
   const [session, setSession] = useState<any>(null);
-  const { profile, setProfile } = useUserStore();
+  const { profile: storedProfile, setProfile } = useUserStore();
+  const ownerId = session?.user?.id as string | undefined;
+  const profile = storedProfile?.id === ownerId ? storedProfile : null;
   const [loading, setLoading] = useState(true);
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('coach_theme') as Theme) || 'light');
   const [navState, setNavState] = useState<NavigationState>(getStateFromUrl);
   const { isHydrated } = useWorkoutStore();
   const prefetch = usePrefetch();
   const isInitializing = useRef(false);
+  const activeOwner = useRef<string | null>(null);
+  const ownerEpoch = useRef(0);
+  const profileRequest = useRef(0);
+  const authEventCount = useRef(0);
+
+  const applySession = (next: any) => {
+    const nextOwner = next?.user?.id || null;
+    if (activeOwner.current !== nextOwner) {
+      activeOwner.current = nextOwner;
+      ownerEpoch.current++;
+      profileRequest.current++;
+      if (useUserStore.getState().profile?.id !== nextOwner) setProfile(null);
+    }
+    setSession(next);
+    useAuthStore.getState().setSession(next);
+  };
 
   const enterGuestMode = (guestSession: any) => {
     setProfile(getGuestProfile() as UserProfile);
@@ -163,6 +181,10 @@ const App: React.FC = () => {
   }, [theme]);
 
   const fetchProfile = async (userId: string) => {
+    const request = ++profileRequest.current;
+    const epoch = ownerEpoch.current;
+    const isCurrent = () => activeOwner.current === userId && ownerEpoch.current === epoch && profileRequest.current === request;
+    if (!isCurrent()) return;
     console.log(`[APP][DEBUG] Buscando/Garantindo perfil do usuário: ${userId}`);
     try {
       if (!isHydrated) {
@@ -172,8 +194,9 @@ const App: React.FC = () => {
 
       // Garantir que o perfil existe
       const profileData = await profileApi.ensureProfile(userId);
+      if (!isCurrent()) return;
 
-      if (!profileData) {
+      if (!profileData || profileData.id !== userId) {
         console.error(`[APP] Falha crítica: Perfil não pôde ser garantido para ${userId}`);
         setProfile(null);
         navigate('auth');
@@ -202,9 +225,9 @@ const App: React.FC = () => {
         }
       }
     } catch (err) {
-      console.error("[APP] Erro crítico ao carregar perfil:", err);
+      if (isCurrent()) console.error("[APP] Erro crítico ao carregar perfil:", err);
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   };
 
@@ -225,15 +248,18 @@ const App: React.FC = () => {
     
     if (isInitializing.current) return () => clearTimeout(safetyTimeout);
     isInitializing.current = true;
+    let alive = true;
 
     const initApp = async () => {
+      const initialEvents = authEventCount.current;
       console.log("[APP] Iniciando inicialização...");
       try {
         await ekeService.initialize();
         console.log("[APP] EKE Initialized");
         const currentSession = await authApi.getSession();
-        setSession(currentSession);
-        useAuthStore.getState().setSession(currentSession);
+        // A newer auth event is authoritative; a delayed initial read must not restore the old owner.
+        if (!alive || authEventCount.current !== initialEvents) return;
+        applySession(currentSession);
         
         if (isGuestSession(currentSession)) {
           enterGuestMode(currentSession);
@@ -245,19 +271,23 @@ const App: React.FC = () => {
           setLoading(false);
         }
       } catch (err) {
-        console.error("[APP] Erro crítico na inicialização:", err);
-        setLoading(false);
+        if (alive && authEventCount.current === initialEvents) {
+          console.error("[APP] Erro crítico na inicialização:", err);
+          setLoading(false);
+        }
       } finally {
-        clearTimeout(safetyTimeout);
+        if (authEventCount.current === initialEvents) clearTimeout(safetyTimeout);
       }
     };
 
     initApp();
 
     const subscription = authApi.onAuthStateChange((event, s) => {
+      if (!alive) return;
       console.log(`[AUTH] Evento detectado: ${event}`);
-      setSession(s);
-      useAuthStore.getState().setSession(s);
+      if (event === 'INITIAL_SESSION' && !s && localStorage.getItem('kyron_guest_session')) return;
+      authEventCount.current++;
+      applySession(s);
       if (isGuestSession(s)) {
         enterGuestMode(s);
       } else if (s) {
@@ -278,7 +308,13 @@ const App: React.FC = () => {
     const cleanupInterval = setInterval(() => cacheStore.cleanup(), 600000);
 
     return () => {
+      alive = false;
+      isInitializing.current = false;
+      ownerEpoch.current++;
+      profileRequest.current++;
+      authEventCount.current++;
       subscription.unsubscribe();
+      clearTimeout(safetyTimeout);
       window.removeEventListener('popstate', handlePopState);
       clearInterval(cleanupInterval);
     };
@@ -430,11 +466,10 @@ const App: React.FC = () => {
                     showLabel={true}
                     isActive={navState.view === 'dashboard'}
                     onClick={() => navigate('dashboard')}
-                    onMouseEnter={() => prefetch('dashboard_data', async () => {
+                    onMouseEnter={() => {
                       void loadDashboard();
-                      const session = await authApi.getSession();
-                      return session?.user ? workoutApi.getDashboardData(session.user.id) : null;
-                    })}
+                      if (ownerId) void prefetch(dashboardCacheKey(ownerId), () => loadOwnerDashboard(ownerId));
+                    }}
                   />
                   
                   <NavItem
@@ -469,11 +504,7 @@ const App: React.FC = () => {
                     showLabel={true}
                     isActive={navState.view === 'history'}
                     onClick={() => navigate('history')}
-                    onMouseEnter={() => prefetch('history_data', async () => {
-                      void loadHistory();
-                      const user = await authApi.getUser();
-                      return user ? workoutApi.getWorkoutHistory(user.id) : null;
-                    })}
+                    onMouseEnter={() => { void loadHistory(); }}
                   />
 
                   {isAdmin(profile) && (
@@ -498,11 +529,7 @@ const App: React.FC = () => {
                     showLabel={true}
                     isActive={navState.view === 'profile'}
                     onClick={() => navigate('profile')}
-                    onMouseEnter={() => prefetch('profile_data', async () => {
-                      void loadProfile();
-                      const user = await authApi.getUser();
-                      return user ? profileApi.getProfile(user.id) : null;
-                    })}
+                    onMouseEnter={() => { void loadProfile(); }}
                   />
                 </div>
               </aside>
@@ -530,7 +557,7 @@ const App: React.FC = () => {
                     {navState.view === 'landing' && <LandingPage onStart={() => navigate('auth')} onLogin={() => navigate('auth')} />}
                     {navState.view === 'auth' && <Auth onBack={() => navigate('landing')} />}
                     {navState.view === 'onboarding' && <SmartOnboarding />}
-                    {navState.view === 'dashboard' && <Dashboard initialFolderId={navState.params?.folderId} />}
+                    {navState.view === 'dashboard' && ownerId && <Dashboard key={ownerId} ownerId={ownerId} initialFolderId={navState.params?.folderId} />}
                     {navState.view === 'workout' && <WorkoutPlayer workoutId={navState.params.id} />}
                     {navState.view === 'hybrid15' && <Hybrid15 key={session?.user?.id || 'no-session'} />}
                     {navState.view === 'hiit15' && <Hiit15 key={session?.user?.id || 'no-session'} />}
@@ -539,12 +566,12 @@ const App: React.FC = () => {
                     {navState.view === 'garmin15' && <Garmin15 key={session?.user?.id || 'no-session'} />}
                     {navState.view === 'preparation' && <WorkoutPreparation workoutId={navState.params.id} />}
                     {navState.view === 'editor' && <WorkoutEditor workoutId={navState.params.id} />}
-                    {navState.view === 'history' && <HistoryView />}
+                    {navState.view === 'history' && ownerId && <HistoryView key={ownerId} />}
                     {navState.view === 'library' && session?.user?.id && <ExerciseLibrary key={session.user.id} ownerId={session.user.id} />}
                     {navState.view === 'dieta' && <MinhaDieta />}
-                    {navState.view === 'profile' && <ProfileViewV2 />}
+                    {navState.view === 'profile' && ownerId && <ProfileViewV2 key={ownerId} ownerId={ownerId} />}
                     {navState.view === 'admin' && (
-                      isAdmin(profile) ? <AdminPanelV2 onBack={goBack} /> : <Dashboard initialFolderId={navState.params?.folderId} />
+                      isAdmin(profile) ? <AdminPanelV2 onBack={goBack} /> : ownerId && <Dashboard key={ownerId} ownerId={ownerId} initialFolderId={navState.params?.folderId} />
                     )}
                   </Suspense>
                 )}
@@ -573,25 +600,16 @@ const App: React.FC = () => {
                     onClick={() => navigate(item.id as View)}
                     badge={item.badge}
                     onMouseEnter={() => {
-                      if (item.id === 'dashboard') prefetch('dashboard_data', async () => {
+                      if (item.id === 'dashboard') {
                         void loadDashboard();
-                        const sess = await authApi.getSession();
-                        return sess?.user ? workoutApi.getDashboardData(sess.user.id) : null;
-                      });
+                        if (ownerId) void prefetch(dashboardCacheKey(ownerId), () => loadOwnerDashboard(ownerId));
+                      }
                       if (item.id === 'library') session?.user?.id && prefetch(exerciseLibraryCacheKey(session.user.id), async () => {
                         void loadExerciseLibrary();
                         return loadScopedExerciseLibrary(session.user.id);
                       });
-                      if (item.id === 'history') prefetch('history_data', async () => {
-                        void loadHistory();
-                        const user = await authApi.getUser();
-                        return user ? workoutApi.getWorkoutHistory(user.id) : null;
-                      });
-                      if (item.id === 'profile') prefetch('profile_data', async () => {
-                        void loadProfile();
-                        const user = await authApi.getUser();
-                        return user ? profileApi.getProfile(user.id) : null;
-                      });
+                      if (item.id === 'history') void loadHistory();
+                      if (item.id === 'profile') void loadProfile();
                       if (item.id === 'dieta') void loadDiet();
                       if (item.id === 'admin') void loadAdmin();
                     }}

@@ -15,6 +15,7 @@ import { usePredictive } from '../../hooks/usePredictive';
 import { imagePrefetcher } from '../../lib/utils/imagePrefetcher';
 import { useWorkoutStore } from '../../app/store/workoutStore';
 import { cacheStore } from '../../lib/cache/cacheStore';
+import { dashboardCacheKey, invalidateDashboardCache, loadOwnerDashboard } from '../../lib/cache/dashboardCache';
 import {readRecoveryRecord,verifiedRecoverySnapshot} from '../../domain/workout/sessionRecovery';
 import {getGuestWorkout} from '../../lib/guest/guestPersistence';
 import { partialSessionBanner } from '../../domain/workout/partialSessionNotice';
@@ -37,11 +38,11 @@ import { buildCalendarDays, buildEmotionalGuidance } from './dashboardDayState';
 import { profileDaysPerWeek } from '../../domain/profile/weeklyFrequency';
 import { getWorkoutCardAvgDuration, getWorkoutCardEvolutionInsight } from './workoutCardInsights';
 
-const Dashboard: React.FC<{ initialFolderId?: string | null }> = ({ initialFolderId }) => {
+const Dashboard: React.FC<{ ownerId: string; initialFolderId?: string | null }> = ({ ownerId, initialFolderId }) => {
   const { navigate } = useNavigation();
   const { showError, showSuccess } = useErrorHandler();
   const prefetch = usePrefetch();
-  const isGuestMode = Boolean(localStorage.getItem('kyron_guest_session'));
+  const isGuestMode = ownerId === GUEST_USER_ID;
   
   const [showDiscoveryTooltip, setShowDiscoveryTooltip] = useState(false);
 
@@ -155,21 +156,7 @@ const Dashboard: React.FC<{ initialFolderId?: string | null }> = ({ initialFolde
     focusMuscles: [] as string[]
   });
   const [outdatedFolderIds, setOutdatedFolderIds] = useState<string[]>([]);
-  const dashboardQuery = useSmartQuery(isGuestMode ? 'guest_dashboard_data' : 'dashboard_data', async () => {
-    const session = await authApi.getSession();
-    if (!session?.user) {
-      return {
-        profile: null,
-        folders: [],
-        workouts: [],
-        history: [],
-        stats: { sessions: 0 }
-      };
-    }
-
-    if (isGuestSession(session)) return workoutApi.getGuestDashboardData();
-    return workoutApi.getDashboardData(session.user.id);
-  }, {
+  const dashboardQuery = useSmartQuery(dashboardCacheKey(ownerId), () => loadOwnerDashboard(ownerId), {
     revalidateOnFocus: true,
     refreshInterval: 60000
   });
@@ -202,7 +189,7 @@ const Dashboard: React.FC<{ initialFolderId?: string | null }> = ({ initialFolde
     return () => { cancelled = true; };
   }, [isGuestMode]);
   const { profile: storeProfile } = useUserStore();
-  const profile = storeProfile || data?.profile;
+  const profile = storeProfile?.id === ownerId ? storeProfile : data?.profile;
   const folders = data?.folders || [];
   const workouts = data?.workouts || [];
   const history = data?.history || [];
@@ -405,7 +392,7 @@ const Dashboard: React.FC<{ initialFolderId?: string | null }> = ({ initialFolde
         setFavoriteFolderId(null);
         localStorage.removeItem('favorite_workout_folder_id');
       }
-      cacheStore.clear('dashboard_data');
+      invalidateDashboardCache(ownerId);
       cacheStore.clearPrefix('editor_init');
       refresh();
     } catch (err) {
@@ -424,7 +411,7 @@ const Dashboard: React.FC<{ initialFolderId?: string | null }> = ({ initialFolde
       const newFolder = await workoutApi.createFolder(session.user.id, name);
       showSuccess("Pasta criada", `A pasta "${name}" foi criada com sucesso.`);
       setShowCreateFolderModal(false);
-      cacheStore.clear('dashboard_data');
+      invalidateDashboardCache(ownerId);
       cacheStore.clearPrefix('editor_init');
       await refresh();
       setActiveFolderId(newFolder.id);
@@ -489,7 +476,7 @@ const Dashboard: React.FC<{ initialFolderId?: string | null }> = ({ initialFolde
       }
 
       workoutApi.invalidateDashboardRead(session.user.id);
-      cacheStore.clear('dashboard_data');
+      invalidateDashboardCache(ownerId);
       if (data) {
         mutate({
           ...data,

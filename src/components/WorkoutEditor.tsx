@@ -33,6 +33,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { workoutEngine } from '../domain/workout/workoutEngine';
 import { readPlanSummary } from '../domain/workout/planColumns';
 import { cacheStore } from '../lib/cache/cacheStore';
+import { dashboardCacheKey, invalidateDashboardCache } from '../lib/cache/dashboardCache';
 import { ekeService } from '../domain/eke/ekeService';
 import { Goal, ExperienceLevel } from '../types';
 
@@ -653,9 +654,8 @@ const WorkoutEditor: React.FC<WorkoutEditorProps> = ({ workoutId, initialFolderI
     setIsDeleting(true);
     try {
       await workoutApi.deleteWorkout(workoutId);
-      // Invalidate cache
-      cacheStore.clear('dashboard_data');
-      cacheStore.clear('guest_dashboard_data');
+      // Invalidate scoped query snapshots without introducing an extra auth read.
+      invalidateDashboardCache();
       cacheStore.clear(`workout_init_${workoutId}`);
       cacheStore.clear(`editor_init_${workoutId}`);
       cacheStore.clear('editor_init_new');
@@ -676,11 +676,14 @@ const WorkoutEditor: React.FC<WorkoutEditorProps> = ({ workoutId, initialFolderI
     }
     
     setSaving(true);
-    const previousDashboardData = cacheStore.get('dashboard_data') as any;
+    let dashboardKey: string | undefined;
+    let previousDashboardData: unknown;
 
     try {
       const user = await authApi.getUser();
       if (!user) throw new Error("Não autenticado");
+      dashboardKey = dashboardCacheKey(user.id);
+      previousDashboardData = cacheStore.get(dashboardKey);
 
       if (user.id === GUEST_USER_ID) {
         // Sem Supabase para o convidado: a ficha inteira (categoria +
@@ -701,7 +704,7 @@ const WorkoutEditor: React.FC<WorkoutEditorProps> = ({ workoutId, initialFolderI
           updateGuestWorkoutExercises(currentId, guestExercises);
         }
 
-        cacheStore.clear('guest_dashboard_data');
+        invalidateDashboardCache(user.id);
         cacheStore.clearPrefix('editor_init');
         cacheStore.clear(`workout_init_${currentId}`);
 
@@ -735,7 +738,7 @@ const WorkoutEditor: React.FC<WorkoutEditorProps> = ({ workoutId, initialFolderI
           await workoutApi.deleteExercisesByCategory(currentId!);
         }
 
-        cacheStore.clear('dashboard_data');
+        invalidateDashboardCache(user.id);
         showSuccess('Treino salvo', 'Tudo pronto! Seu treino foi atualizado com sucesso.');
         navigate('dashboard', { folderId });
       } else {
@@ -758,8 +761,8 @@ const WorkoutEditor: React.FC<WorkoutEditorProps> = ({ workoutId, initialFolderI
       }
     } catch (err) {
       // Rollback dashboard if needed
-      if (isPermanent && previousDashboardData) {
-        cacheStore.set('dashboard_data', previousDashboardData);
+      if (isPermanent && dashboardKey && previousDashboardData) {
+        cacheStore.set(dashboardKey, previousDashboardData);
       }
       showError(err);
     } finally {

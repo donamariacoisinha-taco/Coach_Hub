@@ -51,6 +51,7 @@ import { previewExerciseLine, sessionLogsFromHistory, type ExercisePerformanceLo
 import { exerciseApi } from '../lib/api/exerciseApi';
 import { authApi } from '../lib/api/authApi';
 import { cacheStore } from '../lib/cache/cacheStore';
+import { invalidateDashboardCache } from '../lib/cache/dashboardCache';
 import { ExerciseReplaceScreen } from './ExerciseReplaceScreen';
 import { useErrorHandler } from '../hooks/useErrorHandler';
 import { WorkoutExercise, Exercise, SetType, SetConfig, WorkoutCategory } from '../types';
@@ -630,7 +631,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
       originalTemplateOrder.current=templateList.map(ex=>ex.id);
       cacheStore.clear(`workout_init_${workoutId}`);
       cacheStore.clear(`editor_init_${workoutId}`);
-      cacheStore.clear('dashboard_data');
+      invalidateDashboardCache();
     } catch (err) {
       console.error('[WorkoutPreparation] Error persisting exercises to database:', err);
       setRows(prevList);
