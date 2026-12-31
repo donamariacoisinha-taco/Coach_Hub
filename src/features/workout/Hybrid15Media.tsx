@@ -3,6 +3,7 @@ import type { HybridPhase } from '../../domain/workout/hybrid15';
 import { GYMPLAN_CREDIT, isApprovedGymPlanVideo, approvedGymPlanLocalMedia } from '../../lib/exercises/gymPlanMedia';
 import Hybrid15Demonstration from './Hybrid15Demonstration';
 import {TimedMediaCaption} from './TimedWorkoutLayout';
+import {requestMediaPlayback,stopMediaPlayback} from './guardedMediaPlayback';
 
 import { videoForPhase, originalHybridVideoForPhase, backpackReferenceForPhase } from '../../domain/workout/hybrid15Media';
 export { videoForPhase } from '../../domain/workout/hybrid15Media';
@@ -32,23 +33,23 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
   const syncVoice=()=>{
     const audio=voice.current,video=ref.current;
     if(!audio||!video)return;
-    if(!narration||!running||failed||video.paused||video.seeking||video.readyState<3||video.ended){audio.pause();return;}
+    if(!narration||!running||failed||video.paused||video.seeking||video.readyState<3||video.ended){stopMediaPlayback(audio);return;}
     if(audio.readyState>=1&&Math.abs(audio.currentTime-video.currentTime)>.3)audio.currentTime=video.currentTime;
-    if(audio.paused&&!voiceBlocked.current)void audio.play().catch(error=>{if(error instanceof DOMException&&error.name==='NotAllowedError'){voiceBlocked.current=true;onNarrationChange(false);}});
+    if(audio.paused&&!voiceBlocked.current)void requestMediaPlayback(audio).catch(error=>{if(error instanceof DOMException&&error.name==='NotAllowedError'){voiceBlocked.current=true;onNarrationChange(false);}});
   };
-  useEffect(()=>{const audio=voice.current;return()=>audio?.pause()},[]);
+  useEffect(()=>{const audio=voice.current,video=ref.current;return()=>{stopMediaPlayback(audio);stopMediaPlayback(video)}},[]);
   useEffect(() => {
     const video = ref.current;
     if (!video || failed) return;
     let active = true;
     video.muted = !!voiceSrc || !narration;
-    if (!running) { voice.current?.pause(); video.pause(); return; }
-    if(!narration){voice.current?.pause();voiceBlocked.current=false;} else syncVoice();
+    if (!running) { stopMediaPlayback(voice.current); stopMediaPlayback(video); return; }
+    if(!narration){stopMediaPlayback(voice.current);voiceBlocked.current=false;} else syncVoice();
     if (video.ended) { onVideoProgress(phase.id,video.currentTime,true); return; }
     const play = async () => {
       try {
-        await video.play();
-        if (active) {setBlocked(false);syncVoice();}
+        const played=await requestMediaPlayback(video);
+        if (active&&played) {setBlocked(false);syncVoice();}
       } catch (error) {
         if (!active || (error instanceof DOMException && error.name === 'AbortError')) return;
         if (narration) {
@@ -56,8 +57,8 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
           video.muted = true;
           onNarrationChange(false);
           try {
-            await video.play();
-            if (active) setBlocked(false);
+            const played=await requestMediaPlayback(video);
+            if (active&&played) setBlocked(false);
           } catch { if (active) setBlocked(true); }
         } else setBlocked(true);
       }
@@ -71,10 +72,10 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
     if (!video) return;
     const enabled = !narration;
     video.muted = !!voiceSrc || !enabled;
-    if(!enabled)voice.current?.pause(); else if(running&&voice.current){voice.current.currentTime=video.currentTime;void voice.current.play().catch(()=>{});}
+    if(!enabled)stopMediaPlayback(voice.current); else if(running&&voice.current){voice.current.currentTime=video.currentTime;void requestMediaPlayback(voice.current,true).catch(()=>{});}
     onNarrationChange(enabled);
     if (running) {
-      void video.play().then(() => setBlocked(false)).catch(() => {
+      void requestMediaPlayback(video,true).then(played=>{if(played)setBlocked(false)}).catch(() => {
         video.muted = true;
         onNarrationChange(false);
         setBlocked(true);
@@ -89,7 +90,7 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
       video.load();
       setFailed(false);
     }
-    void video.play().then(() => setBlocked(false)).catch(() => setBlocked(true));
+    void requestMediaPlayback(video,true).then(played=>{if(played)setBlocked(false)}).catch(() => setBlocked(true));
   };
 
   const backpackReference = backpackReferenceForPhase(phase);
@@ -101,7 +102,7 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
   const widePosterior = activeSrc === '/hybrid15-media/posterior-wide-v2-30s.mp4';
   const isBackpack3d = activeSrc.includes('remada-mochila-rocketbox-v1-');
   const handleError = () => {
-    voice.current?.pause();
+    stopMediaPlayback(voice.current);stopMediaPlayback(ref.current);
     const original = originalHybridVideoForPhase(phase);
     const fallback = backpackReference && activeSrc!==backpackReference && activeSrc!==original ? backpackReference : original;
     if(fallback && activeSrc !== fallback) {
@@ -122,11 +123,11 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
         className={'hybrid-video-element ' + (failed ? 'hidden' : staticReference?'opacity-0 pointer-events-none':'')}
         onError={handleError}
         onLoadedMetadata={e=>{if(fallbackPosition.current!==null){e.currentTarget.currentTime=Math.min(fallbackPosition.current,e.currentTarget.duration||phase.seconds);fallbackPosition.current=null;}}}
-        onWaiting={() => {voice.current?.pause();setBuffering(true);}}
+        onWaiting={() => {stopMediaPlayback(voice.current);setBuffering(true);}}
         onPlaying={() => { setBlocked(false); setBuffering(false); syncVoice(); }}
         onTimeUpdate={e => {if(fallbackPosition.current!==null||e.currentTarget.seeking)return;syncVoice();onVideoProgress(phase.id, e.currentTarget.currentTime, false);}}
-        onPause={e => {voice.current?.pause();if(fallbackPosition.current!==null||e.currentTarget.seeking)return;onVideoProgress(phase.id, e.currentTarget.currentTime, false);}}
-        onEnded={e => {voice.current?.pause();onVideoProgress(phase.id, e.currentTarget.currentTime, true);}}
+        onPause={e => {stopMediaPlayback(voice.current);if(fallbackPosition.current!==null||e.currentTarget.seeking)return;onVideoProgress(phase.id, e.currentTarget.currentTime, false);}}
+        onEnded={e => {stopMediaPlayback(voice.current);onVideoProgress(phase.id, e.currentTarget.currentTime, true);}}
       />
       {staticReference && <img src={poster} alt="Posições de referência da remada com mochila: braços estendidos e cotovelos para trás, mantendo o tronco inclinado" className="hybrid-video-element"/>}
       {!failed && <span className="hybrid-video-badge"><span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-300"/>{staticReference?(compact?'POSIÇÕES NARRADAS · IA':'POSIÇÕES NARRADAS'):isBackpack3d?'ANIMAÇÃO 3D':'VÍDEO GUIADO'}</span>}
@@ -149,18 +150,19 @@ function SilentGymPlanVideo({phase,running,dark=false,compact=false,detailsHost}
   useEffect(()=>{
     const video=ref.current;
     if (!video||failed) return;
-    if (!running) {video.pause();return;}
+    if (!running) {stopMediaPlayback(video);return;}
     let active=true;
-    void video.play().then(()=>{if(active)setBlocked(false);}).catch(()=>{if(active)setBlocked(true);});
+    void requestMediaPlayback(video).then(played=>{if(active&&played)setBlocked(false);}).catch(()=>{if(active)setBlocked(true);});
     return ()=>{active=false;};
   },[running,source,failed]);
+  useEffect(()=>{const video=ref.current;return()=>stopMediaPlayback(video)},[]);
   const tone=dark?'text-[#F4F8FE] border-[#243248] bg-[#152133]':'text-[#111E33] border-[#E1E7F0] bg-white';
   return <figure aria-label={'Demonstração visual: '+phase.name} className={'hybrid-video-figure m-0 overflow-hidden rounded-[1.65rem] border '+tone}>
     <div className="hybrid-video-surface">
-      {!failed&&isApprovedGymPlanVideo(original)&&<video ref={ref} aria-label={'Vídeo sem narração: '+phase.name} src={source} poster={local?.poster} muted loop playsInline preload="metadata" className="hybrid-video-element" onError={()=>{if(local&&!remote){setRemote(true);setBlocked(false);}else setFailed(true);}} />}
+      {!failed&&isApprovedGymPlanVideo(original)&&<video ref={ref} aria-label={'Vídeo sem narração: '+phase.name} src={source} poster={local?.poster} muted loop playsInline preload="metadata" className="hybrid-video-element" onError={()=>{stopMediaPlayback(ref.current);if(local&&!remote){setRemote(true);setBlocked(false);}else setFailed(true);}} />}
       {!failed&&<span className="hybrid-video-badge">SEM NARRAÇÃO</span>}
       {failed&&<p role="status" className={'hybrid-video-notice '+tone}>Vídeo indisponível. Siga apenas a técnica descrita se já conhece o exercício ou pule a fase.</p>}
-      {blocked&&!failed&&running&&<button type="button" className={'hybrid-video-notice '+tone} onClick={()=>{void ref.current?.play().then(()=>setBlocked(false)).catch(()=>setBlocked(true));}}>Reproduzir demonstração</button>}
+      {blocked&&!failed&&running&&<button type="button" className={'hybrid-video-notice '+tone} onClick={()=>{const video=ref.current;if(video)void requestMediaPlayback(video,true).then(played=>{if(played)setBlocked(false)}).catch(()=>setBlocked(true));}}>Reproduzir demonstração</button>}
     </div>
     <TimedMediaCaption compact={compact} host={detailsHost} className="hybrid-video-caption"><span>Vídeo em loop · sem narração · cronômetro independente. <a className="underline" href={GYMPLAN_CREDIT.url} target="_blank" rel="noreferrer">GymPlan / namnq</a> · <a className="underline" href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a></span></TimedMediaCaption>
   </figure>;

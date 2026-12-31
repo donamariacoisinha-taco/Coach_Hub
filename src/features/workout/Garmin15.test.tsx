@@ -9,7 +9,7 @@ vi.mock('../../store/authStore',()=>({useAuthStore:(s:(v:any)=>unknown)=>s({sess
 vi.mock('../../store/userStore',()=>({useUserStore:(s:(v:any)=>unknown)=>s({profile:mocks.profile})}));
 import Garmin15,{Garmin15CatalogCard} from './Garmin15';
 describe('Ficha Garmin',()=>{
- beforeEach(()=>{localStorage.clear();mocks.user={id:'guest-test'};mocks.profile=null;vi.useFakeTimers();vi.spyOn(HTMLMediaElement.prototype,'play').mockImplementation(mocks.play);vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(mocks.pause);});
+ beforeEach(()=>{localStorage.clear();mocks.user={id:'guest-test'};mocks.profile=null;vi.useFakeTimers();vi.spyOn(HTMLMediaElement.prototype,'play').mockImplementation(mocks.play);vi.spyOn(HTMLMediaElement.prototype,'load').mockImplementation(()=>{});vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(mocks.pause);});
  afterEach(()=>{cleanup();vi.useRealTimers();vi.restoreAllMocks()});
  it('mostra sete prévias exatas antes de iniciar e mantém a ficha sem registro',()=>{
   render(<Garmin15/>);expect(screen.getByRole('heading',{name:'Garmin'})).toBeTruthy();

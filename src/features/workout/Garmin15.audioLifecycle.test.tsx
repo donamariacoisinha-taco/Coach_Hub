@@ -1,0 +1,83 @@
+// @vitest-environment jsdom
+import React from 'react';
+import {act,cleanup,fireEvent,render,screen} from '@testing-library/react';
+import {beforeEach,afterEach,describe,expect,it,vi} from 'vitest';
+vi.mock('../../navigation/navigation',()=>({useNavigation:()=>({navigate:vi.fn()})}));
+const mocks=vi.hoisted(()=>({user:'guest-garmin-unmount-test'}));
+vi.mock('../../store/authStore',()=>({useAuthStore:(s:(v:any)=>unknown)=>s({session:{user:{id:mocks.user}}})}));
+vi.mock('../../store/userStore',()=>({useUserStore:(s:(v:any)=>unknown)=>s({profile:null})}));
+import Garmin15 from './Garmin15';
+describe('Garmin audio lifecycle audit',()=>{
+ beforeEach(()=>{localStorage.clear();mocks.user='guest-garmin-unmount-test'});
+ afterEach(()=>{cleanup();vi.restoreAllMocks()});
+ it('pauses actual previously rendered audio when the player unmounts mid-phase',()=>{
+  const paused=new WeakMap<HTMLMediaElement,boolean>();
+  vi.spyOn(HTMLMediaElement.prototype,'paused','get').mockImplementation(function(this:HTMLMediaElement){return paused.get(this)??true});
+  vi.spyOn(HTMLMediaElement.prototype,'play').mockImplementation(function(this:HTMLMediaElement){paused.set(this,false);return Promise.resolve()});
+  vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(function(this:HTMLMediaElement){paused.set(this,true)});
+  vi.spyOn(HTMLMediaElement.prototype,'load').mockImplementation(()=>{});
+  const {container,unmount}=render(<Garmin15/>);
+  fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
+  const previouslyPlaying=container.querySelector('audio')!;
+  expect(previouslyPlaying.paused).toBe(false);
+  unmount();
+  expect(previouslyPlaying.isConnected).toBe(false);
+  expect(previouslyPlaying.paused).toBe(true);
+  expect(previouslyPlaying.getAttribute('src')).toBeNull();
+ });
+ it('a late voice-play completion after pause cannot resurrect narration', async()=>{
+  const paused=new WeakMap<HTMLMediaElement,boolean>();
+  let settle: (()=>void)|undefined;
+  vi.spyOn(HTMLMediaElement.prototype,'paused','get').mockImplementation(function(this:HTMLMediaElement){return paused.get(this)??true});
+  vi.spyOn(HTMLMediaElement.prototype,'load').mockImplementation(()=>{});
+  vi.spyOn(HTMLMediaElement.prototype,'play').mockImplementation(function(this:HTMLMediaElement){
+   if(this.tagName==='AUDIO')return new Promise<void>(resolve=>{settle=()=>{paused.set(this,false);resolve()}});
+   paused.set(this,false);return Promise.resolve();
+  });
+  vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(function(this:HTMLMediaElement){paused.set(this,true)});
+  const {container}=render(<Garmin15/>);
+  fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
+  const audio=container.querySelector('audio')!;
+  fireEvent.click(screen.getByRole('button',{name:'Pausar'}));
+  expect(audio.paused).toBe(true);
+  await act(async()=>{settle?.();await Promise.resolve()});
+  expect(audio.paused).toBe(true);
+ });
+ it('a pending voice cannot survive a change of account or recreation',async()=>{
+  const paused=new WeakMap<HTMLMediaElement,boolean>();
+  const queue: (()=>void)[]=[];
+  vi.spyOn(HTMLMediaElement.prototype,'paused','get').mockImplementation(function(this:HTMLMediaElement){return paused.get(this)??true});
+  vi.spyOn(HTMLMediaElement.prototype,'load').mockImplementation(()=>{});
+  vi.spyOn(HTMLMediaElement.prototype,'play').mockImplementation(function(this:HTMLMediaElement){if(this.tagName==='AUDIO')return new Promise<void>(resolve=>queue.push(()=>{paused.set(this,false);resolve()}));paused.set(this,false);return Promise.resolve()});
+  vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(function(this:HTMLMediaElement){paused.set(this,true)});
+  const {container,rerender,unmount}=render(<Garmin15/>);
+  fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
+  const audio=container.querySelector('audio')!;
+  expect(queue.length).toBeGreaterThan(0);
+  mocks.user='guest-other';rerender(<Garmin15/>);
+  expect(screen.getByRole('button',{name:'Iniciar treino'})).toBeTruthy();
+  await act(async()=>{queue.splice(0).forEach(x=>x());await Promise.resolve()});
+  expect(audio.paused).toBe(true);
+  fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));expect(queue.length).toBeGreaterThan(0);
+  unmount();
+  await act(async()=>{queue.splice(0).forEach(x=>x());await Promise.resolve()});
+  expect(audio.paused).toBe(true);expect(audio.getAttribute('src')).toBeNull();
+ });
+ it('recovered session is silent until user resumes',async()=>{
+  const paused=new WeakMap<HTMLMediaElement,boolean>();
+  vi.spyOn(HTMLMediaElement.prototype,'paused','get').mockImplementation(function(this:HTMLMediaElement){return paused.get(this)??true});
+  vi.spyOn(HTMLMediaElement.prototype,'load').mockImplementation(()=>{});
+  vi.spyOn(HTMLMediaElement.prototype,'play').mockImplementation(function(this:HTMLMediaElement){paused.set(this,false);return Promise.resolve()});
+  vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(function(this:HTMLMediaElement){paused.set(this,true)});
+  let i=render(<Garmin15/>);fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
+  const first=i.container.querySelector('audio')!;expect(first.paused).toBe(false);
+  i.unmount();expect(first.paused).toBe(true);
+  i=render(<Garmin15/>);await act(async()=>{});
+  expect(screen.getByText(/Sessão recuperada e pausada/)).toBeTruthy();
+  const audio=i.container.querySelector('audio')!;
+  fireEvent.loadedMetadata(audio);
+  expect(audio.paused).toBe(true);
+  fireEvent.click(screen.getByRole('button',{name:'Continuar'}));
+  expect(audio.paused).toBe(false);
+ });
+});

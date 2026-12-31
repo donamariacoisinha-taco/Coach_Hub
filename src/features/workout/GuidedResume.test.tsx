@@ -42,7 +42,7 @@ function discard(mode:GuidedMode){
  else{click('Voltar à ficha sem salvar');click('Descartar sessão');}
 }
 describe('retomada das cinco fichas guiadas',()=>{
- beforeEach(()=>{localStorage.clear();mocks.user='guest-a';vi.useFakeTimers();vi.spyOn(HTMLMediaElement.prototype,'play').mockResolvedValue();vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(()=>{});});
+ beforeEach(()=>{localStorage.clear();mocks.user='guest-a';vi.useFakeTimers();vi.spyOn(HTMLMediaElement.prototype,'play').mockResolvedValue();vi.spyOn(HTMLMediaElement.prototype,'load').mockImplementation(()=>{});vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(()=>{});});
  afterEach(()=>{cleanup();vi.useRealTimers();vi.restoreAllMocks();});
  for(const row of cases)it(row.mode+' recovers paused phase, effort, save and discard without duplicate history',async()=>{
   if(row.mode==='hiit15'){const pref=defaultHiitPreference();pref.level='veryHigh';pref.stations[0]=HIIT_ALTERNATIVES[0];saveHiitPreference(localStorage,mocks.user,pref);}

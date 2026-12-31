@@ -6,6 +6,7 @@ import './hiit15Player.css';
 import './hybrid15Player.css';
 import {TimedInfoButton,TimedWorkoutGuide} from './TimedWorkoutLayout';
 import { useWorkoutCountdownCue } from './useWorkoutCountdownCue';
+import {requestMediaPlayback,stopMediaPlayback} from './guardedMediaPlayback';
 import Hybrid15Media from './Hybrid15Media';
 import { videoForPhase, tickHybridPlayer, pauseHybridPlayer, moveHybridPlayer, syncHybridVideo } from '../../domain/workout/hybrid15Media';
 import { approvedGymPlanLocalMedia, GYMPLAN_CREDIT } from '../../lib/exercises/gymPlanMedia';
@@ -216,7 +217,7 @@ export default function Hybrid15() {
   const running=clock.endAt!==null;
   const countdown=useWorkoutCountdownCue(screen==='player'&&phase?phase.id+':'+restartRevision:undefined,clock.remainingMs,running);
   const soundOn=narration||countdown.soundEnabled;
-  const toggleSound=()=>{const enabled=!soundOn;const video=mediaStage.current?.querySelector('video');const audio=mediaStage.current?.querySelector('audio');if(video&&videoForPhase(phase)&&!phase?.gymPlanOption){video.muted=!!audio||!enabled;if(audio){if(!enabled)audio.pause();else if(running&&!video.paused){audio.currentTime=video.currentTime;void audio.play().catch(()=>{});}}}setNarration(enabled);if(countdown.soundEnabled!==enabled)countdown.toggleSound();};
+  const toggleSound=()=>{const enabled=!soundOn;const video=mediaStage.current?.querySelector('video');const audio=mediaStage.current?.querySelector('audio');if(video&&videoForPhase(phase)&&!phase?.gymPlanOption){video.muted=!!audio||!enabled;if(audio){if(!enabled)stopMediaPlayback(audio);else if(running&&!video.paused){audio.currentTime=video.currentTime;void requestMediaPlayback(audio,true).catch(()=>{});}}}setNarration(enabled);if(countdown.soundEnabled!==enabled)countdown.toggleSound();};
   const openGuide=(opener:HTMLButtonElement)=>{guideOpener.current=opener;setClock(c=>pauseHybridPlayer(c,phases,performance.now()));setGuideOpen(true);};
   useEffect(()=>{if(screen!=='player'){setGuideOpen(false);guideOpener.current=null;return;}if(!guideOpen&&guideOpener.current){guideOpener.current.focus();guideOpener.current=null;}},[screen,guideOpen]);
   useEffect(()=>{if(contentScroll.current)contentScroll.current.scrollTop=0;},[screen,phase?.id]);

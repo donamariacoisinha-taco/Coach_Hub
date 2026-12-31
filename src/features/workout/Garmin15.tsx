@@ -1,6 +1,7 @@
 import {SavedTimedSummary} from './SavedWorkoutSummary';
 import {useGuidedResume,GuidedResumeNotice} from './useGuidedResume';
 import React,{useEffect,useRef,useState} from 'react';
+import {requestMediaPlayback,stopMediaPlayback} from './guardedMediaPlayback';
 import {ArrowLeft,ChevronRight,Check,Pause,Play,SkipBack,SkipForward,RotateCcw,Sun,Moon,Volume2,VolumeX,Info,ImageOff,X} from 'lucide-react';
 import './hiit15Player.css';
 import './hiit15Compact.css';
@@ -140,7 +141,6 @@ export default function Garmin15(){
  const voice=useRef<HTMLAudioElement|null>(null);
  const voicePhase=useRef<string|null>(null);
  const voiceDesired=useRef({play:false,seconds:0});
- const voiceRequest=useRef(0);
  // One recorded timeline per phase, referenced to the real workout clock.
  // Time spent paused or muted never replays; seek to the actual phase position.
  const alignVoice=(audio:HTMLAudioElement,seconds:number,force=false)=>{
@@ -148,10 +148,7 @@ export default function Garmin15(){
   const target=Math.max(0,Number.isFinite(audio.duration)?Math.min(seconds,audio.duration):seconds);
   if(force||Math.abs(audio.currentTime-target)>.65){try{audio.currentTime=target}catch{/* metadata may not have arrived */}}
  };
- const playVoice=(audio:HTMLAudioElement)=>{
-  const request=++voiceRequest.current;
-  void audio.play().then(()=>{if(request===voiceRequest.current&&!voiceDesired.current.play)audio.pause()}).catch(()=>{});
- };
+ const playVoice=(audio:HTMLAudioElement,explicitGesture=false)=>{void requestMediaPlayback(audio,explicitGesture).catch(()=>{})};
  const syncVoiceMetadata=()=>{const audio=voice.current;if(!audio)return;alignVoice(audio,voiceDesired.current.seconds,true);if(voiceDesired.current.play&&audio.paused)playVoice(audio)};
 
  const update=(op:(c:HybridClock,n:number)=>HybridClock)=>{const n=performance.now();setState(s=>({clock:op(s.clock,n),energy:accrueHiitEnergy(s.energy,s.clock,energyPlan,n,level)}))};
@@ -162,14 +159,14 @@ export default function Garmin15(){
  const elapsed=Math.floor(energy.seconds), remaining=Math.ceil(clock.remainingMs/1000), calories=estimateGarminActiveCalories(energy,garminEnergy);
  useEffect(()=>{if(screen!=='player'||!running)return;const interval=window.setInterval(()=>update((c,n)=>tickHybridClock(c,plan,n)),100);const visibility=()=>{if(document.hidden)update((c,n)=>pauseHybridClock(c,plan,n))};document.addEventListener('visibilitychange',visibility);return()=>{clearInterval(interval);document.removeEventListener('visibilitychange',visibility)}},[screen,running,clock.endAt,level]);
  useEffect(()=>{if(screen==='player'&&!phase)setScreen('summary')},[screen,phase]);
- useEffect(()=>{if(screen!=='setup'&&owner.current!==user){voice.current?.pause();owner.current=undefined;id.current='';recoveredProfile.current=null;setScreen('setup');setEffort(null);setConfirmEnd(false);setState({clock:initialHybridClock(plan),energy:zeroHiitEnergy()})}},[screen,user]);
+ useEffect(()=>{if(screen!=='setup'&&owner.current!==user){stopMediaPlayback(voice.current);owner.current=undefined;id.current='';recoveredProfile.current=null;setScreen('setup');setEffort(null);setConfirmEnd(false);setState({clock:initialHybridClock(plan),energy:zeroHiitEnergy()})}},[screen,user]);
  const [restartRevision,setRestartRevision]=useState(0);
  const restartCurrentPhase=()=>{
   if(!phase||hidden||owner.current!==user)return;
   const now=performance.now();
-  voiceRequest.current++;voicePhase.current=null;
+  voicePhase.current=null;
   voiceDesired.current={play:running&&sound,seconds:0};
-  voice.current?.pause();
+  stopMediaPlayback(voice.current);
   setState(previous=>({clock:restartHybridClock(previous.clock,plan,now),energy:discardCurrentHiitEnergy(previous.energy,previous.clock,energyPlan,level)}));
   setRestartRevision(value=>value+1);
  };
@@ -179,30 +176,37 @@ export default function Garmin15(){
   const active=screen==='player'&&!!phase&&owner.current===user;
   const shouldPlay=active&&running&&sound;
   voiceDesired.current={play:shouldPlay,seconds:voiceSeconds};
-  if(!active){voiceRequest.current++;audio.pause();voicePhase.current=null;return}
+  if(!active){stopMediaPlayback(audio);voicePhase.current=null;return}
   const track=garminVoiceTrack(phase!);
   if(voicePhase.current!==phase!.id){
-   voiceRequest.current++;audio.pause();voicePhase.current=phase!.id;
+   stopMediaPlayback(audio);voicePhase.current=phase!.id;
    if(audio.getAttribute('src')!==track)audio.src=track;
   }
   alignVoice(audio,voiceSeconds,true);
-  if(shouldPlay){if(audio.paused)playVoice(audio)}else{voiceRequest.current++;audio.pause()}
+  if(shouldPlay){if(audio.paused)playVoice(audio)}else{stopMediaPlayback(audio)}
  },[screen,phase?.id,running,sound,user,restartRevision]);
  useEffect(()=>{
   voiceDesired.current.seconds=voiceSeconds;
   const audio=voice.current;
   if(audio&&voiceDesired.current.play)alignVoice(audio,voiceSeconds);
  },[voiceSeconds]);
- useEffect(()=>()=>{voiceDesired.current.play=false;voiceRequest.current++;voice.current?.pause();},[]);
+ useEffect(()=>{
+  const audio=voice.current;
+  return()=>{
+   voiceDesired.current.play=false;voicePhase.current=null;
+   stopMediaPlayback(audio);
+   if(audio?.hasAttribute('src')){audio.removeAttribute('src');audio.load()}
+  };
+ },[]);
  const warning=screen==='player'&&running&&remaining>0&&remaining<=5;
- const start=()=>{if(!user){setError('Entre ou continue como convidado para começar.');return}owner.current=user;id.current=crypto.randomUUID();recoveredProfile.current=null;voicePhase.current=null;voiceDesired.current={play:sound,seconds:0};if(sound){const audio=voice.current;if(audio){voicePhase.current=plan[0].id;audio.pause();audio.src=garminVoiceTrack(plan[0]);alignVoice(audio,0,true);playVoice(audio)}}setError('');setEffort(null);setState({clock:resumeHybridClock(initialHybridClock(plan),plan,performance.now()),energy:zeroHiitEnergy()});setScreen('player')};
+ const start=()=>{if(!user){setError('Entre ou continue como convidado para começar.');return}owner.current=user;id.current=crypto.randomUUID();recoveredProfile.current=null;voicePhase.current=null;voiceDesired.current={play:sound,seconds:0};if(sound){const audio=voice.current;if(audio){voicePhase.current=plan[0].id;stopMediaPlayback(audio);audio.src=garminVoiceTrack(plan[0]);alignVoice(audio,0,true);playVoice(audio,true)}}setError('');setEffort(null);setState({clock:resumeHybridClock(initialHybridClock(plan),plan,performance.now()),energy:zeroHiitEnergy()});setScreen('player')};
  const recovery=useGuidedResume({
   user,mode:'garmin15',
   snapshot:user===owner.current&&id.current&&(screen==='player'||screen==='summary')?{mode:'garmin15',id:id.current,screen,clock,energy,level,weight,height,age:garminEnergy.age,sex:garminEnergy.sex,sound,theme:dark?'dark':'light',effort,endedEarly:screen==='summary'&&clock.index<plan.length}:null,
   alreadySaved:sessionId=>!!user&&readGarminHistory(localStorage,user).some(row=>row.id===sessionId),
   restore:s=>{
    if(s.mode!=='garmin15')return;
-   owner.current=user;id.current=s.id;recoveredProfile.current={age:s.age,sex:s.sex};voiceDesired.current={play:false,seconds:0};voiceRequest.current++;voicePhase.current=null;
+   owner.current=user;id.current=s.id;recoveredProfile.current={age:s.age,sex:s.sex};voiceDesired.current={play:false,seconds:0};voicePhase.current=null;stopMediaPlayback(voice.current);
    setState({clock:s.clock,energy:s.energy});setLevel(s.level);setDark(s.theme==='dark');setSound(s.sound);setEffort(s.effort);
    weightTouched.current=true;heightTouched.current=true;setWeightState(s.weight);setHeightState(s.height);setWeightSource('Peso da sessão recuperada.');setHeightSource('Altura da sessão recuperada.');
    setConfirmEnd(false);setGuideOpen(false);setScreen(s.screen);setError('');
@@ -224,7 +228,7 @@ export default function Garmin15(){
  <GuidedResumeNotice recovered={recovery.recovered&&(screen==='summary'||(screen==='player'&&!running))} unavailable={recovery.unavailable} summary={screen==='summary'} dark={dark}/>
  {player?<header inert={hidden} aria-hidden={hidden||undefined} className="flex shrink-0 items-center justify-between gap-1.5 px-4 py-2 sm:px-6 sm:py-3">
  <div className="min-w-0 flex-1"><p className={'hiit-player-kicker text-[10px] font-bold uppercase tracking-wide '+playerMuted}>Kyron / Garmin</p><h1 className={'hiit-player-title font-bold tracking-tight '+playerText}>Circuito Garmin</h1></div>
- <button type="button" aria-label={sound?'Desativar voz':'Ativar orientação por voz'} aria-pressed={sound} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 '+glassControl} onClick={()=>setSound(!sound)}>{sound?<Volume2 aria-hidden="true" className="size-5"/>:<VolumeX aria-hidden="true" className="size-5"/>}</button>
+ <button type="button" aria-label={sound?'Desativar voz':'Ativar orientação por voz'} aria-pressed={sound} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 '+glassControl} onClick={()=>{if(sound){voiceDesired.current.play=false;stopMediaPlayback(voice.current)}setSound(!sound)}}>{sound?<Volume2 aria-hidden="true" className="size-5"/>:<VolumeX aria-hidden="true" className="size-5"/>}</button>
  <button type="button" aria-label={dark?'Tema claro':'Tema escuro'} aria-pressed={dark} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 '+glassControl} onClick={()=>setDark(!dark)}>{dark?<Sun aria-hidden="true" className="size-5"/>:<Moon aria-hidden="true" className="size-5"/>}</button>
  <button type="button" aria-label="Encerrar treino" className={'hiit-glass-end min-h-11 shrink-0 rounded-full px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-red-600 '+(dark?'text-[#FF9A9D]':'text-[#A82D36]')} onClick={()=>{update((c,n)=>pauseHybridClock(c,plan,n));setConfirmEnd(true)}}>Encerrar</button>
  </header>:<header className="flex shrink-0 items-center justify-between gap-2"><button className={button} aria-label="Voltar" onClick={()=>screen==='summary'?setConfirmEnd(true):navigate('dashboard')}><ArrowLeft/></button><span className="min-w-0 flex-1 text-sm font-bold tracking-wide">KYRON / GARMIN</span><button className={button+' px-3'} aria-label={dark?'Tema claro':'Tema escuro'} onClick={()=>setDark(!dark)}>{dark?<Sun/>:<Moon/>}</button></header>}
