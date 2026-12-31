@@ -37,3 +37,14 @@ it('reordena somente a sessão com os controles e inicia sem alterar a ficha',as
  expect(h.update).not.toHaveBeenCalled();
  expect(h.error).not.toHaveBeenCalled();
 });
+
+it('mostra séries reais, não inventa calorias nem recomenda esforço fisiológico fixo',async()=>{
+ render(<WorkoutPreparation workoutId="guest-workout-test"/>);
+ await screen.findByRole('button',{name:'Mover Agachamento para baixo'});
+ expect(screen.getByLabelText('Estimativa de calorias indisponível').textContent).toBe('— kcal');
+ expect(screen.queryByText('104 Kcal')).toBeNull();
+ expect(screen.queryByText(/fibras do tipo IIb|estabilidade escapular|estimulação neural/i)).toBeNull();
+ expect(screen.getByText(/2 exercícios e 2 séries previstas\./)).toBeTruthy();
+ expect(screen.getByText('Séries previstas')).toBeTruthy();
+ expect(screen.getByText('Reordenar os exercícios afeta somente esta sessão.')).toBeTruthy();
+});

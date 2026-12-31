@@ -1117,7 +1117,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
               {workoutName}
             </h1>
             <p className="text-xs font-medium text-slate-400 leading-relaxed">
-              Desenvolvimento biomecanicamente planejado para estimulação neural, controle cinético e progressão de carga contínua.
+              Confira exercícios, séries, repetições, cargas e descansos planejados para esta sessão.
             </p>
           </div>
 
@@ -1128,12 +1128,12 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
               <span className="text-sm font-bold text-slate-800 font-mono mt-0.5 block">{estimatedWorkoutMinutes} Min</span>
             </div>
             <div className="flex-1">
-              <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Volume total</span>
+              <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Séries previstas</span>
               <span className="text-sm font-bold text-slate-800 font-mono mt-0.5 block">{totalSetsCount} Séries</span>
             </div>
-            <div className="flex-1">
+            <div className="flex-1" title="Sem dados suficientes para uma estimativa de calorias.">
               <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Est. Gasto</span>
-              <span className="text-sm font-bold text-slate-800 font-mono mt-0.5 block">{totalExercises * 40 + totalSetsCount * 12} Kcal</span>
+              <output className="text-sm font-bold text-slate-800 font-mono mt-0.5 block" aria-label="Estimativa de calorias indisponível">— kcal</output>
             </div>
           </div>
 
@@ -1295,7 +1295,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
             </div>
             <div className="h-px bg-slate-100/60 w-8 mx-auto" />
             <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
-              Seu treino original permanece preservado.
+              Reordenar os exercícios afeta somente esta sessão.
             </p>
           </div>
         )}
@@ -1307,7 +1307,7 @@ export const WorkoutPreparation: React.FC<WorkoutPreparationProps> = ({ workoutI
                 <span className="text-[9px] font-black uppercase tracking-wider">Rubi Intelligence</span>
               </div>
               <p className="text-[11px] font-medium text-slate-500 leading-relaxed">
-                Este protocolo prioriza {uniqueMuscleGroups.join(', ').toLowerCase() || 'equilíbrio cinético'} e estabilidade escapular. Sugerimos focar no pico de esforço previsto nos exercícios intermediários para maximizar o recrutamento de fibras do tipo IIb.
+                {totalExercises} {totalExercises === 1 ? 'exercício' : 'exercícios'} e {totalSetsCount} {totalSetsCount === 1 ? 'série prevista' : 'séries previstas'}. {uniqueMuscleGroups.length > 0 ? 'Grupos musculares: ' + uniqueMuscleGroups.join(', ') + '.' : ''} Ajuste a ordem para esta sessão antes de iniciar.
               </p>
             </div>
           )}
