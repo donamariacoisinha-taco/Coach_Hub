@@ -125,7 +125,7 @@ describe('Ficha Garmin',()=>{
   const count=mocks.play.mock.calls.length;fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
   expect(audio.getAttribute('src')).toBe('/garmin15-audio/legraise-v1/s2-leg-raise.mp3');expect(mocks.play.mock.calls.length).toBe(count);
  });
- it('usa a grade, métricas, controles circulares e próxima fase do design HIIT sem mudar a preparação',()=>{
+ it('usa a grade, métricas, cápsula de controles e próxima fase do design HIIT sem mudar a preparação',()=>{
   render(<Garmin15/>);expect(screen.getByTestId('garmin-main').hasAttribute('data-hiit-player')).toBe(false);
   expect(screen.getByRole('heading',{name:'Garmin'})).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:'Iniciar treino'}));
@@ -137,7 +137,9 @@ describe('Ficha Garmin',()=>{
   expect(content.contains(screen.getByTestId('garmin-demonstration-stage'))).toBe(true);
   expect(content.contains(screen.getByTestId('garmin-metrics'))).toBe(true);
   expect(within(screen.getByRole('region',{name:'Próxima fase'})).getByText('Elevação de pernas deitado')).toBeTruthy();
-  expect(dock.querySelector('.hiit-glass-primary')).toBeTruthy();
+  expect(dock.querySelector('.guided-player-capsule .guided-control-primary')).toBeTruthy();
+  expect(within(dock).getAllByRole('button')).toHaveLength(3);
+  expect(screen.getByTestId('garmin-timer-panel').contains(screen.getByRole('button',{name:'Reiniciar fase atual'}))).toBe(true);
   expect(main.querySelector('header')?.contains(screen.getByRole('button',{name:'Encerrar treino'}))).toBe(true);
   const guide=screen.getByRole('button',{name:'Orientações de segurança'});
   expect(screen.getByTestId('garmin-demonstration-stage').contains(guide)).toBe(true);expect(dock.contains(guide)).toBe(false);
