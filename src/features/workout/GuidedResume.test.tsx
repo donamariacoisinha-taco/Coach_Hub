@@ -58,7 +58,7 @@ describe('retomada das cinco fichas guiadas',()=>{
   const remaining=screen.getByRole('timer').textContent;
   instance.unmount();act(()=>vi.advanceTimersByTime(120000));
   instance=render(row.element());await act(async()=>{});
-  expect(screen.getByText(/Sessão recuperada e pausada/)).toBeTruthy();
+  expect(screen.getByText(/Sessão recuperada e pausada/).classList.contains('sr-only')).toBe(true);
   expect(screen.getByRole('timer').textContent).toBe(remaining);
   expect(screen.getByRole('button',{name:row.resume})).toBeTruthy();
   expect(current(row.mode)).toEqual(before);
@@ -84,7 +84,7 @@ describe('retomada das cinco fichas guiadas',()=>{
   const dock=screen.getByTestId(prefix+'-action-dock');const timer=screen.getByTestId(prefix+'-timer-panel');
   const reset=screen.getByRole('button',{name:'Reiniciar fase atual'});
   expect(timer.contains(reset)).toBe(true);expect(dock.contains(reset)).toBe(false);
-  const buttons=within(dock).getAllByRole('button');expect(buttons).toHaveLength(3);
+  const buttons=within(dock).getAllByRole('button');expect(buttons).toHaveLength(3);expect(buttons.every(b=>!b.textContent?.trim()&&b.getAttribute('title')===b.getAttribute('aria-label'))).toBe(true);expect(document.querySelector('.guided-media-stage')).toBeTruthy();
   expect(dock.querySelector('.guided-player-capsule')?.children.length).toBe(3);
   expect(dock.querySelector('.guided-control-primary')?.parentElement).toBe(buttons[1]);
   expect(buttons[0].getAttribute('disabled')).not.toBeNull();

@@ -9,6 +9,7 @@ import { exerciseApi } from '../../lib/api/exerciseApi';
 import { useUserStore } from '../../store/userStore';
 import './hiit15Player.css';
 import './guidedPlayerControls.css';
+import {GuidedMediaStage} from './GuidedMediaStage';
 import './hiit15Compact.css';
 import {TimedSetupRow,TimedInfoButton} from './TimedWorkoutLayout';
 import { useWorkoutCountdownCue } from './useWorkoutCountdownCue';
@@ -446,7 +447,7 @@ export default function Hiit15() {
     <audio ref={narration.audioRef} preload="auto" onLoadedMetadata={narration.loadedMetadata} aria-hidden="true" hidden/>
     {screen==='player'&&running&&narration.soundEnabled&&narration.playbackBlocked&&<button type="button" onClick={narration.retryPlayback} className="fixed z-50 top-16 left-1/2 -translate-x-1/2 min-h-11 rounded-full bg-blue-600 text-white px-4 text-sm font-semibold shadow-lg">Toque para retomar a voz</button>}
     <GuidedResumeNotice recovered={recovery.recovered&&(screen==='summary'||(screen==='player'&&!running))} unavailable={recovery.unavailable} summary={screen==='summary'} dark={darkPlayer}/>
-    <header inert={hiddenBySheet} aria-hidden={hiddenBySheet?true:undefined} className={'flex items-center justify-between gap-1.5 ' + (immersive ? 'shrink-0 px-4 py-2 sm:px-6 sm:py-3' : 'hiit-summary-header')}>
+    <header inert={hiddenBySheet} aria-hidden={hiddenBySheet?true:undefined} className={(screen==='player'?'guided-player-header ':'')+'flex items-center justify-between gap-1.5 ' + (immersive ? 'shrink-0 px-4 py-2 sm:px-6 sm:py-3' : 'hiit-summary-header')}>
       {screen==='setup'&&<button type="button" aria-label="Voltar" className="hiit-glass-control hiit-setup-back" onClick={goBack}><ChevronLeft aria-hidden="true" className="size-5"/></button>}
       <div className="min-w-0 flex-1"><p className={'hiit-player-kicker text-[10px] font-bold uppercase tracking-wide ' + playerMuted}>Kyron / HIIT 15</p><h1 className={(screen === 'player' ? 'hiit-player-title ' + playerText : screen==='setup'?'text-lg leading-tight sm:text-xl text-slate-900':'hiit-summary-title '+playerText) + ' font-bold tracking-tight'}>{screen === 'setup'?'Preparar treino':screen==='player'?'Cardio intenso':'Resultado do treino'}</h1></div>
       {screen === 'player' && <button type="button" aria-label={narration.soundEnabled?'Desativar som e narração':'Ativar som e narração'} aria-pressed={narration.soundEnabled} title={narration.soundEnabled?'Som e narração ativados':'Som e narração desativados'} className={'grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-500 '+glassControl} onClick={toggleWorkoutSound}>{narration.soundEnabled?<Volume2 aria-hidden="true" className="size-5"/>:<VolumeX aria-hidden="true" className="size-5"/>}</button>}
@@ -454,9 +455,9 @@ export default function Hiit15() {
       {screen==='player'&&<button type="button" aria-label="Encerrar treino" className={'hiit-glass-end min-h-11 shrink-0 rounded-full px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-red-600 disabled:opacity-50 ' + (darkPlayer ? 'text-[#FF9A9D]' : 'text-[#A82D36]')} disabled={confirmEnd} onClick={() => { updateClock((c, now) => pauseHybridClock(c, runningPhases, now)); setConfirmEnd(true); }}>Encerrar</button>}
     </header>
     {screen === 'player' && phase && <section data-testid="hiit-timer-panel" aria-label="Fase atual do treino" inert={hiddenBySheet} aria-hidden={hiddenBySheet?true:undefined} className="hiit-player-timer shrink-0">
-      <div className="hiit-player-phase-line">
+      <div className="hiit-player-phase-line guided-player-phase-line">
         <h2 aria-live="polite" aria-atomic="true" className={'hiit-player-phase-name font-bold tracking-tight ' + playerText}>{phase.name}</h2>
-        <div className={'hiit-player-phase-meta text-right font-bold uppercase leading-tight ' + playerMuted}>
+        <div className={'hiit-player-phase-meta guided-player-phase-meta text-right font-bold uppercase leading-tight ' + playerMuted}>
           <p>{phase.round ? 'Volta ' + phase.round + '/2 · Estação ' + phase.station + '/5' : selected.label + ' · 15 min'}</p>
           <p className={'inline-flex items-center gap-1 ' + ((phase.kind === 'rest' || phase.kind === 'cooldown') ? playerRecovery : playerAccent)}><span aria-hidden="true" className="size-2 rounded-full bg-current"/>{phase.kind === 'work' ? 'Atividade' : phase.kind === 'rest' ? 'Recuperação' : phaseLabel}</p>
         </div>
@@ -523,9 +524,9 @@ export default function Hiit15() {
     </>}
     {screen === 'player' && phase && <>
       <section aria-label="Demonstração e execução" className="hiit-player-demonstration">
-        <div key={phase.id+':'+restartRevision} data-testid="hiit-demonstration-stage" data-phase-kind={phase.kind} className="hiit-player-stage">
+        <GuidedMediaStage key={phase.id+':'+restartRevision} data-testid="hiit-demonstration-stage" data-phase-kind={phase.kind} className="hiit-player-stage">
           <Hiit15Media phase={phase} running={running} catalog={catalog} dark={darkPlayer} compact onMediaInfo={setMediaInfo}/><TimedInfoButton open={guideOpen} disabled={confirmEnd} onClick={e=>openPlayerGuide(e.currentTarget)}/>
-        </div>
+        </GuidedMediaStage>
       </section>
       <section aria-label="Indicadores do treino" data-testid="hiit-metrics" className="hiit-player-metrics grid min-w-0 grid-cols-3 gap-1.5 sm:gap-2">
         <div className={metricCard} role="progressbar" aria-label="Progresso do treino" aria-valuemin={0} aria-valuemax={900} aria-valuenow={elapsed} aria-valuetext={format(elapsed) + ' de 15 minutos programados'}>
@@ -578,9 +579,9 @@ export default function Hiit15() {
       {screen==='setup'&&<p className="mb-1 text-[11px] font-medium leading-tight text-[#80500E]">{urgentSafety}</p>}
       {screen === 'setup' ? <button type="button" className="hiit-glass-primary hiit-setup-start" onClick={start}><Play aria-hidden="true" className="size-5"/><span>Iniciar treino · 15 min</span></button> : <>
         <div className="guided-player-capsule">
-          <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={clock.index === 0 || confirmEnd} onClick={() => updateClock((c, now) => moveHybridClock(c, runningPhases, -1, now, phase?.id ?? ''))}><span className="guided-control-secondary"><SkipBack aria-hidden="true" className="size-6"/></span>Voltar fase</button>
-          <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-xs font-bold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerText} disabled={confirmEnd} onClick={() => updateClock((c, now) => c.endAt === null ? resumeHybridClock(c, runningPhases, now) : pauseHybridClock(c, runningPhases, now))}><span className="guided-control-primary">{running ? <Pause aria-hidden="true" className="size-8"/> : <Play aria-hidden="true" className="size-8"/>}</span>{running ? 'Pausar' : 'Retomar'}</button>
-          <button type="button" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={confirmEnd} onClick={() => updateClock((c, now) => moveHybridClock(c, runningPhases, 1, now, phase?.id ?? ''))}><span className="guided-control-secondary"><SkipForward aria-hidden="true" className="size-6"/></span>Pular fase</button>
+          <button type="button" title="Voltar fase" aria-label="Voltar fase" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={clock.index === 0 || confirmEnd} onClick={() => updateClock((c, now) => moveHybridClock(c, runningPhases, -1, now, phase?.id ?? ''))}><span className="guided-control-secondary"><SkipBack aria-hidden="true" className="size-6"/></span></button>
+          <button type="button" aria-label={running ? 'Pausar' : 'Retomar'} title={running ? 'Pausar' : 'Retomar'} className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-xs font-bold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerText} disabled={confirmEnd} onClick={() => updateClock((c, now) => c.endAt === null ? resumeHybridClock(c, runningPhases, now) : pauseHybridClock(c, runningPhases, now))}><span className="guided-control-primary">{running ? <Pause aria-hidden="true" className="size-8"/> : <Play aria-hidden="true" className="size-8"/>}</span></button>
+          <button type="button" title="Pular fase" aria-label="Pular fase" className={'flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 ' + playerMuted} disabled={confirmEnd} onClick={() => updateClock((c, now) => moveHybridClock(c, runningPhases, 1, now, phase?.id ?? ''))}><span className="guided-control-secondary"><SkipForward aria-hidden="true" className="size-6"/></span></button>
         </div>
         {confirmEnd && <section role="group" aria-label="Confirmar encerramento" className={'mt-2 rounded-xl border px-2.5 py-2 ' + playerLine + ' ' + playerSurface}><p className={'mb-1 text-sm font-semibold ' + playerText}>Encerrar a sessão parcial?</p><div className="grid grid-cols-2 gap-2"><button type="button" className={secondary + ' !min-h-11'} onClick={() => setConfirmEnd(false)}>Continuar pausado</button><button type="button" className={primary + ' !min-h-11 !bg-red-700'} onClick={() => { setEndedEarly(true); setConfirmEnd(false); setScreen('summary'); }}>Encerrar</button></div></section>}
       </>}
