@@ -3237,7 +3237,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     try{
       if(!isGuestWorkout){
         if(!user?.id||!navigator.onLine||useAppStore.getState().isSyncing)throw new Error('Aguarde a conexão e a sincronização para desfazer esta série com segurança.');
-        const snapshot=await offlineQueue.getSnapshot();
+        const snapshot=await offlineQueue.getSnapshot(user?.id ?? null);
         const match=(item:any)=>item.payload?.history_id===last.history&&item.payload?.exercise_id===last.row.exercise_id&&Number(item.payload?.set_number)===last.setIndex+1;
         if(snapshot.queue.some(match)||snapshot.deadLetters.some(match))throw new Error('Esta série ainda aguarda sincronização. Resolva a pendência e tente desfazer novamente.');
         const result=await workoutApi.undoSetLog(last.history,user.id,last.row.exercise_id,last.setIndex+1);
@@ -3375,7 +3375,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
     try {
       if(isSuccess&&!isGuestWorkout){
         if(!navigator.onLine||useAppStore.getState().isSyncing)throw new Error('Aguarde a conexão e a sincronização para registrar com segurança.');
-        const snapshot=await offlineQueue.getSnapshot();
+        const snapshot=await offlineQueue.getSnapshot(user?.id ?? null);
         const pending=(item:any)=>item.payload?.history_id===currentHistoryId;
         if(snapshot.queue.some(pending)||snapshot.deadLetters.some(pending))throw new Error('Há séries aguardando sincronização; resolva antes de registrar.');
       }

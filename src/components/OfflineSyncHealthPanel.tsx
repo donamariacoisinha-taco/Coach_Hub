@@ -11,7 +11,8 @@ import {
   formatRelativeTimestamp,
 } from '../lib/offline/offlineSyncHealth';
 import { syncEngine } from '../lib/sync/syncEngine';
-import { authApi, isGuestSession } from '../lib/api/authApi';
+import { useAuthStore } from '../store/authStore';
+import { authenticatedQueueOwner } from '../lib/offline/queueIdentity';
 
 const EMPTY_SNAPSHOT: OfflineQueueSnapshot = {
   queue: [],
@@ -102,34 +103,43 @@ const OperationRow: React.FC<{
 
 const OfflineSyncHealthPanel: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [snapshot, setSnapshot] = useState<OfflineQueueSnapshot>(EMPTY_SNAPSHOT);
+  const owner = useAuthStore(state => authenticatedQueueOwner(state.session));
+  const [snapshotState, setSnapshotState] = useState<{ owner: string | null; value: OfflineQueueSnapshot }>({ owner: null, value: EMPTY_SNAPSHOT });
+  const snapshot = snapshotState.owner === owner ? snapshotState.value : EMPTY_SNAPSHOT;
+  const stillCurrentOwner = useCallback(() => authenticatedQueueOwner(useAuthStore.getState().session) === owner, [owner]);
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' ? true : navigator.onLine);
   const [storageAvailable, setStorageAvailable] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [action, setAction] = useState<'sync' | 'retry-all' | string | null>(null);
   const [lastCheckedAt, setLastCheckedAt] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [localOnly, setLocalOnly] = useState(false);
+  const localOnly = !owner;
   const [workoutSessionActive, setWorkoutSessionActive] = useState(() => (
     typeof document !== 'undefined' && document.body.dataset.workoutSessionActive === 'true'
   ));
 
   const refresh = useCallback(async () => {
     try {
-      const nextSnapshot = await offlineQueue.getSnapshot();
-      setSnapshot(nextSnapshot);
+      const nextSnapshot = await offlineQueue.getSnapshot(owner);
+      if (!stillCurrentOwner()) return;
+      setSnapshotState({ owner, value: nextSnapshot });
       setStorageAvailable(true);
       setLastCheckedAt(Date.now());
     } catch (error) {
       console.error('[OfflineSyncHealth] Unable to read local queue:', error);
-      setStorageAvailable(false);
+      if (stillCurrentOwner()) setStorageAvailable(false);
     } finally {
-      setIsLoading(false);
+      if (stillCurrentOwner()) setIsLoading(false);
     }
-  }, []);
+  }, [owner, stillCurrentOwner]);
 
   useEffect(() => {
-    void authApi.getSession().then(session => setLocalOnly(!session || isGuestSession(session)));
+    setFeedback(null);
+    setAction(null);
+    setIsOpen(false);
+    setIsLoading(true);
+    setLastCheckedAt(null);
+    setStorageAvailable(true);
     void refresh();
     const unsubscribe = offlineQueue.subscribe(() => void refresh());
     const interval = window.setInterval(() => void refresh(), 10_000);
@@ -188,63 +198,66 @@ const OfflineSyncHealthPanel: React.FC = () => {
   const deadLetterItems = useMemo(() => sortNewestFirst(snapshot.deadLetters).slice(0, 10), [snapshot.deadLetters]);
 
   const synchronizeNow = useCallback(async () => {
-    if (!online || localOnly || action) return;
+    if (!online || !owner || action || !stillCurrentOwner()) return;
     setAction('sync');
     setFeedback(null);
     try {
       await syncEngine.processQueue({ force: true });
-      const nextSnapshot = await offlineQueue.getSnapshot();
+      const nextSnapshot = await offlineQueue.getSnapshot(owner);
       await refresh();
+      if (!stillCurrentOwner()) return;
       setFeedback(nextSnapshot.queue.length + nextSnapshot.deadLetters.length === 0
         ? 'Sincronização concluída.'
         : 'A sincronização terminou com itens pendentes ou com falha. Nenhum dado foi descartado.');
     } catch (error) {
       console.error('[OfflineSyncHealth] Manual sync failed:', error);
-      setFeedback('Não foi possível concluir a sincronização agora. Os dados continuam preservados.');
+      if (stillCurrentOwner()) setFeedback('Não foi possível concluir a sincronização agora. Os dados continuam preservados.');
     } finally {
-      setAction(null);
+      if (stillCurrentOwner()) setAction(null);
     }
-  }, [action, localOnly, online, refresh]);
+  }, [action, owner, online, refresh, stillCurrentOwner]);
 
   const retryAll = useCallback(async () => {
-    if (!online || localOnly || action) return;
+    if (!online || !owner || action || !stillCurrentOwner()) return;
     setAction('retry-all');
     setFeedback(null);
     try {
-      const restored = await offlineQueue.retryAllDeadLetters();
-      if (restored > 0) {
+      const restored = await offlineQueue.retryAllDeadLetters(owner);
+      if (restored > 0 && stillCurrentOwner()) {
         await syncEngine.processQueue({ force: true });
       }
       await refresh();
+      if (!stillCurrentOwner()) return;
       setFeedback(restored > 0
         ? `${restored} ${restored === 1 ? 'operação foi reprocessada' : 'operações foram reprocessadas'}.`
         : 'Não havia falhas para reprocessar.');
     } catch (error) {
       console.error('[OfflineSyncHealth] Bulk retry failed:', error);
-      setFeedback('Não foi possível reprocessar as falhas agora. Nenhum registro foi descartado.');
+      if (stillCurrentOwner()) setFeedback('Não foi possível reprocessar as falhas agora. Nenhum registro foi descartado.');
     } finally {
-      setAction(null);
+      if (stillCurrentOwner()) setAction(null);
     }
-  }, [action, localOnly, online, refresh]);
+  }, [action, owner, online, refresh, stillCurrentOwner]);
 
   const retryOne = useCallback(async (id: string) => {
-    if (!online || localOnly || action) return;
+    if (!online || !owner || action || !stillCurrentOwner()) return;
     setAction(id);
     setFeedback(null);
     try {
-      const restored = await offlineQueue.retryDeadLetter(id);
-      if (restored) {
+      const restored = await offlineQueue.retryDeadLetter(id, owner);
+      if (restored && stillCurrentOwner()) {
         await syncEngine.processQueue({ force: true });
       }
       await refresh();
+      if (!stillCurrentOwner()) return;
       setFeedback(restored ? 'Operação reprocessada.' : 'A operação não estava mais na fila de falhas.');
     } catch (error) {
       console.error('[OfflineSyncHealth] Item retry failed:', error);
-      setFeedback('Não foi possível reprocessar esta operação. Ela continua preservada.');
+      if (stillCurrentOwner()) setFeedback('Não foi possível reprocessar esta operação. Ela continua preservada.');
     } finally {
-      setAction(null);
+      if (stillCurrentOwner()) setAction(null);
     }
-  }, [action, localOnly, online, refresh]);
+  }, [action, owner, online, refresh, stillCurrentOwner]);
 
   // Keep queue subscriptions and state alive, but never cover an active workout.
   if (workoutSessionActive) return null;

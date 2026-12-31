@@ -1,6 +1,7 @@
 import { GUEST_USER_ID } from '../api/authApi';
 import { UserProfile } from '../../types';
 import {verifiedRecoverySnapshot} from '../../domain/workout/sessionRecovery';
+import { countFinishedWorkouts, isFinishedWorkout } from '../../domain/workout/finishedWorkouts';
 
 export const GUEST_PROFILE_KEY = 'kyron_guest_profile_v1';
 export const GUEST_DASHBOARD_KEY = 'kyron_guest_dashboard_v1';
@@ -668,3 +669,26 @@ export const updateGuestSessionSet = (
   localStorage.setItem(GUEST_DASHBOARD_KEY, JSON.stringify(dashboard));
   localStorage.setItem(`rubi_dashboard_cache_${GUEST_USER_ID}`, JSON.stringify(dashboard));
 };
+
+/** Deletes exactly one already-finished local history entry, never its workout template or active draft. */
+export function deleteGuestHistoryEntry(historyId: string): void {
+  if (!historyId) throw new Error('Sessão local não identificada.');
+  const raw = localStorage.getItem(GUEST_DASHBOARD_KEY);
+  if (!raw) throw new Error('Histórico local não encontrado.');
+  const current: GuestDashboard = JSON.parse(raw);
+  if (!current || !Array.isArray(current.history)) throw new Error('Histórico local inválido; nenhum registro foi apagado.');
+  const matches = current.history.filter(entry => entry?.id === historyId);
+  if (matches.length !== 1 || !isFinishedWorkout(matches[0])) {
+    throw new Error('Sessão concluída local não encontrada ou ambígua; nenhum registro foi apagado.');
+  }
+  const history = current.history.filter(entry => entry?.id !== historyId);
+  const next = { ...current, history, stats: { ...current.stats, sessions: countFinishedWorkouts(history) } };
+  const serialized = JSON.stringify(next);
+  localStorage.setItem(GUEST_DASHBOARD_KEY, serialized);
+  if (localStorage.getItem(GUEST_DASHBOARD_KEY) !== serialized) throw new Error('Não foi possível confirmar a exclusão no histórico local.');
+  // Once the authoritative dashboard is committed, a secondary cache failure must
+  // not turn the completed deletion into an apparent failure or invite repetition.
+  const cacheKey = `rubi_dashboard_cache_${GUEST_USER_ID}`;
+  try { localStorage.setItem(cacheKey, serialized); }
+  catch { try { localStorage.removeItem(cacheKey); } catch { /* primary remains authoritative */ } }
+}

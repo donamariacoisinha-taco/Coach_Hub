@@ -1,0 +1,35 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+const m=vi.hoisted(()=>({snapshot:vi.fn(),subscribe:vi.fn(()=>()=>{}),retryAll:vi.fn(),retryOne:vi.fn(),sync:vi.fn()}));
+vi.mock('../lib/api/authApi',()=>({authApi:{signOut:vi.fn()}}));
+vi.mock('../lib/offline/offlineQueue',()=>({offlineQueue:{getSnapshot:m.snapshot,subscribe:m.subscribe,retryAllDeadLetters:m.retryAll,retryDeadLetter:m.retryOne}}));
+vi.mock('../lib/sync/syncEngine',()=>({syncEngine:{processQueue:m.sync}}));
+import { useAuthStore } from '../store/authStore';
+import OfflineSyncHealthPanel from './OfflineSyncHealthPanel';
+const session=(id:string)=>({user:{id},access_token:'synthetic'});
+const item=(owner:string,id:string)=>({id,type:'SAVE_SET',payload:{user_id:owner},timestamp:Date.now(),retryCount:0,failedAt:Date.now(),reason:'mock'});
+beforeEach(()=>{vi.clearAllMocks();useAuthStore.getState().setSession(session('alice'));m.snapshot.mockImplementation(async(owner:string|null)=>owner==='alice'?{queue:[item('alice','a1')],deadLetters:[item('alice','a2')]}:owner==='bob'?{queue:[],deadLetters:[item('bob','b1')]}:{queue:[],deadLetters:[]});m.sync.mockResolvedValue(undefined);m.retryAll.mockResolvedValue(1);m.retryOne.mockResolvedValue(true);});
+afterEach(()=>{cleanup();useAuthStore.getState().setSession(null);});
+it('account switches remove old status/rows and retry only the current owner even when an earlier read resolves late',async()=>{
+  let release!:(v:any)=>void;
+  m.snapshot.mockImplementationOnce(()=>new Promise(r=>release=r));
+  render(<OfflineSyncHealthPanel/>);
+  await waitFor(()=>expect(m.snapshot).toHaveBeenCalledWith('alice'));
+  act(()=>useAuthStore.getState().setSession(session('bob')));
+  await waitFor(()=>expect(m.snapshot).toHaveBeenCalledWith('bob'));
+  await act(async()=>release({queue:[item('alice','late-a1'),item('alice','late-a2')],deadLetters:[]}));
+  fireEvent.click(await screen.findByRole('button',{name:/Abrir saúde da sincronização/}));
+  await screen.findByRole('dialog',{name:'Sincronização offline'});
+  expect(screen.queryByText('Aguardando envio')).toBeNull();
+  expect(screen.getAllByRole('button',{name:'Tentar novamente'})).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button',{name:'Tentar novamente'}));
+  await waitFor(()=>expect(m.retryOne).toHaveBeenCalledWith('b1','bob'));
+  await waitFor(()=>expect(m.sync).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole('button',{name:'Reprocessar falhas'}));
+  await waitFor(()=>expect(m.retryAll).toHaveBeenCalledWith('bob'));
+  act(()=>useAuthStore.getState().setSession(session('guest-user-id')));
+  await waitFor(()=>expect(m.snapshot).toHaveBeenCalledWith(null));
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
