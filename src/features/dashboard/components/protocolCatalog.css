@@ -1,5 +1,5 @@
 .protocol-catalog{--pc-paper:#fff;--pc-ink:#142038;--pc-muted:#53647c;--pc-blue:#1457c9;--pc-border:#dce5ef;--pc-pale:#e8eef7;padding:12px 0 96px;min-width:0}
-.dark .protocol-catalog,[data-theme=dark] .protocol-catalog{--pc-paper:#172237;--pc-ink:#edf3ff;--pc-muted:#b2c4dc;--pc-blue:#90baff;--pc-border:#35445c;--pc-pale:#222e43}
+.dark .protocol-catalog,[data-theme=dark] .protocol-catalog,[data-dashboard-dark=true] .protocol-catalog{--pc-paper:#172237;--pc-ink:#edf3ff;--pc-muted:#b2c4dc;--pc-blue:#90baff;--pc-border:#35445c;--pc-pale:#222e43}
 .protocol-catalog-heading{font-weight:800;font-size:1.65rem;line-height:1.2;color:var(--pc-ink)}
 .protocol-catalog-subtitle{font-size:.875rem;color:var(--pc-muted);margin-top:.35rem}
 .protocol-catalog-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;background:var(--pc-pale);padding:4px;border-radius:18px;margin-bottom:18px;max-width:480px}
