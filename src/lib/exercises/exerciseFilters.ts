@@ -289,3 +289,16 @@ export const buildExerciseFilterGroups = (
     return { name: group.name, count: groupExercises.length, subgroups };
   }).filter((group) => group.count > 0);
 };
+
+// Presentation-only ordering: preserve the canonical taxonomy for every other surface.
+const exerciseFilterCollator = new Intl.Collator('pt-BR', { sensitivity: 'base' });
+
+export const sortExerciseFilterGroupsAlphabetically = (
+  groups: readonly ExerciseFilterGroup[],
+): ExerciseFilterGroup[] => groups
+  .map((group) => ({
+    ...group,
+    subgroups: group.subgroups.map((subgroup) => ({ ...subgroup }))
+      .sort((a, b) => exerciseFilterCollator.compare(a.name, b.name)),
+  }))
+  .sort((a, b) => exerciseFilterCollator.compare(a.name, b.name));

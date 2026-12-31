@@ -1,0 +1,40 @@
+// @vitest-environment jsdom
+import React from 'react';
+import {act,cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+import WorkoutPlayer from './WorkoutPlayer';
+import {createGuestWorkout,getGuestDashboard} from '../../lib/guest/guestPersistence';
+import {useWorkoutStore} from '../../app/store/workoutStore';
+import {SetType} from '../../types';
+const mocks=vi.hoisted(()=>({navigate:vi.fn(),goBack:vi.fn(),showError:vi.fn(),showSuccess:vi.fn(),preview:vi.fn()}));
+vi.mock('../../lib/api/supabase',()=>({supabase:{}}));
+vi.mock('../../lib/offline/offlineQueue',()=>({offlineQueue:{}}));
+vi.mock('../../navigation/navigation',()=>({useNavigation:()=>({navigate:mocks.navigate,goBack:mocks.goBack})}));
+vi.mock('../../context/ExercisePreviewContext',()=>({useExercisePreview:()=>({openExercisePreview:mocks.preview})}));
+vi.mock('../../hooks/useErrorHandler',()=>({useErrorHandler:()=>({showError:mocks.showError,showSuccess:mocks.showSuccess})}));
+vi.mock('../../lib/api/exerciseApi',()=>({exerciseApi:{getExercises:async()=>[{id:'demo',name:'Remada QA',muscle_group:'Costas',subgroup:'Costas geral'},{id:'demo2',name:'Agachamento QA',muscle_group:'Pernas'}],getFavorites:async()=>['back-fav'],getPublicExercises:async()=>[{id:'demo',name:'Remada QA',muscle_group:'Costas',subgroup:'Costas geral'},{id:'demo2',name:'Agachamento QA',muscle_group:'Pernas'},{id:'chest-a',name:'Supino QA',muscle_group:'Peito',subgroup:'Peitoral médio',movement_pattern:'push'},{id:'chest-b',name:'Supino inclinado QA',muscle_group:'Peito',subgroup:'Peitoral superior',movement_pattern:'push'},{id:'back-fav',name:'Puxada favorita QA',muscle_group:'Costas',subgroup:'Dorsais',movement_pattern:'pull'},{id:'back-other',name:'Remada alternativa QA',muscle_group:'Costas',subgroup:'Costas geral',movement_pattern:'pull'}]}}));
+vi.mock('../../components/VictoryScreen',()=>({VictoryScreen:()=>null}));
+beforeEach(()=>{localStorage.clear();useWorkoutStore.getState().resetWorkout();vi.clearAllMocks();localStorage.setItem('kyron:workout-player-variant:v2','new');vi.stubGlobal('ResizeObserver',class{observe(){} unobserve(){} disconnect(){}});if(!Element.prototype.scrollIntoView)Element.prototype.scrollIntoView=()=>{}});
+afterEach(()=>{cleanup();vi.unstubAllGlobals();vi.restoreAllMocks();});
+
+it.each(['new','classic'])('ordena os dois filtros de substituição no player %s sem mudar favoritos', async (variant) => {
+ localStorage.setItem('kyron:workout-player-variant:v2', variant);
+ const w=createGuestWorkout({name:'QA ordem dos filtros',exercises:[{exercise_id:'chest-a',exercise_name:'Supino QA',muscle_group:'Peito',sets:1,reps:'10',weight:20,rest_time:60,sets_json:[{reps:'10',weight:20,rest_time:60,type:SetType.NORMAL,rpe:8}]}]});
+ render(<WorkoutPlayer workoutId={w.id}/>);
+ fireEvent.click(await screen.findByRole('button',{name:variant==='classic'?'Substituir':'Substituir exercício'}));
+ await screen.findByRole('button',{name:'Selecionar Supino inclinado QA'});
+ const groupRow=screen.getByRole('button',{name:'Tudo'}).parentElement!;
+ expect(within(groupRow).getAllByRole('button').map(b => b.textContent)).toEqual(['Tudo','Costas','Peito','Pernas']);
+ const chest = screen.getByLabelText('Subcategorias de Peito');
+ expect(within(chest).getAllByRole('button').map(b => b.textContent)).toEqual(['Peitoral médio · 1','Peitoral superior · 1']);
+ fireEvent.click(within(groupRow).getByRole('button',{name:'Costas'}));
+ const back=await screen.findByLabelText('Subcategorias de Costas');
+ expect(within(back).getAllByRole('button').map(b => b.textContent)).toEqual(['Costas geral · 2','Dorsais · 1']);
+ const fav=await screen.findByRole('button',{name:'Selecionar Puxada favorita QA'});
+ const other=await screen.findByRole('button',{name:'Selecionar Remada alternativa QA'});
+ expect(fav.compareDocumentPosition(other)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ fireEvent.click(within(back).getByRole('button',{name:'Dorsais · 1'}));
+ await screen.findByRole('button',{name:'Selecionar Puxada favorita QA'});
+ expect(screen.queryByRole('button',{name:'Selecionar Remada alternativa QA'})).toBeNull();
+ expect(getGuestDashboard().history).toHaveLength(0);
+},15000);
