@@ -57,7 +57,7 @@ describe('Acesso ao Funcional 15', () => {
     }
     expect(localStorage.length).toBe(0);expect(screen.getByRole('button',{name:startName})).toBeTruthy();
   });
-  it('sincroniza a voz real da fase Funcional e não a ativa no GymPlan',async()=>{
+  it('sincroniza a voz real da fase Funcional e usa trilhas próprias no GymPlan',async()=>{
     const paused=new WeakMap<HTMLMediaElement,boolean>();
     vi.spyOn(HTMLMediaElement.prototype,'paused','get').mockImplementation(function(this:HTMLMediaElement){return paused.get(this)??true});
     vi.mocked(HTMLMediaElement.prototype.play).mockImplementation(function(this:HTMLMediaElement){paused.set(this,false);return Promise.resolve()});
@@ -84,10 +84,19 @@ describe('Acesso ao Funcional 15', () => {
     }finally{vi.useRealTimers();}
     localStorage.clear();
     const gym=render(<Funcional15 gymplan/>);await waitFor(()=>expect(screen.queryByRole('status')).toBeNull());
-    expect(gym.container.querySelector('audio')).toBeNull();
+    const gymAudio=gym.container.querySelector('audio')!;
+    expect(gymAudio.getAttribute('src')).toBeNull();
     fireEvent.click(screen.getByRole('button',{name:'Iniciar treino · 15 min'}));
-    expect(gym.container.querySelector('audio')).toBeNull();
-    expect(screen.getByRole('button',{name:'Ativar aviso sonoro'}).getAttribute('aria-pressed')).toBe('false');
+    expect(gymAudio.getAttribute('src')).toContain('gymplan15-audio/kokoro-v1/warm-1-60s.mp3');
+    expect(gymAudio.paused).toBe(false);
+    expect(screen.getByRole('button',{name:'Desativar som e narração'}).getAttribute('aria-pressed')).toBe('true');
+    for(let i=0;i<3;i++)fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
+    expect(gymAudio.getAttribute('src')).toMatch(/gymplan15-audio.*dumbbell-goblet-squat-25s/);
+    fireEvent.click(screen.getByRole('button',{name:'Pular fase'}));
+    expect(gymAudio.getAttribute('src')).toMatch(/gymplan15-audio.*rest-35s/);
+    fireEvent.click(screen.getByRole('button',{name:'Desativar som e narração'}));
+    expect(gymAudio.paused).toBe(true);
+    gym.unmount();expect(gymAudio.getAttribute('src')).toBeNull();
   });
   it('mostra o card e abre a rota funcional15', () => {
     render(<Funcional15CatalogCard />);
