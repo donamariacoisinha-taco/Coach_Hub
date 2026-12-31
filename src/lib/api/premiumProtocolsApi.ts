@@ -1569,9 +1569,29 @@ class PremiumProtocolsApi {
             .order('exercise_order');
             
           if (!exErr && exercisesData) {
-            // Fetch exercise names to map UUIDs
-            const { data: exNames } = await supabase.from('exercises').select('id, name');
-            const exerciseNameMap = new Map((exNames || []).map(e => [e.id, e.name]));
+            // Query only exercise IDs referenced by this protocol. A global catalog
+            // select can silently truncate at the server's default row limit.
+            const ids = [...new Set<string>(exercisesData.map(e => e.exercise_id).filter(Boolean))];
+            const exerciseNameMap = new Map<string, string>();
+            const unavailable = new Set<string>();
+            const originalNames = new Map<string, string>();
+            for (const workout of p.workouts || []) {
+              for (const e of workout.exercises || []) {
+                if (e.exercise_name?.trim() && e.exercise_name !== 'Exercício Desconhecido' && e.exercise_name !== 'Exercício indisponível' && e.exercise_name !== 'Nome não carregado') {
+                  originalNames.set(e.exercise_id, e.exercise_name);
+                }
+              }
+            }
+            for (let offset = 0; offset < ids.length; offset += 50) {
+              const batch = ids.slice(offset, offset + 50);
+              try {
+                const { data: exNames, error } = await supabase.from('exercises').select('id, name').in('id', batch);
+                if (error) { batch.forEach(id => unavailable.add(id)); continue; }
+                for (const e of exNames || []) if (e.name?.trim()) exerciseNameMap.set(e.id, e.name);
+              } catch {
+                batch.forEach(id => unavailable.add(id));
+              }
+            }
             
             p.workouts = daysData.map(d => {
               const dayExercises = exercisesData.filter(e => e.day_id === d.id);
@@ -1581,7 +1601,7 @@ class PremiumProtocolsApi {
                 description: d.description || '',
                 exercises: dayExercises.map(e => ({
                   exercise_id: e.exercise_id,
-                  exercise_name: exerciseNameMap.get(e.exercise_id) || 'Exercício Desconhecido',
+                  exercise_name: exerciseNameMap.get(e.exercise_id) || originalNames.get(e.exercise_id) || (unavailable.has(e.exercise_id) ? 'Nome não carregado' : 'Exercício indisponível'),
                   sets: e.sets,
                   reps: e.reps,
                   weight: 0,
