@@ -57,3 +57,38 @@ describe('exercise preview controls', () => {
     expect(screen.getByRole('link').getAttribute('href')).toBe('https://youtu.be/abc');
   });
 });
+
+describe('unavailable preview assets', () => {
+  const image = 'https://example.invalid/image.webp';
+  const video = 'https://example.invalid/video.mp4';
+  it('shows textual fallback when both video and image fail', () => {
+    render(<ExerciseMediaPreview name="Supino" image={image} video={video}/>);
+    fireEvent.error(screen.getByLabelText('Demonstração de Supino'));
+    expect(screen.getByText('Vídeo indisponível; mostrando a imagem.')).toBeTruthy();
+    fireEvent.error(screen.getByAltText('Supino'));
+    expect(screen.queryByAltText('Supino')).toBeNull();
+    expect(screen.queryByText('Vídeo indisponível; mostrando a imagem.')).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe('Demonstração indisponível.');
+  });
+  it('returns to the working muted video if the selected image fails', () => {
+    render(<ExerciseMediaPreview name="Supino" image={image} video={video}/>);
+    fireEvent.click(screen.getByRole('button',{name:'Ver imagem'}));
+    fireEvent.error(screen.getByAltText('Supino'));
+    const fallback = screen.getByLabelText('Demonstração de Supino') as HTMLVideoElement;
+    expect(fallback.muted).toBe(true);
+    expect(fallback.getAttribute('poster')).toBeNull();
+    expect(screen.getByText('Imagem indisponível; mostrando o vídeo.')).toBeTruthy();
+    fireEvent.error(fallback);
+    expect(screen.getByRole('status').textContent).toBe('Demonstração indisponível.');
+  });
+  it('resets media failures and toggles when the preview changes', () => {
+    const {rerender}=render(<ExerciseMediaPreview name="Supino" image={image} video={video}/>);
+    fireEvent.error(screen.getByLabelText('Demonstração de Supino'));
+    fireEvent.error(screen.getByAltText('Supino'));
+    rerender(<ExerciseMediaPreview name="Remada" image="https://example.invalid/other.webp" video="https://example.invalid/other.mp4"/>);
+    const next=screen.getByLabelText('Demonstração de Remada') as HTMLVideoElement;
+    expect(next.getAttribute('src')).toBe('https://example.invalid/other.mp4');
+    expect(next.muted).toBe(true);
+    expect(screen.queryByText('Demonstração indisponível.')).toBeNull();
+  });
+});
