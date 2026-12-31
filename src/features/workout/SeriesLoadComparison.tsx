@@ -45,7 +45,7 @@ export function SeriesLoadComparison({data,seriesNumber,dark=false,pending=false
   const {total,lastTotal,preview}=data;
   const delta=lastTotal===null?null:Number((total-lastTotal).toFixed(2));
   return <section aria-label="Comparação de volume acumulado da série atual" data-testid="current-series-volume"
-    className={`mb-2 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl border px-2 py-2 text-[11px] min-[430px]:text-xs leading-relaxed tabular-nums ${dark?'border-slate-700 bg-slate-900 text-slate-200':'border-slate-200 bg-slate-50 text-slate-700'}`}>
+    className={`mb-2 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 px-1 py-1 text-[11px] min-[430px]:text-xs leading-relaxed tabular-nums ${dark?'text-slate-200':'text-slate-700'}`}>
     <span title="Soma de peso × repetições até esta série" className="whitespace-nowrap font-bold">Volume · série {seriesNumber}</span>
     <span aria-hidden="true" className={dark?'text-slate-500':'text-slate-300'}>|</span>
     <span className="whitespace-nowrap font-semibold">{preview?'Atual (prévia)':'Atual'} {kg.format(total)} kg</span>
