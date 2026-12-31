@@ -1,8 +1,11 @@
-import { Garmin15CatalogCard } from '../../workout/Garmin15';
-import { Hybrid15CatalogCard } from '../../workout/Hybrid15';
-import { Hiit15CatalogCard } from '../../workout/Hiit15';
-import { Funcional15CatalogCard, GymPlan15CatalogCard } from '../../workout/Funcional15';
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigation } from '../../../navigation/navigation';
+import { HYBRID_TITLE, HYBRID_DESCRIPTION, HYBRID_EQUIPMENT } from '../../../domain/workout/hybrid15';
+import { HIIT_TITLE, HIIT_DESCRIPTION } from '../../../domain/workout/hiit15';
+import { FUNCIONAL_TITLE, FUNCIONAL_DESCRIPTION } from '../../../domain/workout/funcional15';
+import { GYMPLAN_TITLE, GYMPLAN_DESCRIPTION } from '../../../domain/workout/gymplan15';
+import { Dumbbell, ChevronRight, ChevronDown } from 'lucide-react';
+import './protocolCatalog.css';
 import { motion } from 'motion/react';
 import { premiumProtocolsApi, PremiumProtocol, getProtocolAccessType } from '../../../lib/api/premiumProtocolsApi';
 import { premiumProtocolRealtimeService } from '../../../lib/api/PremiumProtocolRealtimeService';
@@ -17,14 +20,40 @@ interface PremiumLibraryV3Props {
   history?: any[];
 }
 
-const GRADIENTS = [
-  'from-purple-600 to-blue-500',
-  'from-blue-800 to-black',
-  'from-green-600 to-blue-500',
-  'from-orange-600 to-red-600',
-  'from-yellow-600 to-black'
-];
-
+type CardProps = {key?:React.Key; title:string; subtitle?:string; duration?:string; objective?:string; image?:string; tags:string[]; description?:string; equipment?:string; label:string; onOpen:()=>void};
+export function EditorialProtocolCard({title, subtitle, duration, objective, image, tags, description, equipment, label, onOpen}:CardProps) {
+ const [failed,setFailed]=useState(false);
+ useEffect(()=>setFailed(false),[image]);
+ return <article className="protocol-editorial-card">
+  <div className="protocol-editorial-hero">
+   {image&&!failed?<img alt="" src={image} loading="lazy" decoding="async" onError={()=>setFailed(true)}/>:<Dumbbell className="protocol-hero-placeholder" aria-hidden="true" size={60}/>}
+   <div className="protocol-editorial-shade"/>
+   {duration&&<span className="protocol-editorial-time">{duration}</span>}
+   <div className="protocol-editorial-title"><h3>{title}</h3>{subtitle&&<p>{subtitle}</p>}</div>
+  </div>
+  <div className="protocol-editorial-body">
+   {objective&&<p className="protocol-editorial-objective">{objective}</p>}
+   <p className="protocol-editorial-tags">{tags.filter(Boolean).slice(0,2).join(' · ')}</p>
+   <div className="protocol-editorial-actions">
+   <details className="protocol-editorial-details"><summary>Detalhes <ChevronDown size={16} aria-hidden="true"/></summary>
+    <div className="protocol-editorial-expanded">{description&&<p>{description}</p>}{tags.length>0&&<p>{tags.join(' · ')}</p>}{equipment&&<p>{equipment}</p>}</div>
+   </details>
+   <button type="button" className="protocol-editorial-cta" onClick={onOpen}>{label}<ChevronRight size={17} aria-hidden="true"/></button>
+   </div>
+  </div>
+ </article>
+}
+function GuidedCatalogCards(){
+ const {navigate}=useNavigation();
+ const entries=[
+ {route:'hybrid15' as const,title:HYBRID_TITLE,objective:'Força e condicionamento',duration:'15 min',image:'/hybrid15-media/flexao-inclinada-pexels-v1-poster.webp',tags:['Iniciante','sem impacto','3x/semana','calistenia','HIIT'],description:HYBRID_DESCRIPTION,equipment:HYBRID_EQUIPMENT},
+ {route:'hiit15' as const,title:HIIT_TITLE,objective:'Cardio de corpo inteiro',duration:'15 min',image:'/hiit15-real/standing-climber-v5.webp',tags:['3 intensidades','Ficha editável','Peso corporal'],description:HIIT_DESCRIPTION},
+ {route:'funcional15' as const,title:FUNCIONAL_TITLE,objective:'Funcional cronometrado',duration:'25 min total',image:'/funcional15-media/hip-hinge.webp',tags:['3 intensidades','Ficha editável','Peso corporal','15 min de circuito'],description:FUNCIONAL_DESCRIPTION},
+ {route:'gymplan15' as const,title:GYMPLAN_TITLE,objective:'Força cronometrada · GymPlan',duration:'15 min total',image:'/gymplan15-media/dumbbell-goblet-squat.webp',tags:['3 intensidades','Ficha editável','Halteres leves','Vídeos GymPlan CC0'],description:GYMPLAN_DESCRIPTION},
+ {route:'garmin15' as const,title:'Garmin',objective:'2 voltas · 7 exercícios',duration:'15 min',image:'/garmin15-media/bodyweight-squat-flow-v1.webp',tags:[],description:'2 voltas · 7 exercícios · 15 min'}
+ ];
+ return <>{entries.map(({route,title,...entry})=>{const [heading,...rest]=title.split(' — ');return <EditorialProtocolCard key={route} title={heading} subtitle={rest.join(' — ')} {...entry} label="Ver programa" onOpen={()=>navigate(route)}/>})}</>;
+}
 export const PremiumLibraryV3: React.FC<PremiumLibraryV3Props> = ({ profile, onRefreshDashboard, onTabChange }) => {
   const [protocols, setProtocols] = useState<PremiumProtocol[]>([]);
   const [activeTab, setActiveTab] = useState<'public' | 'premium'>('public');
@@ -109,15 +138,6 @@ export const PremiumLibraryV3: React.FC<PremiumLibraryV3Props> = ({ profile, onR
     }
   };
 
-  const getGradientForGoal = (goal: string) => {
-    const g = goal?.toLowerCase() || '';
-    if (g.includes('hypertrophy') || g.includes('hipertrofia')) return GRADIENTS[0];
-    if (g.includes('strength') || g.includes('força')) return GRADIENTS[1];
-    if (g.includes('weight_loss') || g.includes('emagrecimento')) return GRADIENTS[2];
-    if (g.includes('performance')) return GRADIENTS[3];
-    return GRADIENTS[4];
-  };
-
   const handleClone = async (p: PremiumProtocol) => {
     try {
         const u = await authApi.getUser();
@@ -136,79 +156,24 @@ export const PremiumLibraryV3: React.FC<PremiumLibraryV3Props> = ({ profile, onR
   };
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto">
-      <header className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Biblioteca de Protocolos</h1>
-        <p className="text-slate-500 mt-1">Escolha um protocolo e comece hoje.</p>
+    <div className="protocol-catalog max-w-7xl mx-auto">
+      <header className="mb-4">
+        <h1 className="protocol-catalog-heading">Protocolos</h1>
+        <p className="protocol-catalog-subtitle">Escolha um protocolo e comece hoje.</p>
       </header>
 
-      <div className="flex space-x-2 mb-8 bg-slate-100 p-1 rounded-full w-fit">
-        {(['public', 'premium'] as const).map(tab => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`px-6 py-2 rounded-full font-medium transition-all ${
-              activeTab === tab 
-                ? 'bg-white text-slate-900 shadow-sm' 
-                : 'text-slate-500 hover:text-slate-900'
-            }`}
-          >
-            {tab === 'premium' ? '🏆 Premium' : '🌎 Pública'}
-          </button>
-        ))}
+      <div className="protocol-catalog-tabs" aria-label="Tipo de protocolo">
+        {(['public','premium'] as const).map(tab=><button key={tab} type="button" aria-pressed={activeTab===tab} onClick={()=>setActiveTab(tab)}>{tab==='premium'?'🏆 Premium':'🌎 Pública'}</button>)}
       </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {activeTab === 'public' && <><Hybrid15CatalogCard /><Hiit15CatalogCard /><Funcional15CatalogCard /><GymPlan15CatalogCard /><Garmin15CatalogCard /></>}
-        {filteredProtocols.map(p => {
-          // @ts-ignore
-          const coverUrl = p.image_url;
-          const gradient = getGradientForGoal(p.goal);
-          
-          const GOAL_MAP: Record<string, string> = {
-            'hypertrophy': 'Hipertrofia',
-            'strength': 'Força',
-            'weight_loss': 'Emagrecimento',
-            'performance': 'Performance',
-            'specialization': 'Especialização'
-          };
-          
-          const DIFFICULTY_MAP: Record<string, string> = {
-            'beginner': 'Iniciante',
-            'intermediate': 'Intermediário',
-            'advanced': 'Avançado'
-          };
-          
-          return (
-            <motion.div
-              key={p.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col"
-            >
-              <div className={`h-40 ${coverUrl ? '' : `bg-gradient-to-br ${gradient}`}`}>
-                {coverUrl && <img src={coverUrl} alt={p.name} className="w-full h-full object-cover" />}
-              </div>
-              <div className="p-5 flex-grow">
-                <h3 className="font-bold text-lg text-slate-900">{p.name}</h3>
-                <p className="text-sm text-slate-500 mt-1 line-clamp-2">{p.description}</p>
-                
-                <div className="mt-4 flex flex-wrap gap-2 text-xs text-slate-600">
-                  <span className="bg-slate-100 px-2 py-1 rounded-md">{GOAL_MAP[p.goal?.toLowerCase()] || p.goal}</span>
-                  <span className="bg-slate-100 px-2 py-1 rounded-md">{DIFFICULTY_MAP[p.difficulty?.toLowerCase()] || p.difficulty}</span>
-                  <span className="bg-slate-100 px-2 py-1 rounded-md">{p.frequency}x/semana</span>
-                </div>
-              </div>
-              <div className="p-5 pt-0">
-                <button 
-                  className="w-full bg-slate-900 text-white py-3 rounded-xl font-medium hover:bg-slate-800 transition-colors"
-                  onClick={() => handleOpenProtocolDetail(p)}
-                >
-                  Ver Protocolo
-                </button>
-              </div>
-            </motion.div>
-          );
+      <div className="protocol-catalog-grid">
+        {activeTab==='public'&&<GuidedCatalogCards/>}
+        {filteredProtocols.map(p=>{
+          const goals:Record<string,string>={hypertrophy:'Hipertrofia',strength:'Força',weight_loss:'Emagrecimento',performance:'Performance',specialization:'Especialização'};
+          const difficulties:Record<string,string>={beginner:'Iniciante',intermediate:'Intermediário',advanced:'Avançado'};
+          return <EditorialProtocolCard key={p.id} title={p.name} description={p.description} image={p.image_url}
+            duration={p.duration_weeks>0?p.duration_weeks+' semanas':undefined}
+            objective={goals[p.goal?.toLowerCase()]||p.goal} tags={[difficulties[p.difficulty?.toLowerCase()]||p.difficulty,p.frequency>0?p.frequency+'x/semana':'']}
+            label="Ver Protocolo" onOpen={()=>handleOpenProtocolDetail(p)}/>;
         })}
       </div>
 
