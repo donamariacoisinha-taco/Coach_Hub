@@ -8,6 +8,7 @@ import {ArrowLeft,ChevronRight,Check,Pause,Play,SkipBack,SkipForward,RotateCcw,S
 import './hiit15Player.css';
 import './guidedPlayerControls.css';
 import {GuidedMediaStage} from './GuidedMediaStage';
+import {GuidedUpcomingExercise,upcomingExercise} from './GuidedUpcomingExercise';
 import './hiit15Compact.css';
 import './garminSetupControls.css';
 import {useNavigation} from '../../navigation/navigation';
@@ -230,6 +231,7 @@ export default function Garmin15(){
  const metricCard='hiit-player-stat min-w-0 rounded-[1.15rem] border '+(dark?'border-[#253953] bg-[#152133]':'border-[#D8E2EF] bg-white');
  const glassControl='hiit-glass-control '+playerText;
  const position=hybridProgress(clock,plan),nextPhase=plan[clock.index+1];
+ const upcoming=upcomingExercise(plan,clock.index,clock.remainingMs);
  const player=screen==='player',hidden=guideOpen||confirmEnd;
  const isRecovery=phase?.kind==='rest';
  return <main data-testid="garmin-main" data-hiit-player={player||undefined} data-player-theme={player?(dark?'dark':'light'):undefined} className={player?'mx-auto min-w-0 max-w-5xl flex h-[100dvh] max-h-[100dvh] min-h-0 flex-col overflow-hidden '+(dark?'bg-[#09111E]':'bg-[#F7F8FA]'):surface+' mx-auto flex min-h-[100dvh] max-w-2xl flex-col gap-3 px-4 py-3 sm:px-6'}>
@@ -252,7 +254,7 @@ export default function Garmin15(){
  <section aria-label="Demonstração e execução" className="hiit-player-demonstration"><GuidedMediaStage data-testid="garmin-demonstration-stage" className="hiit-player-stage" data-phase-kind={phase.kind} key={phase.id+':'+restartRevision}>
  {phase.movement?<Media move={phase.movement} running={running} compact dark={dark}/>:<div className={'relative grid h-full min-h-0 place-items-center overflow-hidden rounded-[1.45rem] border '+(dark?'border-[#243248] bg-[#0E1A2C]':'border-[#E1E7F0] bg-[#EDF2F8]')}>{nextPhase?.movement?.media?.poster?<><img className="h-full w-full object-contain" src={nextPhase.movement.media.poster} alt="Próximo exercício"/><span className="pointer-events-none absolute bottom-3 rounded-full bg-slate-950/90 px-4 py-2 text-sm font-bold text-white">Recupere o fôlego</span></>:<h2 className={'text-xl font-bold '+playerText}>Recupere o fôlego</h2>}</div>}
  <button type="button" aria-label="Orientações de segurança" title="Orientações de segurança, técnica e créditos" className="absolute right-2 top-2 z-10 grid size-11 shrink-0 place-items-center rounded-full border border-white/80 bg-slate-950/85 text-white shadow-lg focus-visible:outline-2 focus-visible:outline-blue-500" aria-expanded={guideOpen} aria-haspopup="dialog" onClick={e=>openGuide(e.currentTarget)}><Info aria-hidden="true" className="size-5"/></button>
- </GuidedMediaStage></section>
+ {upcoming&&<GuidedUpcomingExercise name={upcoming.phase.name} poster={upcoming.phase.movement?.media?.poster} afterRest={upcoming.afterRest}/>}</GuidedMediaStage></section>
  {phase.movement?.media?.approximate&&<p role="note" data-testid="garmin-approximate-disclosure" className={'shrink-0 rounded-xl px-2 py-1 text-xs font-semibold leading-tight '+(dark?'text-amber-200 bg-amber-950/50':'text-amber-900 bg-amber-50')}>{phase.movement.media.approximate}</p>}
  <section aria-label="Indicadores do treino" data-testid="garmin-metrics" className="hiit-player-metrics grid min-w-0 grid-cols-3 gap-1.5 sm:gap-2">
   <div className={metricCard} role="progressbar" aria-label="Progresso do treino" aria-valuemin={0} aria-valuemax={900} aria-valuenow={position} aria-valuetext={format(position)+' de 15 minutos programados'}><p className={'text-[10px] font-bold leading-tight '+playerMuted}>Posição no treino</p><div className="flex min-w-0 items-center justify-between gap-1"><p className={'text-[clamp(1rem,4.6vw,1.35rem)] font-bold tabular-nums '+playerText}>{format(position)}</p><MetricRing dark={dark} fraction={position/900}/></div><p className={'text-[10px] leading-tight '+playerMuted}>de 15 min</p></div>

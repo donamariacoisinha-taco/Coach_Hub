@@ -9,7 +9,7 @@ export const GuidedMediaStage=forwardRef<HTMLDivElement,HTMLAttributes<HTMLDivEl
  useLayoutEffect(()=>{
   const stage=ref.current;if(!stage)return;
   let disposed=false,poster:HTMLImageElement|undefined,posterUrl='';
-  const selected=()=>Array.from(stage.querySelectorAll('video,img') as NodeListOf<HTMLVideoElement|HTMLImageElement>).find(media=>!media.hidden&&!media.classList.contains('hidden')&&!media.classList.contains('opacity-0'));
+  const selected=()=>Array.from(stage.querySelectorAll('video,img') as NodeListOf<HTMLVideoElement|HTMLImageElement>).find(media=>!media.closest('[data-guided-next-preview]')&&!media.hidden&&!media.classList.contains('hidden')&&!media.classList.contains('opacity-0'));
   const setRatio=(width:number,height:number)=>{
    if(disposed||!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)return;
    const ratio=width/height;if(ratio<.15||ratio>8)return;

@@ -96,6 +96,24 @@ describe('retomada das cinco fichas guiadas',()=>{
   click('Voltar fase');expect(current(row.mode)?.clock.index).toBe(0);
   expect(current(row.mode)?.id).toBe(initialId);expect(row.history(localStorage,mocks.user)).toHaveLength(0);
  });
+ for(const row of cases)it(row.mode+' shows the actual next exercise only in final 10 seconds, respects pause and restart',async()=>{
+  render(row.element());await act(async()=>{});click(row.start);
+  const badge=()=>document.querySelector('[data-guided-next-preview]');expect(badge()).toBeNull();
+  const timer=screen.getByRole('timer');const [m,s]=timer.textContent!.split(':').map(Number);const seconds=m*60+s;
+  if(row.mode==='hybrid15'){const video=screen.getByLabelText('Vídeo: Marcha no lugar') as HTMLVideoElement;video.currentTime=seconds-8;fireEvent.timeUpdate(video);}else act(()=>vi.advanceTimersByTime((seconds-8)*1000));
+  expect(badge()?.getAttribute('aria-label')).toMatch(/^A seguir: .+/);expect(badge()?.querySelector('video')).toBeNull();
+  const visible=badge()?.getAttribute('aria-label');click('Pausar');act(()=>vi.advanceTimersByTime(15000));expect(badge()?.getAttribute('aria-label')).toBe(visible);
+  click('Reiniciar fase atual');expect(badge()).toBeNull();click('Pular fase');expect(badge()).toBeNull();
+  expect(row.history(localStorage,mocks.user)).toHaveLength(0);
+ });
+ for(const row of cases)it(row.mode+' previews the next exercise across recovery without mistaking recovery for an exercise',async()=>{
+  render(row.element());await act(async()=>{});click(row.start);const badge=()=>document.querySelector('[data-guided-next-preview]');
+  const activeIndex=row.mode==='garmin15'?6:3;for(let i=0;i<activeIndex;i++)click('Pular fase');
+  const lastEight=()=>{const [m,s]=screen.getByRole('timer').textContent!.split(':').map(Number);act(()=>vi.advanceTimersByTime((m*60+s-8)*1000));};
+  if(row.mode==='hybrid15'){const video=document.querySelector('.guided-media-stage video') as HTMLVideoElement;const [m,s]=screen.getByRole('timer').textContent!.split(':').map(Number);video.currentTime=m*60+s-8;fireEvent.timeUpdate(video);}else lastEight();
+  const target=badge()?.getAttribute('aria-label');expect(target).toMatch(/^Após o descanso: .+/);click('Pular fase');expect(badge()).toBeNull();lastEight();expect(badge()?.getAttribute('aria-label')).toBe(target?.replace('Após o descanso:','A seguir:'));
+  expect(row.history(localStorage,mocks.user)).toHaveLength(0);
+ });
  for(const row of cases)it(row.mode+' isolates active and summary sessions by account',async()=>{
   const i=render(row.element());await act(async()=>{});click(row.start);const draft=current(row.mode)!;end(row.mode);effort(row.mode);
   mocks.user='guest-b';i.rerender(row.element());await act(async()=>{});
