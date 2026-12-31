@@ -78,6 +78,24 @@ describe('retomada das cinco fichas guiadas',()=>{
   instance.unmount();instance=render(row.element());await act(async()=>{});
   expect(screen.getByRole('button',{name:row.start})).toBeTruthy();
  });
+ for(const row of cases)it(row.mode+' keeps all four controls in the approved shared layout without changing the active session',async()=>{
+  render(row.element());await act(async()=>{});click(row.start);
+  const prefix=row.mode==='gymplan15'?'funcional':row.mode.replace('15','');
+  const dock=screen.getByTestId(prefix+'-action-dock');const timer=screen.getByTestId(prefix+'-timer-panel');
+  const reset=screen.getByRole('button',{name:'Reiniciar fase atual'});
+  expect(timer.contains(reset)).toBe(true);expect(dock.contains(reset)).toBe(false);
+  const buttons=within(dock).getAllByRole('button');expect(buttons).toHaveLength(3);
+  expect(dock.querySelector('.guided-player-capsule')?.children.length).toBe(3);
+  expect(dock.querySelector('.guided-control-primary')?.parentElement).toBe(buttons[1]);
+  expect(buttons[0].getAttribute('disabled')).not.toBeNull();
+  click('Pausar');expect(screen.getByRole('button',{name:row.resume})).toBeTruthy();
+  const muteName=row.mode==='garmin15'?/Desativar voz|Ativar orientação por voz/:row.mode==='hybrid15'?/Silenciar narração e aviso sonoro|Ativar narração e aviso sonoro/:/Desativar som e narração|Ativar som e narração/;
+  const mute=screen.getByRole('button',{name:muteName});const beforeMute=mute.getAttribute('aria-pressed');fireEvent.click(mute);expect(screen.getByRole('button',{name:muteName}).getAttribute('aria-pressed')).not.toBe(beforeMute);fireEvent.click(screen.getByRole('button',{name:muteName}));
+  const initialId=current(row.mode)?.id;click('Pular fase');expect(current(row.mode)?.clock.index).toBe(1);
+  click('Reiniciar fase atual');expect(current(row.mode)?.clock.index).toBe(1);
+  click('Voltar fase');expect(current(row.mode)?.clock.index).toBe(0);
+  expect(current(row.mode)?.id).toBe(initialId);expect(row.history(localStorage,mocks.user)).toHaveLength(0);
+ });
  for(const row of cases)it(row.mode+' isolates active and summary sessions by account',async()=>{
   const i=render(row.element());await act(async()=>{});click(row.start);const draft=current(row.mode)!;end(row.mode);effort(row.mode);
   mocks.user='guest-b';i.rerender(row.element());await act(async()=>{});
