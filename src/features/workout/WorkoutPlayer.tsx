@@ -84,7 +84,7 @@ import { SeriesHistoryDialog } from './SeriesHistoryDialog';
 import { useExerciseComparisonHistory } from './ExerciseComparisonCarousel';
 import { SessionProgressCarousel } from './SessionProgressCarousel';
 import { sessionProgress } from '../../domain/workout/sessionProgress';
-import { completedExerciseSets, cumulativeSetVolume, quickAdjustSetIndex, type ComparedSet } from '../../domain/workout/exerciseComparison';
+import { completedExerciseSets, cumulativeSetVolume, quickAdjustSetIndex } from '../../domain/workout/exerciseComparison';
 import { SeriesActions, SeriesLoadComparison } from './SeriesLoadComparison';
 import { confirmedSetIndexes, saveChoiceWritesPlan, volumeKg } from "../../domain/workout/sessionRecord";
 import {validRecoveryRows,readRecoveryRecord,verifiedRecoverySnapshot,remapRecoveryRecord} from '../../domain/workout/sessionRecovery';
@@ -122,9 +122,7 @@ export const SetCard = ({
   isPast, 
   intensity, 
   showPR, 
-  volumeComparison,
-  comparisonPending,
-  comparisonFailed,
+  onVolumeDraft,
   updateSetData, 
   rollbackToSet, 
   setFocusedIdx, 
@@ -142,17 +140,6 @@ export const SetCard = ({
 }: any) => {
   const [localWeight, setLocalWeight] = useState(setData.weight.toString());
   const [localReps, setLocalReps] = useState(setData.reps.toString());
-  const loadComparison = volumeComparison ? cumulativeSetVolume(
-    volumeComparison.today as readonly ComparedSet[], volumeComparison.last as readonly ComparedSet[], idx+1,
-    isCompleted || isPending ? undefined : {weight:localWeight, reps:localReps},
-  ) : null;
- 
-  const plannedSetVolume = !isCompleted && !isPending && volumeComparison
-    ? cumulativeSetVolume(volumeComparison.today, volumeComparison.last, idx+1, {
-      weight:String(setData.weight), reps:String(setData.reps),
-    })?.total
-    : loadComparison?.total;
-
   // Level attributes
   const isBeginner = userLevel === 'BEGINNER';
   const isAdvanced = userLevel === 'ADVANCED';
@@ -181,6 +168,7 @@ export const SetCard = ({
   const commitWeight = () => {
     isEditing.current = false;
     updateSetData(idx, 'weight', localWeight);
+    if(isCurrent)onVolumeDraft?.(null);
     setFocusedIdx(null);
     setIsInputFocused(false);
     playSensoryTone('click');
@@ -201,6 +189,7 @@ export const SetCard = ({
   const commitReps = () => {
     isEditing.current = false;
     updateSetData(idx, 'reps', localReps);
+    if(isCurrent)onVolumeDraft?.(null);
     setFocusedIdx(null);
     setIsInputFocused(false);
     playSensoryTone('click');
@@ -287,6 +276,7 @@ export const SetCard = ({
                   onChange={(e) => {
                     isEditing.current = true;
                     setLocalWeight(e.target.value);
+                    if(isCurrent&&!isCompleted&&!isPending)onVolumeDraft?.({weight:e.target.value,reps:localReps});
                   }}
                   onBlur={commitWeight}
                   onKeyDown={(e) => handleKeyDown(e, commitWeight)}
@@ -314,6 +304,7 @@ export const SetCard = ({
                   onChange={(e) => {
                     isEditing.current = true;
                     setLocalReps(e.target.value);
+                    if(isCurrent&&!isCompleted&&!isPending)onVolumeDraft?.({weight:localWeight,reps:e.target.value});
                   }}
                   onBlur={commitReps}
                   onKeyDown={(e) => handleKeyDown(e, commitReps)}
@@ -383,18 +374,6 @@ export const SetCard = ({
         </div>
       </div>
 
-      {/* BEGINNER HELPER TEXT */}
-      {isBeginner && isCurrent && !isCompleted && (
-        <motion.p 
-          initial={{ opacity: 0, y: 5 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-[9px] font-bold text-blue-500 uppercase tracking-wide mt-3 text-center"
-        >
-          Use um peso confortável
-        </motion.p>
-      )}
-
-      <SeriesLoadComparison data={loadComparison} baseline={plannedSetVolume} dark={focusMode} pending={comparisonPending} failed={comparisonFailed}/>
     </motion.div>
   );
 };
@@ -2923,7 +2902,18 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
   }, playerVariant==='classic');
   const comparisonReady = isSessionReady && !isHydrating && lastInitializedIdx.current===currentIndex;
   const todayComparisonSets = comparisonReady ? completedExerciseSets(activeSetsData, completedSetIndices) : [];
-  const volumeComparison = comparisonReady ? {today:todayComparisonSets,last:comparisonHistory.sessions[0]?.sets??[]} : null;
+  const [volumeDraft,setVolumeDraft]=useState<{key:string;weight:string;reps:string}|null>(null);
+  // The rest timer still belongs to the just-completed series. Never include
+  // the upcoming set's editable load as completed volume during recovery.
+  const volumeKey=historyId+':'+currentEx?.exercise_id+':'+currentIndex+':'+currentSet;
+  useEffect(()=>{setVolumeDraft(null)},[volumeKey,playerVariant]);
+  const currentVolumeSet=activeSetsData[currentSet-1];
+  const currentVolumeConfirmed=completedSetIndices.has(currentSet-1)||pendingSetToComplete===currentSet-1;
+  const currentVolumeData=comparisonReady&&currentVolumeSet?cumulativeSetVolume(
+    todayComparisonSets,comparisonHistory.sessions[0]?.sets??[],currentSet,
+    currentVolumeConfirmed?undefined:volumeDraft?.key===volumeKey?volumeDraft:{weight:String(currentVolumeSet.weight),reps:String(currentVolumeSet.reps)},
+  ):null;
+  const updateVolumeDraft=(draft:{weight:string;reps:string}|null)=>setVolumeDraft(draft?{key:volumeKey,...draft}:null);
 
 
   useEffect(() => {
@@ -4301,6 +4291,8 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
 
               {/* SERIES LIST (CORE) */}
               <div className="px-4 space-y-2 pb-8">
+                <SeriesLoadComparison data={currentVolumeData} seriesNumber={currentSet} dark={focusMode}
+                  pending={comparisonHistory.available&&!comparisonHistory.ready} failed={comparisonHistory.failed}/>
                 {activeSetsData.map((setData, idx) => {
                   const isCurrent = idx === currentSet - 1;
                   const isCompleted = completedSetIndices.has(idx);
@@ -4330,9 +4322,7 @@ export default function WorkoutPlayer({ workoutId }: { workoutId: string }) {
                         isPast={isPast}
                         intensity={intensity}
                         showPR={showPR}
-                        volumeComparison={volumeComparison}
-                        comparisonPending={comparisonHistory.available && !comparisonHistory.ready}
-                        comparisonFailed={comparisonHistory.failed}
+                        onVolumeDraft={isCurrent?updateVolumeDraft:undefined}
                         updateSetData={updateSetData}
                         rollbackToSet={rollbackToSet}
                         setFocusedIdx={setFocusedIdx}
