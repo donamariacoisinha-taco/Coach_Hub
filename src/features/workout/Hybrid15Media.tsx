@@ -130,7 +130,7 @@ function NarratedVideo({ phase, running, narration, onNarrationChange, onVideoPr
         onEnded={e => {stopMediaPlayback(voice.current);onVideoProgress(phase.id, e.currentTarget.currentTime, true);}}
       />
       {staticReference && <img src={poster} alt="Posições de referência da remada com mochila: braços estendidos e cotovelos para trás, mantendo o tronco inclinado" className="hybrid-video-element"/>}
-      {!failed && <span className="hybrid-video-badge"><span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-300"/>{staticReference?(compact?'POSIÇÕES NARRADAS · IA':'POSIÇÕES NARRADAS'):isBackpack3d?'ANIMAÇÃO 3D':'VÍDEO GUIADO'}</span>}
+      {!failed && <span className={compact?"guided-media-source-label sr-only":"hybrid-video-badge"}><span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-300"/>{staticReference?(compact?'POSIÇÕES NARRADAS · IA':'POSIÇÕES NARRADAS'):isBackpack3d?'ANIMAÇÃO 3D':'VÍDEO GUIADO'}</span>}
       {failed && <p role="alert" className={'hybrid-video-notice ' + tone}>{staticReference?'Não foi possível carregar a narração.':'Não foi possível carregar o vídeo.'} O cronômetro está aguardando a reprodução. Tente carregar novamente ou pule a fase.</p>}
       {running && buffering && !failed && !blocked && <p role="status" className={'hybrid-video-notice ' + tone}>{staticReference?'Carregando narração…':'Carregando vídeo…'} O cronômetro aguarda a reprodução.</p>}
       {compact&&(blocked||failed)&&<button type="button" disabled={!running} onClick={retry} className={'absolute z-[4] left-2 top-14 rounded-xl px-3 min-h-11 border font-semibold '+tone}>{failed?'Tentar carregar vídeo':'Reproduzir vídeo'}</button>}
@@ -160,7 +160,7 @@ function SilentGymPlanVideo({phase,running,dark=false,compact=false,detailsHost}
   return <figure aria-label={'Demonstração visual: '+phase.name} className={'hybrid-video-figure m-0 overflow-hidden rounded-[1.65rem] border '+tone}>
     <div className="hybrid-video-surface">
       {!failed&&isApprovedGymPlanVideo(original)&&<video ref={ref} aria-label={'Vídeo sem narração: '+phase.name} src={source} poster={local?.poster} muted loop playsInline preload="metadata" className="hybrid-video-element" onError={()=>{stopMediaPlayback(ref.current);if(local&&!remote){setRemote(true);setBlocked(false);}else setFailed(true);}} />}
-      {!failed&&<span className="hybrid-video-badge">SEM NARRAÇÃO</span>}
+      {!failed&&<span className={compact?"guided-media-source-label sr-only":"hybrid-video-badge"}>SEM NARRAÇÃO</span>}
       {failed&&<p role="status" className={'hybrid-video-notice '+tone}>Vídeo indisponível. Siga apenas a técnica descrita se já conhece o exercício ou pule a fase.</p>}
       {blocked&&!failed&&running&&<button type="button" className={'hybrid-video-notice '+tone} onClick={()=>{const video=ref.current;if(video)void requestMediaPlayback(video,true).then(played=>{if(played)setBlocked(false)}).catch(()=>setBlocked(true));}}>Reproduzir demonstração</button>}
     </div>

@@ -75,5 +75,6 @@ export function useGuidedResume(options:Options) {
 }
 export function GuidedResumeNotice({recovered,unavailable,summary=false,dark=false}:{recovered:boolean;unavailable:boolean;summary?:boolean;dark?:boolean}){
  if(!recovered&&!unavailable)return null;
+ if(recovered&&!summary&&!unavailable)return <p role="status" className="sr-only">Sessão recuperada e pausada. Retome quando estiver pronto.</p>;
  return <p role="status" className={'shrink-0 px-4 py-1 text-xs font-semibold leading-tight '+(dark?'text-[#FFD37C]':'text-[#80500E]')}>{unavailable?'Não foi possível guardar a sessão para retomar neste aparelho.':summary?'Sessão recuperada. Revise antes de salvar.':'Sessão recuperada e pausada. Retome quando estiver pronto.'}</p>;
 }

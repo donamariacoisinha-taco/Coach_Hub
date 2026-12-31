@@ -1,0 +1,43 @@
+/* Native ratio, no cropping or artificial letterboxing. Narrow portrait media
+ * is centered and bounded by viewport height instead of enlarged into a fixed box. */
+:is(.hiit-player-demonstration,.timed-player-demonstration):has(>.guided-media-stage[data-guided-intrinsic-media]),
+:is(.hiit-player-demonstration,.timed-player-demonstration):has(>.guided-media-stage[data-guided-recovery-card]) {
+  flex:0 0 auto;min-height:0;max-height:none;align-items:flex-start;justify-content:center;
+}
+.guided-media-stage[data-guided-intrinsic-media] {
+  flex:none;min-height:0;min-width:0;
+  width:100%;width:min(100%, calc(min(44dvh, 450px) * var(--guided-media-ratio)));
+  aspect-ratio:var(--guided-media-ratio);height:auto;max-height:none;
+  align-self:center;overflow:hidden;
+}
+.guided-media-stage[data-guided-intrinsic-media] > :is(figure,div:not(.timed-player-info):not(.absolute)),
+.guided-media-stage[data-guided-intrinsic-media] :is(.hybrid-video-figure,.hybrid-video-surface){width:100%;height:100%;min-height:0;max-height:none;flex:1 1 0%;}
+.guided-media-stage :is(video,img){object-fit:contain!important;object-position:center;}
+.guided-media-stage .hybrid-video-backdrop,
+.guided-media-stage .blur-xl[aria-hidden="true"]{display:none!important}
+.guided-media-stage[data-guided-intrinsic-media] .hybrid-video-surface{background-image:none!important;}
+/* A true recovery card contains text as well as a poster, so let its content
+ * determine the card height; its image still uses the intrinsic aspect ratio. */
+.guided-media-stage[data-guided-recovery-card]{flex:none;min-height:0;width:100%;height:auto;max-height:none;}
+.guided-media-stage[data-guided-recovery-card] .gymplan-recovery{height:auto;min-height:0;}
+.guided-media-stage[data-guided-recovery-card] .gymplan-recovery-visual{height:auto;flex:none;}
+.guided-media-stage[data-guided-recovery-card] .gymplan-recovery-next{height:auto;flex:none;}
+.guided-media-stage[data-guided-recovery-card] .gymplan-recovery-poster{height:auto;max-height:none;aspect-ratio:auto;object-fit:contain;}
+/* Keep the existing safety/info button and source badge above the sized visual. */
+/* Provenance remains available to screen readers and in the full info/credit
+ * panel, without covering the exercise footage. */
+.guided-media-stage .guided-media-source-label {
+ position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
+/* Visually light 28px control, but the full 44px target remains focusable/tappable. */
+.guided-media-stage > button[aria-label="Orientações de segurança"] {
+ width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;
+ background:none!important;border:none!important;box-shadow:none!important;backdrop-filter:none!important;
+ color:white!important;isolation:isolate;
+}
+.guided-media-stage > button[aria-label="Orientações de segurança"]::before {
+ content:"";position:absolute;z-index:-1;width:28px;height:28px;border-radius:50%;
+ border:1px solid rgba(255,255,255,.66);background:rgba(9,17,30,.74);box-shadow:0 1px 5px #09111e30;
+}
+.guided-media-stage > button[aria-label="Orientações de segurança"] svg{position:relative;width:19px;height:19px;}
+.guided-media-stage > button[aria-label="Orientações de segurança"]:focus-visible{outline:2px solid #79b8ff;outline-offset:1px;}
