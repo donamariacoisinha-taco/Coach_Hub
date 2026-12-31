@@ -5,6 +5,14 @@ const now = Date.parse('2026-10-09T15:00:00Z');
 const session = (id: string, date: string, partial = false) => ({ id, completed_at: date, partial } as WorkoutHistory);
 const log = (history_id: string, weight: unknown, reps: unknown, extra = {}) => ({ history_id, exercise_id: 'supino', weight_achieved: weight, reps_achieved: reps, ...extra });
 describe('Evolution metrics', () => {
+  it('includes the 90-day boundary, all distinct same-day sessions, and excludes older/future records',()=>{
+    const iso=(delta:number)=>new Date(now+delta).toISOString();
+    const h=[session('boundary',iso(-90*86400000)),session('older',iso(-90*86400000-1)),session('a',iso(-86400000)),session('b',iso(-86400000)),session('future',iso(1))];
+    const result=buildEvolution(h,h.map(entry=>log(entry.id,50,10)))[0];
+    expect(periodPoints(result,90,now).map(p=>p.historyId)).toEqual(['boundary','a','b']);
+    expect(periodPoints(result,30,now).map(p=>p.historyId)).toEqual(['a','b']);
+    expect(periodPoints(result,'all',now).map(p=>p.historyId)).toEqual(['older','boundary','a','b']);
+  });
   it('does not relabel lifetime gains as gains in the last 30 days', () => {
     const result = buildEvolution([session('a', '2026-01-01'), session('b', '2026-02-01')], [log('a', 40, 10), log('b', 60, 10)])[0];
     expect(periodPoints(result, 30, now)).toEqual([]);

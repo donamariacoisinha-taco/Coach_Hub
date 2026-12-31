@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WorkoutHistory } from '../types';
 const { fetchLogs } = vi.hoisted(() => ({ fetchLogs: vi.fn() }));
 vi.mock('../lib/api/workoutApi', () => ({ workoutApi: { getEvolutionLogs: fetchLogs } }));
-vi.mock('recharts', () => ({ ResponsiveContainer: ({ children }: any) => <div>{children}</div>, LineChart: ({ children }: any) => <div>{children}</div>, Line: () => null, XAxis: () => null, YAxis: () => null, Tooltip: () => null }));
+vi.mock('recharts', () => ({ ResponsiveContainer: ({ children }: any) => <div>{children}</div>, LineChart: ({ children }: any) => <div>{children}</div>, Line: () => null, XAxis: () => null, YAxis: () => null, Tooltip: () => null, CartesianGrid: () => null }));
 import { EvolutionPanel } from './EvolutionPanel';
 const recent = new Date(Date.now() - 86400000).toISOString();
 const earlier = new Date(Date.now() - 2 * 86400000).toISOString();
@@ -26,6 +26,30 @@ describe('EvolutionPanel', () => {
     fireEvent.click(screen.getByText('1RM estimado'));
     expect(screen.getByText(/Estimativa pela fórmula/)).toBeTruthy();
     expect(fetchLogs).toHaveBeenCalledTimes(1);
+  });
+
+  it('defaults to 90 days, retains distinct sessions, and filters metric-specific real points',async()=>{
+    const iso=(days:number)=>new Date(Date.now()-days*86400000).toISOString();
+    const h=[{id:'old',completed_at:iso(91)},{id:'mid',completed_at:iso(60)},{id:'same-a',completed_at:iso(2)},{id:'same-b',completed_at:iso(2)},{id:'body',completed_at:iso(1)}] as WorkoutHistory[];
+    const rows=[{...logs[0],history_id:'old',weight_achieved:500},{...logs[0],history_id:'mid',weight_achieved:50},{...logs[0],history_id:'same-a',weight_achieved:55},{...logs[1],history_id:'same-b',weight_achieved:60},{...logs[1],history_id:'body',weight_achieved:0}];
+    fetchLogs.mockResolvedValue(rows);
+    const onSession=vi.fn(); const r=render(<EvolutionPanel history={h} revision={0} mode="exercises" onExercise={()=>{}} onSession={onSession}/>);
+    await screen.findByText('Supino',{selector:'h3'});
+    expect(screen.getByRole('button',{name:'90 dias'}).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('3 registros reais desta métrica · 1 sem dados para o gráfico')).toBeTruthy();
+    expect(r.container.querySelectorAll('[data-history-id]')).toHaveLength(3);
+    expect(r.container.querySelector('[data-history-id="old"]')).toBeNull();
+    expect(r.container.querySelector('[data-history-id="body"]')).toBeNull();
+    const sameA=r.container.querySelector('[data-history-id="same-a"] button')!;
+    fireEvent.click(sameA);expect(onSession).toHaveBeenCalledWith('same-a');
+    fireEvent.click(screen.getByRole('button',{name:'Repetições por série'}));
+    expect(screen.getByText('4 registros reais desta métrica')).toBeTruthy();
+    expect(r.container.querySelectorAll('[data-history-id]')).toHaveLength(4);
+    fireEvent.click(screen.getByRole('button',{name:'30 dias'}));
+    expect(screen.getByText('3 registros reais desta métrica')).toBeTruthy();
+    expect(r.container.querySelector('[data-history-id="mid"]')).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'Tudo'}));
+    expect(screen.getByText('5 registros reais desta métrica')).toBeTruthy();
   });
   it('shows an error and retries instead of presenting empty history', async () => {
     fetchLogs.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce(logs);

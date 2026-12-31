@@ -627,7 +627,6 @@ export default function ProfileViewV2({ ownerId }: { ownerId?: string } = {}) {
         </div>
       </div>
 
-      <div className="max-w-md mx-auto px-6 pt-4 relative z-10"><DashboardAppearancePicker owner={expectedOwner}/></div>
 
       {/* Install shortcut within Identity; no misleading installation claims. */}
       <div className="max-w-md mx-auto px-6 pt-4 relative z-10">
@@ -1216,6 +1215,9 @@ export default function ProfileViewV2({ ownerId }: { ownerId?: string } = {}) {
             <span className="text-[10px] font-[1000] uppercase tracking-[0.2em] text-slate-400 ml-2">Preferências de App</span>
           </div>
           <ProfileActions />
+
+          {/* Homepage layout preferences belong after the main profile and account settings. */}
+          <DashboardAppearancePicker owner={expectedOwner}/>
 
           {/* Action button to sign out of the app */}
           <div className="pt-4 pb-12">
